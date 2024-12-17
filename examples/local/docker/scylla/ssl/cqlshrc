@@ -1,0 +1,3 @@
+[ssl]
+certfile = /etc/scylla/ssl/cadb.pem
+validate = false

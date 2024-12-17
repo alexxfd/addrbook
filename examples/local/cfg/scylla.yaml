@@ -1,0 +1,47 @@
+easygo:
+  log:
+    level: debug
+
+common_metrics:
+  is_enabled: true
+  # namespace: "rebus"
+  subsystem: "history_service"
+  service_version: "0.0.1"
+  # config_version: "1.2.3"
+
+  enable_incoming_requests: true
+  # enable_outgoing_requests: true
+
+  histogram_percentiles:
+    - 50
+    - 90
+    - 99
+  histogram_max_age: 30m
+
+history_service:
+  http_port: 8081
+
+  service_port: 8090
+
+  auth_tokens:
+    token_read: token_rd_1
+    token_write: token_wr_1
+
+  scylla:
+    host_list:
+      - scylla
+    use_tls: true
+    tls_cert_path: '/etc/scylla/ssl/cadb.pem'
+    username: service_role
+    password: 'PassQWERTY123!'
+    consistency_level: 'ONE'
+    keyspace: 'rebus_history'
+    connections_number: 10
+
+    migrate:
+      directory_path: '/var/scylla/data/migrations'
+      lock_cfg:
+        lock_name: 'rebus_history_lock'
+        lock_ttl_sec: 3
+
+  read_limit: 10

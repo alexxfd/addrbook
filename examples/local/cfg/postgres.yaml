@@ -1,0 +1,37 @@
+easygo:
+  log:
+    level: debug
+
+common_metrics:
+  is_enabled: true
+  # namespace: "rebus"
+  subsystem: "history_service"
+  service_version: "0.0.1"
+  # config_version: "1.2.3"
+
+  enable_incoming_requests: true
+  # enable_outgoing_requests: true
+
+  histogram_percentiles:
+    - 50
+    - 90
+    - 99
+  histogram_max_age: 30m
+
+history_service:
+  http_port: 8082
+
+  service_port: 8090
+
+  auth_tokens:
+    token_read: token_rd_1
+    token_write: token_wr_1
+
+  postgres:
+    host: postgres
+    use_tls: true
+    tls_cert_path: '/etc/postgres/ssl/cadb.pem'
+    username: user
+    password: secret
+
+  read_limit: 10

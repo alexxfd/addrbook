@@ -1,0 +1,159 @@
+# TODO: удалить лишнее, раскомментировать нужное
+services:
+  postgres:
+    container_name: test-service-postgres
+    image: postgres:17.2-alpine3.21
+    # command: -c ssl=on -c ssl_cert_file=/var/pg_certs/server.crt -c ssl_key_file=/var/pg_certs/server.key
+    ports:
+      - 45432:5432
+    # volumes:
+    #   - type: bind
+    #     source: ./local/ssl
+    #     target: /etc/postgres/ssl
+    #   - type: bind
+    #     source: ./local/ssl/cadb.pem
+    #     target: /var/pg_certs/server.crt
+    #   - type: bind
+    #     source: ./local/ssl/cadb.key
+    #     target: /var/pg_certs/server.key
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=secret
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.3
+  gateway_service:
+    container_name: test-service-gateway
+    build:
+      context: .
+      dockerfile: ./local/docker/service-gateway/Dockerfile
+      cache_from:
+        - test-service-gateway:local
+    image: test-service-gateway:local
+    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092
+    ports:
+      - 42000:45000
+    depends_on:
+      - postgres
+      - kafka
+    # volumes:
+    #   - ./local/ssl:/etc/postgres/ssl
+    #   - ./local/cfg/postgres.yaml:/usr/local/etc/history-service-cfg.yaml
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.4
+  kafka:
+    image: apache/kafka:3.7.2
+    container_name: test-service-kafka
+    ports:
+      # Для работы интеграционных тестов
+      - 49094:9094
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://localhost:9093,INT_TESTS://10.5.0.5:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,INT_TESTS://localhost:49094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INT_TESTS:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.5
+
+
+#   scylla:
+#     container_name: scylla
+#     build:
+#       context: ./local/docker/scylla
+#       dockerfile: Dockerfile
+#       cache_from:
+#         - scylla:local
+#     image: scylla:local
+#     ports:
+#       - 9042:9042
+#       - 9100:9100
+#       - 9180:9180
+#     volumes:
+#       - ./local/ssl:/etc/scylla/ssl
+#       - ./local/migrations/scylla:/etc/scylla/migrations
+#     networks:
+#       test_project:
+#         ipv4_address: 10.5.0.4
+#   rebus-history-scylla:
+#     container_name: history-service-scylla
+#     build:
+#       context: .
+#       dockerfile: ./local/docker/service/Dockerfile
+#       cache_from:
+#         - rebus-history:local
+#     image: rebus-history:local
+#     ports:
+#       - 8081:8081
+#       - 8090:8090
+#     depends_on:
+#       - scylla
+#     volumes:
+#       - type: bind
+#         source: ./local/ssl
+#         target: /etc/scylla/ssl
+#       - type: bind
+#         source: ./local/cfg/scylla.yaml
+#         target: /usr/local/etc/history-service-cfg.yaml
+#     networks:
+#       test_project:
+#         ipv4_address: 10.5.0.5
+
+#   prometheus:
+#     image: prom/prometheus
+#     container_name: prometheus
+#     command:
+#       - '--config.file=/etc/prometheus/prometheus.yml'
+#     ports:
+#       - 9090:9090
+#     depends_on:
+#       - rebus-history-scylla
+#       - rebus-history-postgres
+#     restart: unless-stopped
+#     volumes:
+#       - ./local/observability/prometheus:/etc/prometheus
+#       - prom_data:/prometheus
+#     networks:
+#       test_project:
+#         ipv4_address: 10.5.0.8
+#   grafana:
+#     image: grafana/grafana
+#     container_name: grafana
+#     ports:
+#       - 3000:3000
+#     restart: unless-stopped
+#     environment:
+#       - GF_AUTH_BASIC_ENABLED=false
+#       - GF_AUTH_ANONYMOUS_ENABLED=true
+#       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+#       - GF_SECURITY_ADMIN_PASSWORD=admin
+#       # - GF_SECURITY_ADMIN_USER=admin
+#       # - GF_SECURITY_ADMIN_PASSWORD=grafana
+#       - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+#       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/history/dashboard.json
+#     volumes:
+#       - ./local/observability/grafana/provisioning:/etc/grafana/provisioning
+#       - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards
+#     networks:
+#       test_project:
+#         ipv4_address: 10.5.0.9
+
+# volumes:
+#   prom_data:
+
+networks:
+  test_project:
+    driver: bridge
+    ipam:
+     config:
+       - subnet: 10.5.0.0/16
+         gateway: 10.5.0.1
