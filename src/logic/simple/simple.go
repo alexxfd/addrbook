@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"test_service/src/log"
+	"test_service/src/observability/tracing"
 	"test_service/src/types"
 )
 
@@ -35,20 +36,32 @@ func New(
 	go func(ctx context.Context) {
 		defer res.wgRead.Done()
 
-		consumeHandler := func(_ context.Context, dto types.SimpleEventDTO) bool {
-			action := "updated"
-			if dto.NewlyCreated {
-				action = "created"
-			} else if dto.Payload == nil {
-				action = "deleted"
-			}
+		consumeHandler := func(ctx context.Context, dto types.SimpleEventDTO) (consumed bool) {
+			err := tracing.SpanWrap(ctx, "logic.Simple.Consume", func(ctx context.Context) error {
+				action := "updated"
+				if dto.NewlyCreated {
+					action = "created"
+				} else if dto.Payload == nil {
+					action = "deleted"
+				}
 
-			data := "<null>"
-			if dto.Payload != nil {
-				data = string(dto.Payload)
-			}
-			log.Infof("data with ID=%d was %s by %s", dto.ID, action, data)
-			return true
+				data := "<null>"
+				if dto.Payload != nil {
+					data = string(dto.Payload)
+				}
+
+				tags := map[string]interface{}{
+					"event.id":            dto.ID,
+					"event.newly_created": dto.NewlyCreated,
+					"event.payload":       data,
+				}
+				tracing.AddTagsToSpan(ctx, tags)
+				log.Infof("data with ID=%d was %s by %s", dto.ID, action, data)
+
+				return nil
+			}, tracing.WithSpanKind(tracing.SpanKindConsumer))
+
+			return err == nil
 		}
 
 		log.Info("Message queue consume starting...")
@@ -64,50 +77,67 @@ func (w *simpleWorker) Close() error {
 	return nil
 }
 
-func (w *simpleWorker) Read(ctx context.Context, id uint64) (*types.SimpleEntityDTO, error) {
-	return w.dbAdapter.ReadSimpleEvent(ctx, id)
+func (w *simpleWorker) Read(ctx context.Context, id uint64) (res *types.SimpleEntityDTO, err error) {
+	err = tracing.SpanWrap(ctx, "logic.Simple.Read", func(ctx context.Context) (e error) {
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"entity.id": id})
+		res, e = w.dbAdapter.ReadSimpleEvent(ctx, id)
+		return
+	})
+	return
 }
 
 func (w *simpleWorker) Write(ctx context.Context, dto *types.SimpleEntityDTO) error {
-	if err := w.dbAdapter.WriteSimpleEvent(ctx, dto); err != nil {
-		return err
-	}
+	return tracing.SpanWrap(ctx, "logic.Simple.Write", func(ctx context.Context) error {
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"entity.id": dto.ID})
+		if err := w.dbAdapter.WriteSimpleEvent(ctx, dto); err != nil {
+			return err
+		}
 
-	var ev types.SimpleEventDTO
-	ev.NewlyCreated, ev.SimpleEntityDTO = true, *dto
-	if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
-		log.Errorf("unable to write data-creation event in kafka due to: %s", err.Error())
-	}
+		var ev types.SimpleEventDTO
+		ev.NewlyCreated, ev.SimpleEntityDTO = true, *dto
+		if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
+			log.Errorf("unable to write data-creation event in kafka due to: %s", err.Error())
+			tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"what": "event producing to kafka"})
+		}
 
-	return nil
+		return nil
+	})
 }
 
 func (w *simpleWorker) Update(ctx context.Context, dto *types.SimpleEntityDTO) error {
-	if err := w.dbAdapter.UpdateSimpleEvent(ctx, dto); err != nil {
-		return err
-	}
+	return tracing.SpanWrap(ctx, "logic.Simple.Update", func(ctx context.Context) error {
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"entity.id": dto.ID})
+		if err := w.dbAdapter.UpdateSimpleEvent(ctx, dto); err != nil {
+			return err
+		}
 
-	var ev types.SimpleEventDTO
-	ev.SimpleEntityDTO = *dto
-	if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
-		log.Errorf("unable to write data-update event in kafka due to: %s", err.Error())
-	}
+		var ev types.SimpleEventDTO
+		ev.SimpleEntityDTO = *dto
+		if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
+			log.Errorf("unable to write data-update event in kafka due to: %s", err.Error())
+			tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"what": "event producing to kafka"})
+		}
 
-	return nil
+		return nil
+	})
 }
 
 func (w *simpleWorker) Delete(ctx context.Context, id uint64) error {
-	if err := w.dbAdapter.DeleteSimpleEvent(ctx, id); err != nil {
-		return err
-	}
+	return tracing.SpanWrap(ctx, "logic.Simple.Delete", func(ctx context.Context) error {
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"entity.id": id})
+		if err := w.dbAdapter.DeleteSimpleEvent(ctx, id); err != nil {
+			return err
+		}
 
-	var ev types.SimpleEventDTO
-	ev.ID = id
-	if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
-		log.Errorf("unable to write data-delete event in kafka due to: %s", err.Error())
-	}
+		var ev types.SimpleEventDTO
+		ev.ID = id
+		if err := w.mqProducer.ProduceSimpleEvent(ctx, ev); err != nil {
+			log.Errorf("unable to write data-delete event in kafka due to: %s", err.Error())
+			tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"what": "event producing to kafka"})
+		}
 
-	return nil
+		return nil
+	})
 }
 
 type (

@@ -125,7 +125,7 @@ func convertPgError(err error) error {
 	}
 
 	if sqlState, ok := err.(interface{ SQLState() string }); ok {
-		log.Debugf("sql error (%v) state: %s", err, sqlState.SQLState())
+		log.Debugf("sql error (%w) state: %s", err, sqlState.SQLState())
 		var errBase error
 		switch state := strings.ToUpper(sqlState.SQLState()); state {
 		// case "22P02": //invalid_text_representation

@@ -12,6 +12,9 @@ import (
 	dbConnector "test_service/src/infrastructure/postgresql"
 	logicSimple "test_service/src/logic/simple"
 
+	observabilityMetrics "test_service/src/observability/metrics"
+	observabilityTracing "test_service/src/observability/tracing"
+
 	"test_service/src/log"
 
 	"github.com/go-faster/errors"
@@ -19,28 +22,29 @@ import (
 )
 
 var (
-	servicePortParameter        = flag.Uint64("service_port", 0xFFFFFFFFFFFFFFFF, "service port (16-bit value)")
+	servicePortParameter        = flag.Uint64("service_port", invalidPort, "service port (16-bit value)")
 	serviceInitTimeoutParameter = flag.Duration("service_initialize_timeout", 0, "service initialize timeout")
 
 	postgresHostParameter     = flag.String("postgres_host", "", "postgresql host")
-	postgresPortParameter     = flag.Uint64("postgres_port", 0xFFFFFFFFFFFFFFFF, "postgresql port")
+	postgresPortParameter     = flag.Uint64("postgres_port", invalidPort, "postgresql port")
 	postgresUsernameParameter = flag.String("postgres_username", "", "postgresql username")
 	postgresPasswordParameter = flag.String("postgres_password", "", "postgresql password")
 	postgresDatabaseName      = flag.String("postgres_dbname", "", "postgresql database name")
 
 	kafkaHostParameter          = flag.String("kafka_host", "", "kafka host")
 	kafkaConsumerGroupParameter = flag.String("kafka_consumer_group", "gateway_consumer_group", "kafka consumer group")
+
+	jaegerHostParameter = flag.String("jaeger_host", "", "jaeger host")
+
+	metricsEnabledParameter = flag.Bool("metrics_enabled", false, "enable metrics expose")
+	metricsURLParameter     = flag.String("metrics_url", "/metrics", "URL to expose prometheus metrics")
+	metricsPortParameter    = flag.Uint64("metrics_service_port", 8081, "local port to expose prometheus metrics")
 )
 
 func main() {
 	flag.Parse()
 
-	var servicePort uint16
-	if port := *servicePortParameter; port <= 0xFFFF {
-		servicePort = uint16(port)
-	} else {
-		log.Fatalf("Incorrect port number (%d): must not be greater than %d", port, 0xFFFF)
-	}
+	servicePort := validatePortValue(*servicePortParameter, "service port")
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
@@ -48,7 +52,7 @@ func main() {
 	errgrp, ctx := errgroup.WithContext(ctx)
 	defer errgrp.Wait()
 
-	adapters := initialize(ctx)
+	adapters := initializeAdapters(ctx)
 	defer adapters.Close()
 
 	serviceSimple := logicSimple.New(adapters.database, adapters.mqProducer, adapters.mqConsumer)
@@ -57,7 +61,28 @@ func main() {
 			log.Errorf("service Simple closing error: %s", err.Error())
 		}
 	}()
-	apiGatewayHttp.RunService(ctx, servicePort, serviceSimple, errgrp)
+
+	// Инициализация трейсинга и метрик проходит не в горутине, т.к. они нужны, как минимум, в http
+	if host := *jaegerHostParameter; host != "" {
+		if err := observabilityTracing.InitTracerProvider(ctx, host, "service.gateway"); err != nil {
+			log.Fatalf("tracer initializing error: %w", err)
+		}
+	}
+
+	if *metricsEnabledParameter {
+		if err := observabilityMetrics.Init("test", "gateway"); err != nil {
+			log.Fatalf("metrics initialize failed due to %w", err)
+		}
+
+		apiGatewayHttp.RunMetricsService(
+			ctx,
+			validatePortValue(*metricsPortParameter, "metrics service port"),
+			*metricsURLParameter,
+			observabilityMetrics.HttpHandler(),
+			errgrp,
+		)
+		apiGatewayHttp.RunService(ctx, servicePort, serviceSimple, errgrp)
+	}
 
 	log.Info("gateway is running now")
 
@@ -65,7 +90,7 @@ func main() {
 	log.Info("gateway is stopping now")
 }
 
-func initialize(ctx context.Context) *adapters {
+func initializeAdapters(ctx context.Context) *adapters {
 	if timeout := *serviceInitTimeoutParameter; timeout > 0 {
 		c, cancel := context.WithTimeout(ctx, timeout)
 		ctx = c
@@ -91,8 +116,8 @@ func connectDB(ctx context.Context, adp *adapters) error {
 	if username := *postgresUsernameParameter; username != "" {
 		dbOpts = append(dbOpts, dbConnector.WithAuthentication(username, *postgresPasswordParameter))
 	}
-	if port := *postgresPortParameter; port <= 0xFFFF {
-		dbOpts = append(dbOpts, dbConnector.WithPort(uint16(port)))
+	if port, ok := checkPortValue(*postgresPortParameter, "postgresql port"); ok {
+		dbOpts = append(dbOpts, dbConnector.WithPort(port))
 	}
 	if dbname := *postgresDatabaseName; dbname != "" {
 		dbOpts = append(dbOpts, dbConnector.WithDatabase(dbname))
@@ -100,7 +125,7 @@ func connectDB(ctx context.Context, adp *adapters) error {
 
 	dbAdapter, err := dbConnector.NewConnector(*postgresHostParameter, dbOpts...)
 	if err != nil {
-		log.Errorf("database connector initialize failed due to %v", err)
+		log.Errorf("database connector initialize failed due to %w", err)
 		return errors.Wrap(err, "database connection")
 	}
 
@@ -192,6 +217,29 @@ func (a *adapters) Close() error {
 	return nil
 }
 
+func checkPortValue(port uint64, name string) (uint16, bool) {
+	const maxValidPortValue = 0xFFFF
+
+	if port > maxValidPortValue {
+		if port == invalidPort {
+			return 0, false
+		}
+
+		log.Fatalf("incorrect %s (%d): must not be greater than %d", name, port, maxValidPortValue)
+	}
+
+	return uint16(port), true
+}
+
+func validatePortValue(port uint64, name string) uint16 {
+	res, ok := checkPortValue(port, name)
+	if !ok {
+		log.Fatalf("%s must be set", name)
+	}
+
+	return res
+}
+
 type (
 	adapters struct {
 		database *dbConnector.Connector
@@ -202,5 +250,7 @@ type (
 )
 
 const (
+	invalidPort = 0xFFFFFFFFFFFFFFFF
+
 	connectionRetryTimeout = time.Second
 )

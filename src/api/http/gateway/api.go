@@ -12,10 +12,11 @@ import (
 
 	"test_service/src/api/http/gateway/generated"
 	"test_service/src/log"
+	"test_service/src/observability/metrics"
+	"test_service/src/observability/tracing"
 	"test_service/src/types"
 
 	"github.com/go-faster/errors"
-	"github.com/ogen-go/ogen/middleware"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -26,78 +27,75 @@ func RunService(
 	simpleHandler SimpleHandler,
 	errgrp *errgroup.Group,
 ) {
-	impl := &handlerImpl{simpleHandler: simpleHandler}
-
-	mw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
-		resp, err = next(req)
-
-		if err != nil {
-			log.Errorf("request %s failed due to %s", req.OperationName, err.Error())
-		}
-
-		return
-	}
-
-	srvHandler, err := generated.NewServer(impl, generated.WithMiddleware(mw))
+	srvHandler, err := generated.NewServer(
+		&handlerImpl{simpleHandler: simpleHandler},
+		generated.WithTracerProvider(tracing.GetNativeTraceProvider()),
+	)
 	if err != nil {
-		log.Fatalf("unable to create HTTP service handler due to %v", err.Error())
+		log.Fatalf("unable to create HTTP service handler due to %w", err.Error())
 	}
 
 	srv := http.Server{
 		Addr:        fmt.Sprintf(":%d", servicePort),
 		BaseContext: func(_ net.Listener) context.Context { return ctx },
-		Handler:     srvHandler,
+		Handler:     metricsMiddleware(srvHandler),
 	}
 
-	errgrp.Go(func() error {
-		log.Info("HTTP worker starting...")
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("HTTP worker ListenAndServe: %v", err)
-			return err
-		}
+	runHttpService(ctx, "main_service", srv, errgrp)
+}
 
-		log.Info("HTTP worker stopped")
-		return nil
-	})
+// Запуск сервиса выдачи метрик и probe-ов
+func RunMetricsService(
+	ctx context.Context,
+	servicePort uint16,
+	metricsPath string,
+	handler http.Handler,
+	errgrp *errgroup.Group,
+) {
+	mux := http.NewServeMux()
+	mux.Handle(metricsPath, handler)
 
-	errgrp.Go(func() error {
-		<-ctx.Done()
+	srv := http.Server{
+		Addr:        fmt.Sprintf(":%d", servicePort),
+		BaseContext: func(_ net.Listener) context.Context { return ctx },
+		Handler:     mux,
+	}
 
-		log.Info("HTTP worker stopping...")
-		ctx, cancelTimeout := context.WithTimeout(context.Background(), 30*time.Second)
-		defer cancelTimeout()
-
-		if err := srv.Shutdown(ctx); err != nil {
-			log.Errorf("HTTP worker shutdown: %v", err)
-			if errClose := srv.Close(); errClose != nil {
-				log.Errorf("HTTP worker close: %v", err)
-			}
-
-			return err
-		}
-
-		log.Debug("HTTP worker stopper was finished")
-		return nil
-	})
+	runHttpService(ctx, "observabilityService", srv, errgrp)
 }
 
 func (impl *handlerImpl) SimpleEntityIDDelete(
 	ctx context.Context,
 	params generated.SimpleEntityIDDeleteParams,
 ) error {
-	return impl.simpleHandler.Delete(ctx, params.EntityID)
+	return tracing.SpanWrap(ctx, "handler.SimpleEntityIDDelete", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": params.EntityID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
+		return impl.simpleHandler.Delete(ctx, params.EntityID)
+	})
 }
 
 func (impl *handlerImpl) SimpleEntityIDGet(
 	ctx context.Context,
 	params generated.SimpleEntityIDGetParams,
 ) (res generated.SimpleEntityIDGetOK, err error) {
-	switch dto, errRead := impl.simpleHandler.Read(ctx, params.EntityID); errRead {
-	case nil:
-		res.Data, err = fromJsonToReader(dto.Payload)
-	default:
-		err = errRead
-	}
+	err = tracing.SpanWrap(ctx, "handler.SimpleEntityIDGet", func(ctx context.Context) (e error) {
+		tags := map[string]interface{}{
+			"entity.id": params.EntityID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
+
+		switch dto, errRead := impl.simpleHandler.Read(ctx, params.EntityID); errRead {
+		case nil:
+			res.Data, e = fromJsonToReader(dto.Payload)
+		default:
+			e = errRead
+		}
+
+		return
+	})
 
 	return
 }
@@ -107,17 +105,24 @@ func (impl *handlerImpl) SimpleStore(
 	req generated.SimpleStoreReq,
 	params generated.SimpleStoreParams,
 ) error {
-	payload, err := fromReaderToJson(req.Data)
-	if err != nil {
-		return errors.Wrap(err, "read payload")
-	}
+	return tracing.SpanWrap(ctx, "handler.SimpleStore", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": params.EntityID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
 
-	entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
-	if err := impl.simpleHandler.Write(ctx, &entity); err != nil {
-		return errors.Wrap(err, "entity update")
-	}
+		payload, err := fromReaderToJson(req.Data)
+		if err != nil {
+			return errors.Wrap(err, "read payload")
+		}
 
-	return nil
+		entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
+		if err := impl.simpleHandler.Write(ctx, &entity); err != nil {
+			return errors.Wrap(err, "entity update")
+		}
+
+		return nil
+	})
 }
 
 func (impl *handlerImpl) SimpleUpdate(
@@ -125,17 +130,24 @@ func (impl *handlerImpl) SimpleUpdate(
 	req generated.SimpleUpdateReq,
 	params generated.SimpleUpdateParams,
 ) error {
-	payload, err := fromReaderToJson(req.Data)
-	if err != nil {
-		return errors.Wrap(err, "read payload")
-	}
+	return tracing.SpanWrap(ctx, "handler.SimpleUpdate", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": params.EntityID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
 
-	entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
-	if err := impl.simpleHandler.Update(ctx, &entity); err != nil {
-		return errors.Wrap(err, "entity update")
-	}
+		payload, err := fromReaderToJson(req.Data)
+		if err != nil {
+			return errors.Wrap(err, "read payload")
+		}
 
-	return nil
+		entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
+		if err := impl.simpleHandler.Update(ctx, &entity); err != nil {
+			return errors.Wrap(err, "entity update")
+		}
+
+		return nil
+	})
 }
 
 func (h handlerImpl) NewError(ctx context.Context, err error) *generated.ErrorResponseStatusCode {
@@ -149,6 +161,66 @@ func (h handlerImpl) NewError(ctx context.Context, err error) *generated.ErrorRe
 			What: err.Error(),
 		},
 	}
+}
+
+func (wr *respWriterWrap) Write(buf []byte) (sz int, err error) {
+	if sz, err = wr.ResponseWriter.Write(buf); sz > 0 {
+		wr.respSize += uint64(sz)
+	}
+	return
+}
+
+func (wr *respWriterWrap) WriteHeader(statusCode int) {
+	wr.respCode = statusCode
+	wr.ResponseWriter.WriteHeader(statusCode)
+}
+
+func metricsMiddleware(httpHandler http.Handler) http.Handler {
+	if httpHandler == nil {
+		httpHandler = http.DefaultServeMux
+	}
+
+	return http.HandlerFunc(
+		func(wr http.ResponseWriter, r *http.Request) {
+			respWriterWrapper, tsBegin := &respWriterWrap{ResponseWriter: wr}, time.Now()
+			httpHandler.ServeHTTP(respWriterWrapper, r)
+			metrics.HandleIncomingHttpRequest(r.Method, r.URL.Path, respWriterWrapper.respCode, time.Now().Sub(tsBegin))
+		},
+	)
+}
+
+func runHttpService(ctx context.Context, serviceName string, srv http.Server, errgrp *errgroup.Group) {
+	prefix := fmt.Sprintf("HTTP worker %s", serviceName)
+	errgrp.Go(func() error {
+		log.Infof("%s starting...", prefix)
+		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("%s ListenAndServe: %w", prefix, err)
+			return err
+		}
+
+		log.Infof("%s stopped", prefix)
+		return nil
+	})
+
+	errgrp.Go(func() error {
+		<-ctx.Done()
+
+		log.Infof("%s stopping...", prefix)
+		ctx, cancelTimeout := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancelTimeout()
+
+		if err := srv.Shutdown(ctx); err != nil {
+			log.Errorf("%s shutdown: %w", prefix, err)
+			if errClose := srv.Close(); errClose != nil {
+				log.Errorf("%s close: %w", prefix, err)
+			}
+
+			return err
+		}
+
+		log.Debugf("%s stopper was finished", prefix)
+		return nil
+	})
 }
 
 func fromReaderToJson(r io.Reader) (json.RawMessage, error) {
@@ -202,5 +274,11 @@ type (
 
 	handlerImpl struct {
 		simpleHandler SimpleHandler
+	}
+
+	respWriterWrap struct {
+		http.ResponseWriter
+		respSize uint64
+		respCode int
 	}
 )

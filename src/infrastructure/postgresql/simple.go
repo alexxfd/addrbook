@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	errs "errors"
 
+	"test_service/src/observability/tracing"
 	"test_service/src/types"
 
 	"github.com/go-faster/errors"
@@ -13,7 +14,17 @@ import (
 
 func (c *Connector) ReadSimpleEvent(ctx context.Context, id uint64) (*types.SimpleEntityDTO, error) {
 	var entity simpleEntity
-	if err := c.db.GetContext(ctx, &entity, "SELECT id, payload FROM simple_data WHERE id=$1", id); err != nil {
+
+	err := tracing.SpanWrap(ctx, "postgresql.ReadSimpleEvent", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": id,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
+
+		return c.db.GetContext(ctx, &entity, "SELECT id, payload FROM simple_data WHERE id=$1", id)
+	})
+
+	if err != nil {
 		return nil, convertPgError(err)
 	}
 
@@ -21,32 +32,53 @@ func (c *Connector) ReadSimpleEvent(ctx context.Context, id uint64) (*types.Simp
 }
 
 func (c *Connector) WriteSimpleEvent(ctx context.Context, dto *types.SimpleEntityDTO) error {
-	ent := fromDTO(dto)
-	wasCreated, err := handleResult(c.db.ExecContext(ctx, "INSERT INTO simple_data (id, payload) VALUES ($1, $2)", ent.ID, ent.Payload))
-	if err == nil && !wasCreated {
-		return errs.New("was not written")
-	}
+	return tracing.SpanWrap(ctx, "postgresql.WriteSimpleEvent", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": dto.ID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
 
-	return err
+		ent := fromDTO(dto)
+		wasCreated, err := handleResult(c.db.ExecContext(ctx, "INSERT INTO simple_data (id, payload) VALUES ($1, $2)", ent.ID, ent.Payload))
+		if err == nil && !wasCreated {
+			return errs.New("was not written")
+		}
+
+		return err
+	})
 }
 
 func (c *Connector) UpdateSimpleEvent(ctx context.Context, dto *types.SimpleEntityDTO) error {
-	ent := fromDTO(dto)
-	wasUpdated, err := handleResult(c.db.ExecContext(ctx, "UPDATE simple_data SET payload=$2 WHERE id=$1", ent.ID, ent.Payload))
-	if err == nil && !wasUpdated {
-		return types.ErrNotFound
-	}
+	return tracing.SpanWrap(ctx, "postgresql.UpdateSimpleEvent", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": dto.ID,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
 
-	return err
+		ent := fromDTO(dto)
+		wasUpdated, err := handleResult(c.db.ExecContext(ctx, "UPDATE simple_data SET payload=$2 WHERE id=$1", ent.ID, ent.Payload))
+		if err == nil && !wasUpdated {
+			return types.ErrNotFound
+		}
+
+		return err
+	})
 }
 
 func (c *Connector) DeleteSimpleEvent(ctx context.Context, id uint64) error {
-	wasDeleted, err := handleResult(c.db.ExecContext(ctx, "DELETE FROM simple_data WHERE id=$1", id))
-	if err == nil && !wasDeleted {
-		return types.ErrNotFound
-	}
+	return tracing.SpanWrap(ctx, "postgresql.DeleteSimpleEvent", func(ctx context.Context) error {
+		tags := map[string]interface{}{
+			"entity.id": id,
+		}
+		tracing.AddTagsToSpan(ctx, tags)
 
-	return err
+		wasDeleted, err := handleResult(c.db.ExecContext(ctx, "DELETE FROM simple_data WHERE id=$1", id))
+		if err == nil && !wasDeleted {
+			return types.ErrNotFound
+		}
+
+		return err
+	})
 }
 
 func (p simplePayload) Value() (driver.Value, error) {

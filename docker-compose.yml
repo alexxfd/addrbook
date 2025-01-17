@@ -5,6 +5,7 @@ services:
     image: postgres:17.2-alpine3.21
     # command: -c ssl=on -c ssl_cert_file=/var/pg_certs/server.crt -c ssl_key_file=/var/pg_certs/server.key
     ports:
+      # Для работы интеграционных тестов
       - 45432:5432
     # volumes:
     #   - type: bind
@@ -30,7 +31,7 @@ services:
       cache_from:
         - test-service-gateway:local
     image: test-service-gateway:local
-    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092
+    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092 -jaeger_host=jaeger:4318 -metrics_enabled
     ports:
       - 42000:45000
     depends_on:
@@ -64,6 +65,57 @@ services:
     networks:
       test_project:
         ipv4_address: 10.5.0.5
+  jaeger:
+    image: jaegertracing/jaeger:2.2.0
+    ports:
+      - 16686:16686
+      - 4317:4317
+      - 4318:4318
+    environment:
+      - LOG_LEVEL=debug
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.6
+  prometheus:
+    image: prom/prometheus
+    container_name: prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+    ports:
+      # TODO: ? не выдавать порт ?
+      - 9090:9090
+    depends_on:
+      - gateway_service
+    restart: unless-stopped
+    volumes:
+      - ./local/observability/prometheus:/etc/prometheus
+      - test_service_prometheus_data:/prometheus
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.9
+  grafana:
+    image: grafana/grafana
+    container_name: grafana
+    ports:
+      - 3000:3000
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    environment:
+      - GF_AUTH_BASIC_ENABLED=false
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      # - GF_SECURITY_ADMIN_USER=admin
+      # - GF_SECURITY_ADMIN_PASSWORD=grafana
+      - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/test_service/dashboard.json
+    volumes:
+      - ./local/observability/grafana/provisioning:/etc/grafana/provisioning
+      - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.10
 
 
 #   scylla:
@@ -108,47 +160,8 @@ services:
 #       test_project:
 #         ipv4_address: 10.5.0.5
 
-#   prometheus:
-#     image: prom/prometheus
-#     container_name: prometheus
-#     command:
-#       - '--config.file=/etc/prometheus/prometheus.yml'
-#     ports:
-#       - 9090:9090
-#     depends_on:
-#       - rebus-history-scylla
-#       - rebus-history-postgres
-#     restart: unless-stopped
-#     volumes:
-#       - ./local/observability/prometheus:/etc/prometheus
-#       - prom_data:/prometheus
-#     networks:
-#       test_project:
-#         ipv4_address: 10.5.0.8
-#   grafana:
-#     image: grafana/grafana
-#     container_name: grafana
-#     ports:
-#       - 3000:3000
-#     restart: unless-stopped
-#     environment:
-#       - GF_AUTH_BASIC_ENABLED=false
-#       - GF_AUTH_ANONYMOUS_ENABLED=true
-#       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
-#       - GF_SECURITY_ADMIN_PASSWORD=admin
-#       # - GF_SECURITY_ADMIN_USER=admin
-#       # - GF_SECURITY_ADMIN_PASSWORD=grafana
-#       - GF_PATHS_PROVISIONING=/etc/grafana/provisioning
-#       - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/var/lib/grafana/dashboards/history/dashboard.json
-#     volumes:
-#       - ./local/observability/grafana/provisioning:/etc/grafana/provisioning
-#       - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards
-#     networks:
-#       test_project:
-#         ipv4_address: 10.5.0.9
-
-# volumes:
-#   prom_data:
+volumes:
+  test_service_prometheus_data:
 
 networks:
   test_project:

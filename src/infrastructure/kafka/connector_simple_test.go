@@ -56,3 +56,17 @@ func TestSimpleEventSerialize(t *testing.T) {
 		})
 	}
 }
+
+func serializeSimpleEvent(dto *types.SimpleEventDTO) ([]byte, error) {
+	ev := simpleEvent{dto: dto}
+	return ev.MarshalBinary()
+}
+
+func deserializeSimpleEvent(b []byte) (*types.SimpleEventDTO, error) {
+	var ev simpleEvent
+	if err := ev.UnmarshalBinary(b); err != nil {
+		return nil, err
+	}
+
+	return ev.dto, nil
+}
