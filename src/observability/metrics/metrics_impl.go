@@ -104,10 +104,10 @@ func (w workerImpl) HandleIncomingHttpRequest(method, path string, respCode int,
 	labels := prometheus.Labels{
 		labelMethodName: method,
 		labelPathName:   path,
-		labelCodeName:   strconv.FormatInt(int64(respCode), 10),
 	}
-
 	w.httpIncomingReqTotalCount.With(labels).Inc()
+
+	labels[labelCodeName] = strconv.FormatInt(int64(respCode), 10)
 	w.httpIncomingReqDurationSec.With(labels).Observe(float64(duration.Truncate(time.Millisecond).Seconds()))
 
 	if respCode < 100 || respCode >= 400 {

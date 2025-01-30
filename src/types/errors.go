@@ -4,16 +4,13 @@ import (
 	"errors"
 )
 
-func ErrorCause(err error) error {
-	for err != nil {
-		if errUnwrapped := errors.Unwrap(err); errUnwrapped != nil {
-			err = errUnwrapped
-		} else {
-			break
-		}
+func ErrorCause(err error) (errRes error) {
+	for err != nil && err != errRes {
+		errRes = err
+		err = errors.Unwrap(err)
 	}
 
-	return err
+	return
 }
 
 var (

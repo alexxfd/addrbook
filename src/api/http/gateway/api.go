@@ -17,6 +17,7 @@ import (
 	"test_service/src/types"
 
 	"github.com/go-faster/errors"
+	"github.com/ogen-go/ogen/middleware"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -27,8 +28,22 @@ func RunService(
 	simpleHandler SimpleHandler,
 	errgrp *errgroup.Group,
 ) {
+
+	mw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
+		t0 := time.Now()
+		resp, err = next(req)
+		metrics.HandleIncomingHttpRequest(req.Raw.Method, req.Raw.URL.Path, getHttpCode(err), time.Now().Sub(t0))
+
+		if err != nil {
+			log.Errorf("request %s failed due to %s", req.OperationName, err.Error())
+		}
+
+		return
+	}
+
 	srvHandler, err := generated.NewServer(
 		&handlerImpl{simpleHandler: simpleHandler},
+		generated.WithMiddleware(mw),
 		generated.WithTracerProvider(tracing.GetNativeTraceProvider()),
 	)
 	if err != nil {
@@ -38,7 +53,7 @@ func RunService(
 	srv := http.Server{
 		Addr:        fmt.Sprintf(":%d", servicePort),
 		BaseContext: func(_ net.Listener) context.Context { return ctx },
-		Handler:     metricsMiddleware(srvHandler),
+		Handler:     srvHandler,
 	}
 
 	runHttpService(ctx, "main_service", srv, errgrp)
@@ -163,32 +178,6 @@ func (h handlerImpl) NewError(ctx context.Context, err error) *generated.ErrorRe
 	}
 }
 
-func (wr *respWriterWrap) Write(buf []byte) (sz int, err error) {
-	if sz, err = wr.ResponseWriter.Write(buf); sz > 0 {
-		wr.respSize += uint64(sz)
-	}
-	return
-}
-
-func (wr *respWriterWrap) WriteHeader(statusCode int) {
-	wr.respCode = statusCode
-	wr.ResponseWriter.WriteHeader(statusCode)
-}
-
-func metricsMiddleware(httpHandler http.Handler) http.Handler {
-	if httpHandler == nil {
-		httpHandler = http.DefaultServeMux
-	}
-
-	return http.HandlerFunc(
-		func(wr http.ResponseWriter, r *http.Request) {
-			respWriterWrapper, tsBegin := &respWriterWrap{ResponseWriter: wr}, time.Now()
-			httpHandler.ServeHTTP(respWriterWrapper, r)
-			metrics.HandleIncomingHttpRequest(r.Method, r.URL.Path, respWriterWrapper.respCode, time.Now().Sub(tsBegin))
-		},
-	)
-}
-
 func runHttpService(ctx context.Context, serviceName string, srv http.Server, errgrp *errgroup.Group) {
 	prefix := fmt.Sprintf("HTTP worker %s", serviceName)
 	errgrp.Go(func() error {
@@ -274,11 +263,5 @@ type (
 
 	handlerImpl struct {
 		simpleHandler SimpleHandler
-	}
-
-	respWriterWrap struct {
-		http.ResponseWriter
-		respSize uint64
-		respCode int
 	}
 )
