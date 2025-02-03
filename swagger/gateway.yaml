@@ -1,71 +1,87 @@
-# TODO: поудалять или раскомментировать строки
 openapi: "3.0.0"
 info:
   version: 1.0.0
   title: Test service gateway
   description: Service for handle external requests
 paths:
-  /simple/{entity_id}:
+  /access/login:
     post:
-      description: "Storing simple data"
-      operationId: simpleStore
-      parameters:
-        # - name: X-Authorization-Token
-        #   in: header
-        #   required: false
-        #   description: "authorization token"
-        #   schema:
-        #     type: string
-        - name: entity_id
-          in: path
-          required: true
-          description: "ID of storing simple data"
-          schema:
-            type: integer
-            format: uint64
+      description: "Get authorization token"
+      operationId: login
       requestBody:
         required: true
         content:
-          application/octet-stream:
-            schema:
-              type: string
-              format: binary
+            application/json:
+              schema:
+                type: object
+                required:
+                  - username
+                  - password
+                properties:
+                  username:
+                    type: string
+                  password:
+                    type: string
       responses:
-        '201':
-          description: "data was successfully stored"
+        200:
+          description: "login successful"
+          headers:
+            "X-Authorization-Token":
+              description: "Token for authorization in further requests"
+              required: true
+              schema:
+                type: string
+        '403':
+          description: 'access denied: unknown user'
         default:
-          description: "some error"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-    patch:
-      description: "Updating simple data"
-      operationId: simpleUpdate
+          description: "some error"
+
+  /access/users:
+    post:
+      description: "Create new user"
+      operationId: userCreate
       parameters:
-        # - name: X-Authorization-Token
-        #   in: header
-        #   required: false
-        #   description: "authorization token"
-        #   schema:
-        #     type: string
-        - name: entity_id
-          in: path
-          required: true
-          description: "ID of storing simple data"
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
           schema:
-            type: integer
-            format: uint64
+            type: string
       requestBody:
         required: true
         content:
-          application/octet-stream:
+          application/json:
             schema:
-              type: string
-              format: binary
+              type: object
+              required:
+                - login
+                - password
+              properties:
+                login:
+                  type: string
+                password:
+                  type: string
       responses:
-        '204':
-          description: "data was successfully updated"
+        '201':
+          description: 'new user was successfully created'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - userID
+                properties:
+                  userID:
+                    type: string
+                    description: "New user ID"
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -73,56 +89,59 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
     get:
-      description: "Reading simple data by ID"
-      operationid: simpleRead
+      description: "Get users list"
+      operationId: usersList
       parameters:
-        # - name: X-Authorization-Token
-        #   in: header
-        #   required: false
-        #   description: "authorization token"
-        #   schema:
-        #     type: string
-        - name: entity_id
-          in: path
-          required: true
-          description: "ID of storing simple data"
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
           schema:
-            type: integer
-            format: uint64
+            type: string
       responses:
         '200':
-          description: "data was successfully read"
+          description: 'users login list'
           content:
-            application/octet-stream:
+            application/json:
               schema:
-                type: string
-                format: binary
+                type: array
+                items:
+                  type: string
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
+  /access/users/{login}:
     delete:
-      description: "Delete simple data by ID"
-      operationid: simpleDelete
+      description: "Delete user by login"
+      operationid: userDelete
       parameters:
-        # - name: X-Authorization-Token
-        #   in: header
-        #   required: false
-        #   description: "authorization token"
-        #   schema:
-        #     type: string
-        - name: entity_id
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+        - name: login
           in: path
           required: true
-          description: "ID of simple data to delete"
+          description: "ID of user to delete"
           schema:
             type: integer
             format: uint64
       responses:
         '204':
-          description: "data was successfully deleted"
+          description: "user was successfully deleted"
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -130,123 +149,205 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
 
+  /addrbook:
+    post:
+      description: "Create contact"
+      operationId: addrbookContactCreate
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+      responses:
+        '201':
+          description: 'new contact was successfully created'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - contactID
+                properties:
+                  contactID:
+                    type: string
+                    description: "New contact ID"
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      description: "Get contacts list for current user"
+      operationId: addrbookContactGet
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'contacts list was retrieved'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactList'
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /addrbook/{contact_id}:
+    delete:
+      description: "Delete contact for current user"
+      operationId: addrbookContactDelete
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+        - name: contact_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: uint64
+      responses:
+        '204':
+          description: 'contacts was deleted'
+        '401':
+          description: 'not authorized: token must be set'
+        '403':
+          description: 'access denied: unknown or invalid token'
+        '404':
+          description: 'contact was not found'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  # TODO addrbook: создать метод обновления контакта (aka post, но contact_id передаётся, а не генерится + новый не создаётся, а обновляется текущий)
+  # TODO addrbook: !!! разграничение доступа: нельзя создавать/читать/удалять/менять контакты чужих пользаков !!!
+
+  /events:
+    get:
+      description: "Get events list"
+      operationId: eventsList
+      parameters:
+        - name: first_number
+          in: query
+          required: false
+          description: "First event number to read. On absence, events will be read since begin"
+          schema:
+            type: integer
+            format: uint64
+        - name: count
+          in: query
+          required: false
+          description: "Events count to read. On absence, all events since first_number will be read"
+          schema:
+            type: integer
+            format: uint64
+      responses:
+        '200':
+          description: "events were read"
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+
 components:
   schemas:
-    # MailMessage:
-    #   type: object
-    #   required:
-    #     - user_id
-    #     - folder_id
-    #     - has_losses
-    #     - last_message_version
-    #     - notification_version_seq
-    #   properties:
-    #     user_id:
-    #       type: string
-    #       description: "ID of user, which messages are requests"
-    #     folder_id:
-    #       type: integer
-    #       format: uint64
-    #       description: "ID of folder, affected by notifications in this message"
-    #     has_losses:
-    #       type: boolean
-    #       description: "shows whether lost messages were detected and full sync required"
-    #     last_message_version:
-    #       type: object
-    #       description: "version of for last stored message for current user (will be skipped in case of messages absent)"
-    #       $ref: '#/components/schemas/MessageVersion'
-    #     notification_version_seq:
-    #       type: integer
-    #       format: uint64
-    #       description: "version seq to set in next read request"
-    #     notifications:
-    #       type: array
-    #       description: "list of mail notifications from one rebus message (will be absent if has_losses=true)"
-    #       items:
-    #         $ref: '#/components/schemas/OneMessageMailNotification'
+    Event:
+      type: object
+      required:
+        - user_id
+        - action
+      properties:
+        user_id:
+          type: integer
+          format: uint64
+        contact_id:
+          type: integer
+          format: uint64
+        action:
+          type: string
+          enum:
+            - user_created
+            - user_deleted
+            - contact_created
+            - contact_deleted
+            - contact_updated
 
-    # OneMessageMailNotification:
-    #   type: object
-    #   description: "notifications from one rebus message"
-    #   required:
-    #     - version
-    #     - version_chk
-    #     - ts_utc_nanosec
-    #     - mbox_event_id
-    #   properties:
-    #     version:
-    #       description: "version from current rebus message"
-    #       $ref: '#/components/schemas/MessageVersion'
-    #     ts_utc_nanosec:
-    #       description: "message timestamp as nanoseconds since UTC"
-    #       type: integer
-    #       format: int64
-    #     meta:
-    #       description: "metadata from rebus message"
-    #       type: array
-    #       items:
-    #         type: object
-    #         required:
-    #           - id
-    #           - value
-    #         properties:
-    #           id:
-    #             type: integer
-    #             format: uint64
-    #             description: "metadata ID (email/domain/UID/...)"
-    #           value:
-    #             type: string
-    #             description: "metadata value in Base64"
-    #     mbox_event_id:
-    #       description: "event code from Mbox message"
-    #       type: integer
-    #       format: uint64
-    #     version_old:
-    #       description: "version from previous rebus message"
-    #       $ref: '#/components/schemas/MessageVersion'
-    #     notifications:
-    #       type: array
-    #       items:
-    #         $ref: '#/components/schemas/MailNotification'
+    ContactList:
+      type: array
+      items:
+        type: object
+        required:
+          - id
+          - contact
+        properties:
+          id:
+            type: integer
+            format: uint64
+            description: "ID of contact record (will be need to remove or update)"
+          contact:
+            $ref: '#/components/schemas/Contact'
 
-    # MailNotification:
-    #   type: object
-    #   required:
-    #     - event_id
-    #   properties:
-    #     event_id:
-    #       description: "event code from corresponding message"
-    #       type: integer
-    #       format: uint64
-    #     msg_uidl:
-    #       type: integer
-    #       format: uint64
-    #     msg_id:
-    #       type: integer
-    #       format: uint64
-    #     msg_flags:
-    #       type: integer
-    #       format: uint64
-    #     msg_size:
-    #       type: integer
-    #       format: uint64
-    #     msg_category:
-    #       type: string
-    #       description: "category in Base64"
+    Contact:
+      type: object
+      required:
+        - id
+      properties:
+        id:
+          type: integer
+          format: uint64
+          description: "ID of contact record (will be need to remove or update)"
+        first_name:
+          type: string
+        last_name:
+          type: string
+        phone_numbers:
+          type: array
+          items:
+            $ref: '#/components/schemas/ContactPhoneNumber'
+        address:
+          type: string
 
-    # MessageVersion:
-    #   type: object
-    #   description: "version of for last stored message for current user (will be skipped in case of messages absent)"
-    #   required:
-    #     - seq
-    #     - chk
-    #   properties:
-    #     seq:
-    #       type: integer
-    #       format: uint64
-    #     chk:
-    #       type: integer
-    #       format: uint64
+    ContactPhoneNumber:
+      type: object
+      required:
+        - tag
+        - number
+      properties:
+        tag:
+          type: string
+        number:
+          type: string
 
     ErrorResponse:
       type: object

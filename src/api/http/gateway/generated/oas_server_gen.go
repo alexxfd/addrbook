@@ -8,34 +8,54 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
-	// SimpleEntityIDDelete implements DELETE /simple/{entity_id} operation.
+	// AccessUsersLoginDelete implements DELETE /access/users/{login} operation.
 	//
-	// Delete simple data by ID.
+	// Delete user by login.
 	//
-	// DELETE /simple/{entity_id}
-	SimpleEntityIDDelete(ctx context.Context, params SimpleEntityIDDeleteParams) error
-	// SimpleEntityIDGet implements GET /simple/{entity_id} operation.
+	// DELETE /access/users/{login}
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error)
+	// AddrbookContactCreate implements addrbookContactCreate operation.
 	//
-	// Reading simple data by ID.
+	// Create contact.
 	//
-	// GET /simple/{entity_id}
-	SimpleEntityIDGet(ctx context.Context, params SimpleEntityIDGetParams) (SimpleEntityIDGetOK, error)
-	// SimpleStore implements simpleStore operation.
+	// POST /addrbook
+	AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error)
+	// AddrbookContactDelete implements addrbookContactDelete operation.
 	//
-	// Storing simple data.
+	// Delete contact for current user.
 	//
-	// POST /simple/{entity_id}
-	SimpleStore(ctx context.Context, req SimpleStoreReq, params SimpleStoreParams) error
-	// SimpleUpdate implements simpleUpdate operation.
+	// DELETE /addrbook/{contact_id}
+	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error)
+	// AddrbookContactGet implements addrbookContactGet operation.
 	//
-	// Updating simple data.
+	// Get contacts list for current user.
 	//
-	// PATCH /simple/{entity_id}
-	SimpleUpdate(ctx context.Context, req SimpleUpdateReq, params SimpleUpdateParams) error
-	// NewError creates *ErrorResponseStatusCode from error returned by handler.
+	// GET /addrbook
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error)
+	// EventsList implements eventsList operation.
 	//
-	// Used for common default response.
-	NewError(ctx context.Context, err error) *ErrorResponseStatusCode
+	// Get events list.
+	//
+	// GET /events
+	EventsList(ctx context.Context, params EventsListParams) ([]Event, error)
+	// Login implements login operation.
+	//
+	// Get authorization token.
+	//
+	// POST /access/login
+	Login(ctx context.Context, req *LoginReq) (LoginRes, error)
+	// UserCreate implements userCreate operation.
+	//
+	// Create new user.
+	//
+	// POST /access/users
+	UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (UserCreateRes, error)
+	// UsersList implements usersList operation.
+	//
+	// Get users list.
+	//
+	// GET /access/users
+	UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error)
 }
 
 // Server implements http server based on OpenAPI v3 specification and

@@ -49,43 +49,194 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			break
 		}
 		switch elem[0] {
-		case '/': // Prefix: "/simple/"
+		case '/': // Prefix: "/"
 			origElem := elem
-			if l := len("/simple/"); len(elem) >= l && elem[0:l] == "/simple/" {
+			if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 				elem = elem[l:]
 			} else {
 				break
 			}
 
-			// Param: "entity_id"
-			// Leaf parameter
-			args[0] = elem
-			elem = ""
-
 			if len(elem) == 0 {
-				// Leaf node.
-				switch r.Method {
-				case "DELETE":
-					s.handleSimpleEntityIDDeleteRequest([1]string{
-						args[0],
-					}, elemIsEscaped, w, r)
-				case "GET":
-					s.handleSimpleEntityIDGetRequest([1]string{
-						args[0],
-					}, elemIsEscaped, w, r)
-				case "PATCH":
-					s.handleSimpleUpdateRequest([1]string{
-						args[0],
-					}, elemIsEscaped, w, r)
-				case "POST":
-					s.handleSimpleStoreRequest([1]string{
-						args[0],
-					}, elemIsEscaped, w, r)
-				default:
-					s.notAllowed(w, r, "DELETE,GET,PATCH,POST")
+				break
+			}
+			switch elem[0] {
+			case 'a': // Prefix: "a"
+				origElem := elem
+				if l := len("a"); len(elem) >= l && elem[0:l] == "a" {
+					elem = elem[l:]
+				} else {
+					break
 				}
 
-				return
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'c': // Prefix: "ccess/"
+					origElem := elem
+					if l := len("ccess/"); len(elem) >= l && elem[0:l] == "ccess/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						break
+					}
+					switch elem[0] {
+					case 'l': // Prefix: "login"
+						origElem := elem
+						if l := len("login"); len(elem) >= l && elem[0:l] == "login" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "POST":
+								s.handleLoginRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, "POST")
+							}
+
+							return
+						}
+
+						elem = origElem
+					case 'u': // Prefix: "users"
+						origElem := elem
+						if l := len("users"); len(elem) >= l && elem[0:l] == "users" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							switch r.Method {
+							case "GET":
+								s.handleUsersListRequest([0]string{}, elemIsEscaped, w, r)
+							case "POST":
+								s.handleUserCreateRequest([0]string{}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, "GET,POST")
+							}
+
+							return
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/"
+							origElem := elem
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							// Param: "login"
+							// Leaf parameter
+							args[0] = elem
+							elem = ""
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch r.Method {
+								case "DELETE":
+									s.handleAccessUsersLoginDeleteRequest([1]string{
+										args[0],
+									}, elemIsEscaped, w, r)
+								default:
+									s.notAllowed(w, r, "DELETE")
+								}
+
+								return
+							}
+
+							elem = origElem
+						}
+
+						elem = origElem
+					}
+
+					elem = origElem
+				case 'd': // Prefix: "ddrbook"
+					origElem := elem
+					if l := len("ddrbook"); len(elem) >= l && elem[0:l] == "ddrbook" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						switch r.Method {
+						case "GET":
+							s.handleAddrbookContactGetRequest([0]string{}, elemIsEscaped, w, r)
+						case "POST":
+							s.handleAddrbookContactCreateRequest([0]string{}, elemIsEscaped, w, r)
+						default:
+							s.notAllowed(w, r, "GET,POST")
+						}
+
+						return
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+						origElem := elem
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "contact_id"
+						// Leaf parameter
+						args[0] = elem
+						elem = ""
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch r.Method {
+							case "DELETE":
+								s.handleAddrbookContactDeleteRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
+							default:
+								s.notAllowed(w, r, "DELETE")
+							}
+
+							return
+						}
+
+						elem = origElem
+					}
+
+					elem = origElem
+				}
+
+				elem = origElem
+			case 'e': // Prefix: "events"
+				origElem := elem
+				if l := len("events"); len(elem) >= l && elem[0:l] == "events" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch r.Method {
+					case "GET":
+						s.handleEventsListRequest([0]string{}, elemIsEscaped, w, r)
+					default:
+						s.notAllowed(w, r, "GET")
+					}
+
+					return
+				}
+
+				elem = origElem
 			}
 
 			elem = origElem
@@ -169,60 +320,226 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 			break
 		}
 		switch elem[0] {
-		case '/': // Prefix: "/simple/"
+		case '/': // Prefix: "/"
 			origElem := elem
-			if l := len("/simple/"); len(elem) >= l && elem[0:l] == "/simple/" {
+			if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
 				elem = elem[l:]
 			} else {
 				break
 			}
 
-			// Param: "entity_id"
-			// Leaf parameter
-			args[0] = elem
-			elem = ""
-
 			if len(elem) == 0 {
-				switch method {
-				case "DELETE":
-					// Leaf: SimpleEntityIDDelete
-					r.name = "SimpleEntityIDDelete"
-					r.summary = ""
-					r.operationID = ""
-					r.pathPattern = "/simple/{entity_id}"
-					r.args = args
-					r.count = 1
-					return r, true
-				case "GET":
-					// Leaf: SimpleEntityIDGet
-					r.name = "SimpleEntityIDGet"
-					r.summary = ""
-					r.operationID = ""
-					r.pathPattern = "/simple/{entity_id}"
-					r.args = args
-					r.count = 1
-					return r, true
-				case "PATCH":
-					// Leaf: SimpleUpdate
-					r.name = "SimpleUpdate"
-					r.summary = ""
-					r.operationID = "simpleUpdate"
-					r.pathPattern = "/simple/{entity_id}"
-					r.args = args
-					r.count = 1
-					return r, true
-				case "POST":
-					// Leaf: SimpleStore
-					r.name = "SimpleStore"
-					r.summary = ""
-					r.operationID = "simpleStore"
-					r.pathPattern = "/simple/{entity_id}"
-					r.args = args
-					r.count = 1
-					return r, true
-				default:
-					return
+				break
+			}
+			switch elem[0] {
+			case 'a': // Prefix: "a"
+				origElem := elem
+				if l := len("a"); len(elem) >= l && elem[0:l] == "a" {
+					elem = elem[l:]
+				} else {
+					break
 				}
+
+				if len(elem) == 0 {
+					break
+				}
+				switch elem[0] {
+				case 'c': // Prefix: "ccess/"
+					origElem := elem
+					if l := len("ccess/"); len(elem) >= l && elem[0:l] == "ccess/" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						break
+					}
+					switch elem[0] {
+					case 'l': // Prefix: "login"
+						origElem := elem
+						if l := len("login"); len(elem) >= l && elem[0:l] == "login" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "POST":
+								r.name = LoginOperation
+								r.summary = ""
+								r.operationID = "login"
+								r.pathPattern = "/access/login"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+
+						elem = origElem
+					case 'u': // Prefix: "users"
+						origElem := elem
+						if l := len("users"); len(elem) >= l && elem[0:l] == "users" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						if len(elem) == 0 {
+							switch method {
+							case "GET":
+								r.name = UsersListOperation
+								r.summary = ""
+								r.operationID = "usersList"
+								r.pathPattern = "/access/users"
+								r.args = args
+								r.count = 0
+								return r, true
+							case "POST":
+								r.name = UserCreateOperation
+								r.summary = ""
+								r.operationID = "userCreate"
+								r.pathPattern = "/access/users"
+								r.args = args
+								r.count = 0
+								return r, true
+							default:
+								return
+							}
+						}
+						switch elem[0] {
+						case '/': // Prefix: "/"
+							origElem := elem
+							if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							// Param: "login"
+							// Leaf parameter
+							args[0] = elem
+							elem = ""
+
+							if len(elem) == 0 {
+								// Leaf node.
+								switch method {
+								case "DELETE":
+									r.name = AccessUsersLoginDeleteOperation
+									r.summary = ""
+									r.operationID = ""
+									r.pathPattern = "/access/users/{login}"
+									r.args = args
+									r.count = 1
+									return r, true
+								default:
+									return
+								}
+							}
+
+							elem = origElem
+						}
+
+						elem = origElem
+					}
+
+					elem = origElem
+				case 'd': // Prefix: "ddrbook"
+					origElem := elem
+					if l := len("ddrbook"); len(elem) >= l && elem[0:l] == "ddrbook" {
+						elem = elem[l:]
+					} else {
+						break
+					}
+
+					if len(elem) == 0 {
+						switch method {
+						case "GET":
+							r.name = AddrbookContactGetOperation
+							r.summary = ""
+							r.operationID = "addrbookContactGet"
+							r.pathPattern = "/addrbook"
+							r.args = args
+							r.count = 0
+							return r, true
+						case "POST":
+							r.name = AddrbookContactCreateOperation
+							r.summary = ""
+							r.operationID = "addrbookContactCreate"
+							r.pathPattern = "/addrbook"
+							r.args = args
+							r.count = 0
+							return r, true
+						default:
+							return
+						}
+					}
+					switch elem[0] {
+					case '/': // Prefix: "/"
+						origElem := elem
+						if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+							elem = elem[l:]
+						} else {
+							break
+						}
+
+						// Param: "contact_id"
+						// Leaf parameter
+						args[0] = elem
+						elem = ""
+
+						if len(elem) == 0 {
+							// Leaf node.
+							switch method {
+							case "DELETE":
+								r.name = AddrbookContactDeleteOperation
+								r.summary = ""
+								r.operationID = "addrbookContactDelete"
+								r.pathPattern = "/addrbook/{contact_id}"
+								r.args = args
+								r.count = 1
+								return r, true
+							default:
+								return
+							}
+						}
+
+						elem = origElem
+					}
+
+					elem = origElem
+				}
+
+				elem = origElem
+			case 'e': // Prefix: "events"
+				origElem := elem
+				if l := len("events"); len(elem) >= l && elem[0:l] == "events" {
+					elem = elem[l:]
+				} else {
+					break
+				}
+
+				if len(elem) == 0 {
+					// Leaf node.
+					switch method {
+					case "GET":
+						r.name = EventsListOperation
+						r.summary = ""
+						r.operationID = "eventsList"
+						r.pathPattern = "/events"
+						r.args = args
+						r.count = 0
+						return r, true
+					default:
+						return
+					}
+				}
+
+				elem = origElem
 			}
 
 			elem = origElem

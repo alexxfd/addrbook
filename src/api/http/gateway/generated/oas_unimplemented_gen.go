@@ -13,46 +13,74 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
-// SimpleEntityIDDelete implements DELETE /simple/{entity_id} operation.
+// AccessUsersLoginDelete implements DELETE /access/users/{login} operation.
 //
-// Delete simple data by ID.
+// Delete user by login.
 //
-// DELETE /simple/{entity_id}
-func (UnimplementedHandler) SimpleEntityIDDelete(ctx context.Context, params SimpleEntityIDDeleteParams) error {
-	return ht.ErrNotImplemented
-}
-
-// SimpleEntityIDGet implements GET /simple/{entity_id} operation.
-//
-// Reading simple data by ID.
-//
-// GET /simple/{entity_id}
-func (UnimplementedHandler) SimpleEntityIDGet(ctx context.Context, params SimpleEntityIDGetParams) (r SimpleEntityIDGetOK, _ error) {
+// DELETE /access/users/{login}
+func (UnimplementedHandler) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (r AccessUsersLoginDeleteRes, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
-// SimpleStore implements simpleStore operation.
+// AddrbookContactCreate implements addrbookContactCreate operation.
 //
-// Storing simple data.
+// Create contact.
 //
-// POST /simple/{entity_id}
-func (UnimplementedHandler) SimpleStore(ctx context.Context, req SimpleStoreReq, params SimpleStoreParams) error {
-	return ht.ErrNotImplemented
+// POST /addrbook
+func (UnimplementedHandler) AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (r AddrbookContactCreateRes, _ error) {
+	return r, ht.ErrNotImplemented
 }
 
-// SimpleUpdate implements simpleUpdate operation.
+// AddrbookContactDelete implements addrbookContactDelete operation.
 //
-// Updating simple data.
+// Delete contact for current user.
 //
-// PATCH /simple/{entity_id}
-func (UnimplementedHandler) SimpleUpdate(ctx context.Context, req SimpleUpdateReq, params SimpleUpdateParams) error {
-	return ht.ErrNotImplemented
+// DELETE /addrbook/{contact_id}
+func (UnimplementedHandler) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (r AddrbookContactDeleteRes, _ error) {
+	return r, ht.ErrNotImplemented
 }
 
-// NewError creates *ErrorResponseStatusCode from error returned by handler.
+// AddrbookContactGet implements addrbookContactGet operation.
 //
-// Used for common default response.
-func (UnimplementedHandler) NewError(ctx context.Context, err error) (r *ErrorResponseStatusCode) {
-	r = new(ErrorResponseStatusCode)
-	return r
+// Get contacts list for current user.
+//
+// GET /addrbook
+func (UnimplementedHandler) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (r AddrbookContactGetRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// EventsList implements eventsList operation.
+//
+// Get events list.
+//
+// GET /events
+func (UnimplementedHandler) EventsList(ctx context.Context, params EventsListParams) (r []Event, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// Login implements login operation.
+//
+// Get authorization token.
+//
+// POST /access/login
+func (UnimplementedHandler) Login(ctx context.Context, req *LoginReq) (r LoginRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UserCreate implements userCreate operation.
+//
+// Create new user.
+//
+// POST /access/users
+func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (r UserCreateRes, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UsersList implements usersList operation.
+//
+// Get users list.
+//
+// GET /access/users
+func (UnimplementedHandler) UsersList(ctx context.Context, params UsersListParams) (r UsersListRes, _ error) {
+	return r, ht.ErrNotImplemented
 }

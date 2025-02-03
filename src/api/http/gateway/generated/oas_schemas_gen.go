@@ -3,12 +3,195 @@
 package generated
 
 import (
-	"fmt"
-	"io"
+	"github.com/go-faster/errors"
 )
 
-func (s *ErrorResponseStatusCode) Error() string {
-	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
+// AccessUsersLoginDeleteForbidden is response for AccessUsersLoginDelete operation.
+type AccessUsersLoginDeleteForbidden struct{}
+
+func (*AccessUsersLoginDeleteForbidden) accessUsersLoginDeleteRes() {}
+
+// AccessUsersLoginDeleteNoContent is response for AccessUsersLoginDelete operation.
+type AccessUsersLoginDeleteNoContent struct{}
+
+func (*AccessUsersLoginDeleteNoContent) accessUsersLoginDeleteRes() {}
+
+// AccessUsersLoginDeleteUnauthorized is response for AccessUsersLoginDelete operation.
+type AccessUsersLoginDeleteUnauthorized struct{}
+
+func (*AccessUsersLoginDeleteUnauthorized) accessUsersLoginDeleteRes() {}
+
+type AddrbookContactCreateCreated struct {
+	// New contact ID.
+	ContactID string `json:"contactID"`
+}
+
+// GetContactID returns the value of ContactID.
+func (s *AddrbookContactCreateCreated) GetContactID() string {
+	return s.ContactID
+}
+
+// SetContactID sets the value of ContactID.
+func (s *AddrbookContactCreateCreated) SetContactID(val string) {
+	s.ContactID = val
+}
+
+func (*AddrbookContactCreateCreated) addrbookContactCreateRes() {}
+
+// AddrbookContactCreateForbidden is response for AddrbookContactCreate operation.
+type AddrbookContactCreateForbidden struct{}
+
+func (*AddrbookContactCreateForbidden) addrbookContactCreateRes() {}
+
+// AddrbookContactCreateUnauthorized is response for AddrbookContactCreate operation.
+type AddrbookContactCreateUnauthorized struct{}
+
+func (*AddrbookContactCreateUnauthorized) addrbookContactCreateRes() {}
+
+// AddrbookContactDeleteForbidden is response for AddrbookContactDelete operation.
+type AddrbookContactDeleteForbidden struct{}
+
+func (*AddrbookContactDeleteForbidden) addrbookContactDeleteRes() {}
+
+// AddrbookContactDeleteNoContent is response for AddrbookContactDelete operation.
+type AddrbookContactDeleteNoContent struct{}
+
+func (*AddrbookContactDeleteNoContent) addrbookContactDeleteRes() {}
+
+// AddrbookContactDeleteNotFound is response for AddrbookContactDelete operation.
+type AddrbookContactDeleteNotFound struct{}
+
+func (*AddrbookContactDeleteNotFound) addrbookContactDeleteRes() {}
+
+// AddrbookContactDeleteUnauthorized is response for AddrbookContactDelete operation.
+type AddrbookContactDeleteUnauthorized struct{}
+
+func (*AddrbookContactDeleteUnauthorized) addrbookContactDeleteRes() {}
+
+// AddrbookContactGetForbidden is response for AddrbookContactGet operation.
+type AddrbookContactGetForbidden struct{}
+
+func (*AddrbookContactGetForbidden) addrbookContactGetRes() {}
+
+// AddrbookContactGetUnauthorized is response for AddrbookContactGet operation.
+type AddrbookContactGetUnauthorized struct{}
+
+func (*AddrbookContactGetUnauthorized) addrbookContactGetRes() {}
+
+// Ref: #/components/schemas/Contact
+type Contact struct {
+	// ID of contact record (will be need to remove or update).
+	ID           uint64               `json:"id"`
+	FirstName    OptString            `json:"first_name"`
+	LastName     OptString            `json:"last_name"`
+	PhoneNumbers []ContactPhoneNumber `json:"phone_numbers"`
+	Address      OptString            `json:"address"`
+}
+
+// GetID returns the value of ID.
+func (s *Contact) GetID() uint64 {
+	return s.ID
+}
+
+// GetFirstName returns the value of FirstName.
+func (s *Contact) GetFirstName() OptString {
+	return s.FirstName
+}
+
+// GetLastName returns the value of LastName.
+func (s *Contact) GetLastName() OptString {
+	return s.LastName
+}
+
+// GetPhoneNumbers returns the value of PhoneNumbers.
+func (s *Contact) GetPhoneNumbers() []ContactPhoneNumber {
+	return s.PhoneNumbers
+}
+
+// GetAddress returns the value of Address.
+func (s *Contact) GetAddress() OptString {
+	return s.Address
+}
+
+// SetID sets the value of ID.
+func (s *Contact) SetID(val uint64) {
+	s.ID = val
+}
+
+// SetFirstName sets the value of FirstName.
+func (s *Contact) SetFirstName(val OptString) {
+	s.FirstName = val
+}
+
+// SetLastName sets the value of LastName.
+func (s *Contact) SetLastName(val OptString) {
+	s.LastName = val
+}
+
+// SetPhoneNumbers sets the value of PhoneNumbers.
+func (s *Contact) SetPhoneNumbers(val []ContactPhoneNumber) {
+	s.PhoneNumbers = val
+}
+
+// SetAddress sets the value of Address.
+func (s *Contact) SetAddress(val OptString) {
+	s.Address = val
+}
+
+type ContactList []ContactListItem
+
+func (*ContactList) addrbookContactGetRes() {}
+
+type ContactListItem struct {
+	// ID of contact record (will be need to remove or update).
+	ID      uint64  `json:"id"`
+	Contact Contact `json:"contact"`
+}
+
+// GetID returns the value of ID.
+func (s *ContactListItem) GetID() uint64 {
+	return s.ID
+}
+
+// GetContact returns the value of Contact.
+func (s *ContactListItem) GetContact() Contact {
+	return s.Contact
+}
+
+// SetID sets the value of ID.
+func (s *ContactListItem) SetID(val uint64) {
+	s.ID = val
+}
+
+// SetContact sets the value of Contact.
+func (s *ContactListItem) SetContact(val Contact) {
+	s.Contact = val
+}
+
+// Ref: #/components/schemas/ContactPhoneNumber
+type ContactPhoneNumber struct {
+	Tag    string `json:"tag"`
+	Number string `json:"number"`
+}
+
+// GetTag returns the value of Tag.
+func (s *ContactPhoneNumber) GetTag() string {
+	return s.Tag
+}
+
+// GetNumber returns the value of Number.
+func (s *ContactPhoneNumber) GetNumber() string {
+	return s.Number
+}
+
+// SetTag sets the value of Tag.
+func (s *ContactPhoneNumber) SetTag(val string) {
+	s.Tag = val
+}
+
+// SetNumber sets the value of Number.
+func (s *ContactPhoneNumber) SetNumber(val string) {
+	s.Number = val
 }
 
 // Ref: #/components/schemas/ErrorResponse
@@ -53,53 +236,314 @@ func (s *ErrorResponseStatusCode) SetResponse(val ErrorResponse) {
 	s.Response = val
 }
 
-// SimpleEntityIDDeleteNoContent is response for SimpleEntityIDDelete operation.
-type SimpleEntityIDDeleteNoContent struct{}
+func (*ErrorResponseStatusCode) accessUsersLoginDeleteRes() {}
+func (*ErrorResponseStatusCode) addrbookContactCreateRes()  {}
+func (*ErrorResponseStatusCode) addrbookContactDeleteRes()  {}
+func (*ErrorResponseStatusCode) addrbookContactGetRes()     {}
+func (*ErrorResponseStatusCode) loginRes()                  {}
+func (*ErrorResponseStatusCode) userCreateRes()             {}
+func (*ErrorResponseStatusCode) usersListRes()              {}
 
-type SimpleEntityIDGetOK struct {
-	Data io.Reader
+// Ref: #/components/schemas/Event
+type Event struct {
+	UserID    uint64      `json:"user_id"`
+	ContactID OptUint64   `json:"contact_id"`
+	Action    EventAction `json:"action"`
 }
 
-// Read reads data from the Data reader.
-//
-// Kept to satisfy the io.Reader interface.
-func (s SimpleEntityIDGetOK) Read(p []byte) (n int, err error) {
-	if s.Data == nil {
-		return 0, io.EOF
+// GetUserID returns the value of UserID.
+func (s *Event) GetUserID() uint64 {
+	return s.UserID
+}
+
+// GetContactID returns the value of ContactID.
+func (s *Event) GetContactID() OptUint64 {
+	return s.ContactID
+}
+
+// GetAction returns the value of Action.
+func (s *Event) GetAction() EventAction {
+	return s.Action
+}
+
+// SetUserID sets the value of UserID.
+func (s *Event) SetUserID(val uint64) {
+	s.UserID = val
+}
+
+// SetContactID sets the value of ContactID.
+func (s *Event) SetContactID(val OptUint64) {
+	s.ContactID = val
+}
+
+// SetAction sets the value of Action.
+func (s *Event) SetAction(val EventAction) {
+	s.Action = val
+}
+
+type EventAction string
+
+const (
+	EventActionUserCreated    EventAction = "user_created"
+	EventActionUserDeleted    EventAction = "user_deleted"
+	EventActionContactCreated EventAction = "contact_created"
+	EventActionContactDeleted EventAction = "contact_deleted"
+	EventActionContactUpdated EventAction = "contact_updated"
+)
+
+// AllValues returns all EventAction values.
+func (EventAction) AllValues() []EventAction {
+	return []EventAction{
+		EventActionUserCreated,
+		EventActionUserDeleted,
+		EventActionContactCreated,
+		EventActionContactDeleted,
+		EventActionContactUpdated,
 	}
-	return s.Data.Read(p)
 }
 
-// SimpleStoreCreated is response for SimpleStore operation.
-type SimpleStoreCreated struct{}
-
-type SimpleStoreReq struct {
-	Data io.Reader
-}
-
-// Read reads data from the Data reader.
-//
-// Kept to satisfy the io.Reader interface.
-func (s SimpleStoreReq) Read(p []byte) (n int, err error) {
-	if s.Data == nil {
-		return 0, io.EOF
+// MarshalText implements encoding.TextMarshaler.
+func (s EventAction) MarshalText() ([]byte, error) {
+	switch s {
+	case EventActionUserCreated:
+		return []byte(s), nil
+	case EventActionUserDeleted:
+		return []byte(s), nil
+	case EventActionContactCreated:
+		return []byte(s), nil
+	case EventActionContactDeleted:
+		return []byte(s), nil
+	case EventActionContactUpdated:
+		return []byte(s), nil
+	default:
+		return nil, errors.Errorf("invalid value: %q", s)
 	}
-	return s.Data.Read(p)
 }
 
-// SimpleUpdateNoContent is response for SimpleUpdate operation.
-type SimpleUpdateNoContent struct{}
-
-type SimpleUpdateReq struct {
-	Data io.Reader
-}
-
-// Read reads data from the Data reader.
-//
-// Kept to satisfy the io.Reader interface.
-func (s SimpleUpdateReq) Read(p []byte) (n int, err error) {
-	if s.Data == nil {
-		return 0, io.EOF
+// UnmarshalText implements encoding.TextUnmarshaler.
+func (s *EventAction) UnmarshalText(data []byte) error {
+	switch EventAction(data) {
+	case EventActionUserCreated:
+		*s = EventActionUserCreated
+		return nil
+	case EventActionUserDeleted:
+		*s = EventActionUserDeleted
+		return nil
+	case EventActionContactCreated:
+		*s = EventActionContactCreated
+		return nil
+	case EventActionContactDeleted:
+		*s = EventActionContactDeleted
+		return nil
+	case EventActionContactUpdated:
+		*s = EventActionContactUpdated
+		return nil
+	default:
+		return errors.Errorf("invalid value: %q", data)
 	}
-	return s.Data.Read(p)
 }
+
+// LoginForbidden is response for Login operation.
+type LoginForbidden struct{}
+
+func (*LoginForbidden) loginRes() {}
+
+// LoginOK is response for Login operation.
+type LoginOK struct {
+	XAuthorizationToken string
+}
+
+// GetXAuthorizationToken returns the value of XAuthorizationToken.
+func (s *LoginOK) GetXAuthorizationToken() string {
+	return s.XAuthorizationToken
+}
+
+// SetXAuthorizationToken sets the value of XAuthorizationToken.
+func (s *LoginOK) SetXAuthorizationToken(val string) {
+	s.XAuthorizationToken = val
+}
+
+func (*LoginOK) loginRes() {}
+
+type LoginReq struct {
+	Username string `json:"username"`
+	Password string `json:"password"`
+}
+
+// GetUsername returns the value of Username.
+func (s *LoginReq) GetUsername() string {
+	return s.Username
+}
+
+// GetPassword returns the value of Password.
+func (s *LoginReq) GetPassword() string {
+	return s.Password
+}
+
+// SetUsername sets the value of Username.
+func (s *LoginReq) SetUsername(val string) {
+	s.Username = val
+}
+
+// SetPassword sets the value of Password.
+func (s *LoginReq) SetPassword(val string) {
+	s.Password = val
+}
+
+// NewOptString returns new OptString with value set to v.
+func NewOptString(v string) OptString {
+	return OptString{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptString is optional string.
+type OptString struct {
+	Value string
+	Set   bool
+}
+
+// IsSet returns true if OptString was set.
+func (o OptString) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptString) Reset() {
+	var v string
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptString) SetTo(v string) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptString) Get() (v string, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptString) Or(d string) string {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptUint64 returns new OptUint64 with value set to v.
+func NewOptUint64(v uint64) OptUint64 {
+	return OptUint64{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUint64 is optional uint64.
+type OptUint64 struct {
+	Value uint64
+	Set   bool
+}
+
+// IsSet returns true if OptUint64 was set.
+func (o OptUint64) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUint64) Reset() {
+	var v uint64
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUint64) SetTo(v uint64) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUint64) Get() (v uint64, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUint64) Or(d uint64) uint64 {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+type UserCreateCreated struct {
+	// New user ID.
+	UserID string `json:"userID"`
+}
+
+// GetUserID returns the value of UserID.
+func (s *UserCreateCreated) GetUserID() string {
+	return s.UserID
+}
+
+// SetUserID sets the value of UserID.
+func (s *UserCreateCreated) SetUserID(val string) {
+	s.UserID = val
+}
+
+func (*UserCreateCreated) userCreateRes() {}
+
+// UserCreateForbidden is response for UserCreate operation.
+type UserCreateForbidden struct{}
+
+func (*UserCreateForbidden) userCreateRes() {}
+
+type UserCreateReq struct {
+	Login    string `json:"login"`
+	Password string `json:"password"`
+}
+
+// GetLogin returns the value of Login.
+func (s *UserCreateReq) GetLogin() string {
+	return s.Login
+}
+
+// GetPassword returns the value of Password.
+func (s *UserCreateReq) GetPassword() string {
+	return s.Password
+}
+
+// SetLogin sets the value of Login.
+func (s *UserCreateReq) SetLogin(val string) {
+	s.Login = val
+}
+
+// SetPassword sets the value of Password.
+func (s *UserCreateReq) SetPassword(val string) {
+	s.Password = val
+}
+
+// UserCreateUnauthorized is response for UserCreate operation.
+type UserCreateUnauthorized struct{}
+
+func (*UserCreateUnauthorized) userCreateRes() {}
+
+// UsersListForbidden is response for UsersList operation.
+type UsersListForbidden struct{}
+
+func (*UsersListForbidden) usersListRes() {}
+
+type UsersListOKApplicationJSON []string
+
+func (*UsersListOKApplicationJSON) usersListRes() {}
+
+// UsersListUnauthorized is response for UsersList operation.
+type UsersListUnauthorized struct{}
+
+func (*UsersListUnauthorized) usersListRes() {}

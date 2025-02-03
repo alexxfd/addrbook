@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/metric"
-	semconv "go.opentelemetry.io/otel/semconv/v1.19.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.26.0"
 	"go.opentelemetry.io/otel/trace"
 
 	"github.com/ogen-go/ogen/conv"
@@ -21,32 +21,61 @@ import (
 	"github.com/ogen-go/ogen/uri"
 )
 
+func trimTrailingSlashes(u *url.URL) {
+	u.Path = strings.TrimRight(u.Path, "/")
+	u.RawPath = strings.TrimRight(u.RawPath, "/")
+}
+
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
-	// SimpleEntityIDDelete invokes DELETE /simple/{entity_id} operation.
+	// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
 	//
-	// Delete simple data by ID.
+	// Delete user by login.
 	//
-	// DELETE /simple/{entity_id}
-	SimpleEntityIDDelete(ctx context.Context, params SimpleEntityIDDeleteParams) error
-	// SimpleEntityIDGet invokes GET /simple/{entity_id} operation.
+	// DELETE /access/users/{login}
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error)
+	// AddrbookContactCreate invokes addrbookContactCreate operation.
 	//
-	// Reading simple data by ID.
+	// Create contact.
 	//
-	// GET /simple/{entity_id}
-	SimpleEntityIDGet(ctx context.Context, params SimpleEntityIDGetParams) (SimpleEntityIDGetOK, error)
-	// SimpleStore invokes simpleStore operation.
+	// POST /addrbook
+	AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error)
+	// AddrbookContactDelete invokes addrbookContactDelete operation.
 	//
-	// Storing simple data.
+	// Delete contact for current user.
 	//
-	// POST /simple/{entity_id}
-	SimpleStore(ctx context.Context, request SimpleStoreReq, params SimpleStoreParams) error
-	// SimpleUpdate invokes simpleUpdate operation.
+	// DELETE /addrbook/{contact_id}
+	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error)
+	// AddrbookContactGet invokes addrbookContactGet operation.
 	//
-	// Updating simple data.
+	// Get contacts list for current user.
 	//
-	// PATCH /simple/{entity_id}
-	SimpleUpdate(ctx context.Context, request SimpleUpdateReq, params SimpleUpdateParams) error
+	// GET /addrbook
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error)
+	// EventsList invokes eventsList operation.
+	//
+	// Get events list.
+	//
+	// GET /events
+	EventsList(ctx context.Context, params EventsListParams) ([]Event, error)
+	// Login invokes login operation.
+	//
+	// Get authorization token.
+	//
+	// POST /access/login
+	Login(ctx context.Context, request *LoginReq) (LoginRes, error)
+	// UserCreate invokes userCreate operation.
+	//
+	// Create new user.
+	//
+	// POST /access/users
+	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (UserCreateRes, error)
+	// UsersList invokes usersList operation.
+	//
+	// Get users list.
+	//
+	// GET /access/users
+	UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error)
 }
 
 // Client implements OAS client.
@@ -54,19 +83,10 @@ type Client struct {
 	serverURL *url.URL
 	baseClient
 }
-type errorHandler interface {
-	NewError(ctx context.Context, err error) *ErrorResponseStatusCode
-}
 
 var _ Handler = struct {
-	errorHandler
 	*Client
 }{}
-
-func trimTrailingSlashes(u *url.URL) {
-	u.Path = strings.TrimRight(u.Path, "/")
-	u.RawPath = strings.TrimRight(u.RawPath, "/")
-}
 
 // NewClient initializes new Client defined by OAS.
 func NewClient(serverURL string, opts ...ClientOption) (*Client, error) {
@@ -101,20 +121,20 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 	return u
 }
 
-// SimpleEntityIDDelete invokes DELETE /simple/{entity_id} operation.
+// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
 //
-// Delete simple data by ID.
+// Delete user by login.
 //
-// DELETE /simple/{entity_id}
-func (c *Client) SimpleEntityIDDelete(ctx context.Context, params SimpleEntityIDDeleteParams) error {
-	_, err := c.sendSimpleEntityIDDelete(ctx, params)
-	return err
+// DELETE /access/users/{login}
+func (c *Client) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error) {
+	res, err := c.sendAccessUsersLoginDelete(ctx, params)
+	return res, err
 }
 
-func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEntityIDDeleteParams) (res *SimpleEntityIDDeleteNoContent, err error) {
+func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (res AccessUsersLoginDeleteRes, err error) {
 	otelAttrs := []attribute.KeyValue{
-		semconv.HTTPMethodKey.String("DELETE"),
-		semconv.HTTPRouteKey.String("/simple/{entity_id}"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.HTTPRouteKey.String("/access/users/{login}"),
 	}
 
 	// Run stopwatch.
@@ -122,14 +142,14 @@ func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEnti
 	defer func() {
 		// Use floating point division here for higher precision (instead of Millisecond method).
 		elapsedDuration := time.Since(startTime)
-		c.duration.Record(ctx, float64(float64(elapsedDuration)/float64(time.Millisecond)), metric.WithAttributes(otelAttrs...))
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
 	}()
 
 	// Increment request counter.
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, "SimpleEntityIDDelete",
+	ctx, span := c.cfg.Tracer.Start(ctx, AccessUsersLoginDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -147,16 +167,16 @@ func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEnti
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
-	pathParts[0] = "/simple/"
+	pathParts[0] = "/access/users/"
 	{
-		// Encode "entity_id" parameter.
+		// Encode "login" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "entity_id",
+			Param:   "login",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.EntityID))
+			return e.EncodeValue(conv.Uint64ToString(params.Login))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -174,6 +194,23 @@ func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEnti
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -182,7 +219,7 @@ func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEnti
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeSimpleEntityIDDeleteResponse(resp)
+	result, err := decodeAccessUsersLoginDeleteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -190,20 +227,21 @@ func (c *Client) sendSimpleEntityIDDelete(ctx context.Context, params SimpleEnti
 	return result, nil
 }
 
-// SimpleEntityIDGet invokes GET /simple/{entity_id} operation.
+// AddrbookContactCreate invokes addrbookContactCreate operation.
 //
-// Reading simple data by ID.
+// Create contact.
 //
-// GET /simple/{entity_id}
-func (c *Client) SimpleEntityIDGet(ctx context.Context, params SimpleEntityIDGetParams) (SimpleEntityIDGetOK, error) {
-	res, err := c.sendSimpleEntityIDGet(ctx, params)
+// POST /addrbook
+func (c *Client) AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error) {
+	res, err := c.sendAddrbookContactCreate(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityIDGetParams) (res SimpleEntityIDGetOK, err error) {
+func (c *Client) sendAddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (res AddrbookContactCreateRes, err error) {
 	otelAttrs := []attribute.KeyValue{
-		semconv.HTTPMethodKey.String("GET"),
-		semconv.HTTPRouteKey.String("/simple/{entity_id}"),
+		otelogen.OperationID("addrbookContactCreate"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.HTTPRouteKey.String("/addrbook"),
 	}
 
 	// Run stopwatch.
@@ -211,14 +249,106 @@ func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityI
 	defer func() {
 		// Use floating point division here for higher precision (instead of Millisecond method).
 		elapsedDuration := time.Since(startTime)
-		c.duration.Record(ctx, float64(float64(elapsedDuration)/float64(time.Millisecond)), metric.WithAttributes(otelAttrs...))
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
 	}()
 
 	// Increment request counter.
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, "SimpleEntityIDGet",
+	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactCreateOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/addrbook"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "POST", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+	if err := encodeAddrbookContactCreateRequest(request, r); err != nil {
+		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	defer resp.Body.Close()
+
+	stage = "DecodeResponse"
+	result, err := decodeAddrbookContactCreateResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// AddrbookContactDelete invokes addrbookContactDelete operation.
+//
+// Delete contact for current user.
+//
+// DELETE /addrbook/{contact_id}
+func (c *Client) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error) {
+	res, err := c.sendAddrbookContactDelete(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (res AddrbookContactDeleteRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("addrbookContactDelete"),
+		semconv.HTTPRequestMethodKey.String("DELETE"),
+		semconv.HTTPRouteKey.String("/addrbook/{contact_id}"),
+	}
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -236,16 +366,16 @@ func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityI
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
 	var pathParts [2]string
-	pathParts[0] = "/simple/"
+	pathParts[0] = "/addrbook/"
 	{
-		// Encode "entity_id" parameter.
+		// Encode "contact_id" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "entity_id",
+			Param:   "contact_id",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.EntityID))
+			return e.EncodeValue(conv.Uint64ToString(params.ContactID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -256,6 +386,222 @@ func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityI
 		pathParts[1] = encoded
 	}
 	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "DELETE", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	defer resp.Body.Close()
+
+	stage = "DecodeResponse"
+	result, err := decodeAddrbookContactDeleteResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// AddrbookContactGet invokes addrbookContactGet operation.
+//
+// Get contacts list for current user.
+//
+// GET /addrbook
+func (c *Client) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error) {
+	res, err := c.sendAddrbookContactGet(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (res AddrbookContactGetRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("addrbookContactGet"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/addrbook"),
+	}
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactGetOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/addrbook"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	defer resp.Body.Close()
+
+	stage = "DecodeResponse"
+	result, err := decodeAddrbookContactGetResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// EventsList invokes eventsList operation.
+//
+// Get events list.
+//
+// GET /events
+func (c *Client) EventsList(ctx context.Context, params EventsListParams) ([]Event, error) {
+	res, err := c.sendEventsList(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendEventsList(ctx context.Context, params EventsListParams) (res []Event, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("eventsList"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/events"),
+	}
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, EventsListOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/events"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeQueryParams"
+	q := uri.NewQueryEncoder()
+	{
+		// Encode "first_number" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "first_number",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.FirstNumber.Get(); ok {
+				return e.EncodeValue(conv.Uint64ToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	{
+		// Encode "count" parameter.
+		cfg := uri.QueryParameterEncodingConfig{
+			Name:    "count",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.Count.Get(); ok {
+				return e.EncodeValue(conv.Uint64ToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode query")
+		}
+	}
+	u.RawQuery = q.Values().Encode()
 
 	stage = "EncodeRequest"
 	r, err := ht.NewRequest(ctx, "GET", u)
@@ -271,7 +617,7 @@ func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityI
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeSimpleEntityIDGetResponse(resp)
+	result, err := decodeEventsListResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -279,21 +625,21 @@ func (c *Client) sendSimpleEntityIDGet(ctx context.Context, params SimpleEntityI
 	return result, nil
 }
 
-// SimpleStore invokes simpleStore operation.
+// Login invokes login operation.
 //
-// Storing simple data.
+// Get authorization token.
 //
-// POST /simple/{entity_id}
-func (c *Client) SimpleStore(ctx context.Context, request SimpleStoreReq, params SimpleStoreParams) error {
-	_, err := c.sendSimpleStore(ctx, request, params)
-	return err
+// POST /access/login
+func (c *Client) Login(ctx context.Context, request *LoginReq) (LoginRes, error) {
+	res, err := c.sendLogin(ctx, request)
+	return res, err
 }
 
-func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, params SimpleStoreParams) (res *SimpleStoreCreated, err error) {
+func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res LoginRes, err error) {
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("simpleStore"),
-		semconv.HTTPMethodKey.String("POST"),
-		semconv.HTTPRouteKey.String("/simple/{entity_id}"),
+		otelogen.OperationID("login"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.HTTPRouteKey.String("/access/login"),
 	}
 
 	// Run stopwatch.
@@ -301,14 +647,14 @@ func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, pa
 	defer func() {
 		// Use floating point division here for higher precision (instead of Millisecond method).
 		elapsedDuration := time.Since(startTime)
-		c.duration.Record(ctx, float64(float64(elapsedDuration)/float64(time.Millisecond)), metric.WithAttributes(otelAttrs...))
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
 	}()
 
 	// Increment request counter.
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, "SimpleStore",
+	ctx, span := c.cfg.Tracer.Start(ctx, LoginOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -325,26 +671,8 @@ func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, pa
 
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [2]string
-	pathParts[0] = "/simple/"
-	{
-		// Encode "entity_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "entity_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.EntityID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[1] = encoded
-	}
+	var pathParts [1]string
+	pathParts[0] = "/access/login"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	stage = "EncodeRequest"
@@ -352,7 +680,7 @@ func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, pa
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
-	if err := encodeSimpleStoreRequest(request, r); err != nil {
+	if err := encodeLoginRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
 	}
 
@@ -364,7 +692,7 @@ func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, pa
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeSimpleStoreResponse(resp)
+	result, err := decodeLoginResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -372,21 +700,21 @@ func (c *Client) sendSimpleStore(ctx context.Context, request SimpleStoreReq, pa
 	return result, nil
 }
 
-// SimpleUpdate invokes simpleUpdate operation.
+// UserCreate invokes userCreate operation.
 //
-// Updating simple data.
+// Create new user.
 //
-// PATCH /simple/{entity_id}
-func (c *Client) SimpleUpdate(ctx context.Context, request SimpleUpdateReq, params SimpleUpdateParams) error {
-	_, err := c.sendSimpleUpdate(ctx, request, params)
-	return err
+// POST /access/users
+func (c *Client) UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (UserCreateRes, error) {
+	res, err := c.sendUserCreate(ctx, request, params)
+	return res, err
 }
 
-func (c *Client) sendSimpleUpdate(ctx context.Context, request SimpleUpdateReq, params SimpleUpdateParams) (res *SimpleUpdateNoContent, err error) {
+func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (res UserCreateRes, err error) {
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("simpleUpdate"),
-		semconv.HTTPMethodKey.String("PATCH"),
-		semconv.HTTPRouteKey.String("/simple/{entity_id}"),
+		otelogen.OperationID("userCreate"),
+		semconv.HTTPRequestMethodKey.String("POST"),
+		semconv.HTTPRouteKey.String("/access/users"),
 	}
 
 	// Run stopwatch.
@@ -394,14 +722,14 @@ func (c *Client) sendSimpleUpdate(ctx context.Context, request SimpleUpdateReq, 
 	defer func() {
 		// Use floating point division here for higher precision (instead of Millisecond method).
 		elapsedDuration := time.Since(startTime)
-		c.duration.Record(ctx, float64(float64(elapsedDuration)/float64(time.Millisecond)), metric.WithAttributes(otelAttrs...))
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
 	}()
 
 	// Increment request counter.
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, "SimpleUpdate",
+	ctx, span := c.cfg.Tracer.Start(ctx, UserCreateOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -418,35 +746,34 @@ func (c *Client) sendSimpleUpdate(ctx context.Context, request SimpleUpdateReq, 
 
 	stage = "BuildURL"
 	u := uri.Clone(c.requestURL(ctx))
-	var pathParts [2]string
-	pathParts[0] = "/simple/"
-	{
-		// Encode "entity_id" parameter.
-		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "entity_id",
-			Style:   uri.PathStyleSimple,
-			Explode: false,
-		})
-		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.EntityID))
-		}(); err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		encoded, err := e.Result()
-		if err != nil {
-			return res, errors.Wrap(err, "encode path")
-		}
-		pathParts[1] = encoded
-	}
+	var pathParts [1]string
+	pathParts[0] = "/access/users"
 	uri.AddPathParts(u, pathParts[:]...)
 
 	stage = "EncodeRequest"
-	r, err := ht.NewRequest(ctx, "PATCH", u)
+	r, err := ht.NewRequest(ctx, "POST", u)
 	if err != nil {
 		return res, errors.Wrap(err, "create request")
 	}
-	if err := encodeSimpleUpdateRequest(request, r); err != nil {
+	if err := encodeUserCreateRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -457,7 +784,96 @@ func (c *Client) sendSimpleUpdate(ctx context.Context, request SimpleUpdateReq, 
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeSimpleUpdateResponse(resp)
+	result, err := decodeUserCreateResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// UsersList invokes usersList operation.
+//
+// Get users list.
+//
+// GET /access/users
+func (c *Client) UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error) {
+	res, err := c.sendUsersList(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res UsersListRes, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("usersList"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/access/users"),
+	}
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, UsersListOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [1]string
+	pathParts[0] = "/access/users"
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	defer resp.Body.Close()
+
+	stage = "DecodeResponse"
+	result, err := decodeUsersListResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

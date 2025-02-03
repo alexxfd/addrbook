@@ -3,27 +3,52 @@
 package generated
 
 import (
+	"bytes"
 	"net/http"
+
+	"github.com/go-faster/jx"
 
 	ht "github.com/ogen-go/ogen/http"
 )
 
-func encodeSimpleStoreRequest(
-	req SimpleStoreReq,
+func encodeAddrbookContactCreateRequest(
+	req *Contact,
 	r *http.Request,
 ) error {
-	const contentType = "application/octet-stream"
-	body := req
-	ht.SetBody(r, body, contentType)
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
 	return nil
 }
 
-func encodeSimpleUpdateRequest(
-	req SimpleUpdateReq,
+func encodeLoginRequest(
+	req *LoginReq,
 	r *http.Request,
 ) error {
-	const contentType = "application/octet-stream"
-	body := req
-	ht.SetBody(r, body, contentType)
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
+	return nil
+}
+
+func encodeUserCreateRequest(
+	req *UserCreateReq,
+	r *http.Request,
+) error {
+	const contentType = "application/json"
+	e := new(jx.Encoder)
+	{
+		req.Encode(e)
+	}
+	encoded := e.Bytes()
+	ht.SetBody(r, bytes.NewReader(encoded), contentType)
 	return nil
 }

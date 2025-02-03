@@ -15,25 +15,76 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-// SimpleEntityIDDeleteParams is parameters of DELETE /simple/{entity_id} operation.
-type SimpleEntityIDDeleteParams struct {
-	// ID of simple data to delete.
-	EntityID uint64
+// AccessUsersLoginDeleteParams is parameters of DELETE /access/users/{login} operation.
+type AccessUsersLoginDeleteParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+	// ID of user to delete.
+	Login uint64
 }
 
-func unpackSimpleEntityIDDeleteParams(packed middleware.Parameters) (params SimpleEntityIDDeleteParams) {
+func unpackAccessUsersLoginDeleteParams(packed middleware.Parameters) (params AccessUsersLoginDeleteParams) {
 	{
 		key := middleware.ParameterKey{
-			Name: "entity_id",
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "login",
 			In:   "path",
 		}
-		params.EntityID = packed[key].(uint64)
+		params.Login = packed[key].(uint64)
 	}
 	return params
 }
 
-func decodeSimpleEntityIDDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params SimpleEntityIDDeleteParams, _ error) {
-	// Decode path: entity_id.
+func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AccessUsersLoginDeleteParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode path: login.
 	if err := func() error {
 		param := args[0]
 		if argsEscaped {
@@ -45,7 +96,7 @@ func decodeSimpleEntityIDDeleteParams(args [1]string, argsEscaped bool, r *http.
 		}
 		if len(param) > 0 {
 			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "entity_id",
+				Param:   "login",
 				Value:   param,
 				Style:   uri.PathStyleSimple,
 				Explode: false,
@@ -62,7 +113,7 @@ func decodeSimpleEntityIDDeleteParams(args [1]string, argsEscaped bool, r *http.
 					return err
 				}
 
-				params.EntityID = c
+				params.Login = c
 				return nil
 			}(); err != nil {
 				return err
@@ -73,7 +124,7 @@ func decodeSimpleEntityIDDeleteParams(args [1]string, argsEscaped bool, r *http.
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "entity_id",
+			Name: "login",
 			In:   "path",
 			Err:  err,
 		}
@@ -81,25 +132,138 @@ func decodeSimpleEntityIDDeleteParams(args [1]string, argsEscaped bool, r *http.
 	return params, nil
 }
 
-// SimpleEntityIDGetParams is parameters of GET /simple/{entity_id} operation.
-type SimpleEntityIDGetParams struct {
-	// ID of storing simple data.
-	EntityID uint64
+// AddrbookContactCreateParams is parameters of addrbookContactCreate operation.
+type AddrbookContactCreateParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
 }
 
-func unpackSimpleEntityIDGetParams(packed middleware.Parameters) (params SimpleEntityIDGetParams) {
+func unpackAddrbookContactCreateParams(packed middleware.Parameters) (params AddrbookContactCreateParams) {
 	{
 		key := middleware.ParameterKey{
-			Name: "entity_id",
-			In:   "path",
+			Name: "X-Authorization-Token",
+			In:   "header",
 		}
-		params.EntityID = packed[key].(uint64)
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
 	}
 	return params
 }
 
-func decodeSimpleEntityIDGetParams(args [1]string, argsEscaped bool, r *http.Request) (params SimpleEntityIDGetParams, _ error) {
-	// Decode path: entity_id.
+func decodeAddrbookContactCreateParams(args [0]string, argsEscaped bool, r *http.Request) (params AddrbookContactCreateParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// AddrbookContactDeleteParams is parameters of addrbookContactDelete operation.
+type AddrbookContactDeleteParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+	ContactID           uint64
+}
+
+func unpackAddrbookContactDeleteParams(packed middleware.Parameters) (params AddrbookContactDeleteParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "contact_id",
+			In:   "path",
+		}
+		params.ContactID = packed[key].(uint64)
+	}
+	return params
+}
+
+func decodeAddrbookContactDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AddrbookContactDeleteParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode path: contact_id.
 	if err := func() error {
 		param := args[0]
 		if argsEscaped {
@@ -111,7 +275,7 @@ func decodeSimpleEntityIDGetParams(args [1]string, argsEscaped bool, r *http.Req
 		}
 		if len(param) > 0 {
 			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "entity_id",
+				Param:   "contact_id",
 				Value:   param,
 				Style:   uri.PathStyleSimple,
 				Explode: false,
@@ -128,7 +292,7 @@ func decodeSimpleEntityIDGetParams(args [1]string, argsEscaped bool, r *http.Req
 					return err
 				}
 
-				params.EntityID = c
+				params.ContactID = c
 				return nil
 			}(); err != nil {
 				return err
@@ -139,7 +303,7 @@ func decodeSimpleEntityIDGetParams(args [1]string, argsEscaped bool, r *http.Req
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "entity_id",
+			Name: "contact_id",
 			In:   "path",
 			Err:  err,
 		}
@@ -147,132 +311,306 @@ func decodeSimpleEntityIDGetParams(args [1]string, argsEscaped bool, r *http.Req
 	return params, nil
 }
 
-// SimpleStoreParams is parameters of simpleStore operation.
-type SimpleStoreParams struct {
-	// ID of storing simple data.
-	EntityID uint64
+// AddrbookContactGetParams is parameters of addrbookContactGet operation.
+type AddrbookContactGetParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
 }
 
-func unpackSimpleStoreParams(packed middleware.Parameters) (params SimpleStoreParams) {
+func unpackAddrbookContactGetParams(packed middleware.Parameters) (params AddrbookContactGetParams) {
 	{
 		key := middleware.ParameterKey{
-			Name: "entity_id",
-			In:   "path",
+			Name: "X-Authorization-Token",
+			In:   "header",
 		}
-		params.EntityID = packed[key].(uint64)
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
 	}
 	return params
 }
 
-func decodeSimpleStoreParams(args [1]string, argsEscaped bool, r *http.Request) (params SimpleStoreParams, _ error) {
-	// Decode path: entity_id.
+func decodeAddrbookContactGetParams(args [0]string, argsEscaped bool, r *http.Request) (params AddrbookContactGetParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
 	if err := func() error {
-		param := args[0]
-		if argsEscaped {
-			unescaped, err := url.PathUnescape(args[0])
-			if err != nil {
-				return errors.Wrap(err, "unescape path")
-			}
-			param = unescaped
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
 		}
-		if len(param) > 0 {
-			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "entity_id",
-				Value:   param,
-				Style:   uri.PathStyleSimple,
-				Explode: false,
-			})
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
 
-			if err := func() error {
-				val, err := d.DecodeValue()
-				if err != nil {
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
 					return err
 				}
-
-				c, err := conv.ToUint64(val)
-				if err != nil {
-					return err
-				}
-
-				params.EntityID = c
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
 				return nil
-			}(); err != nil {
+			}); err != nil {
 				return err
 			}
-		} else {
-			return validate.ErrFieldRequired
 		}
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "entity_id",
-			In:   "path",
+			Name: "X-Authorization-Token",
+			In:   "header",
 			Err:  err,
 		}
 	}
 	return params, nil
 }
 
-// SimpleUpdateParams is parameters of simpleUpdate operation.
-type SimpleUpdateParams struct {
-	// ID of storing simple data.
-	EntityID uint64
+// EventsListParams is parameters of eventsList operation.
+type EventsListParams struct {
+	// First event number to read. On absence, events will be read since begin.
+	FirstNumber OptUint64
+	// Events count to read. On absence, all events since first_number will be read.
+	Count OptUint64
 }
 
-func unpackSimpleUpdateParams(packed middleware.Parameters) (params SimpleUpdateParams) {
+func unpackEventsListParams(packed middleware.Parameters) (params EventsListParams) {
 	{
 		key := middleware.ParameterKey{
-			Name: "entity_id",
-			In:   "path",
+			Name: "first_number",
+			In:   "query",
 		}
-		params.EntityID = packed[key].(uint64)
+		if v, ok := packed[key]; ok {
+			params.FirstNumber = v.(OptUint64)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "count",
+			In:   "query",
+		}
+		if v, ok := packed[key]; ok {
+			params.Count = v.(OptUint64)
+		}
 	}
 	return params
 }
 
-func decodeSimpleUpdateParams(args [1]string, argsEscaped bool, r *http.Request) (params SimpleUpdateParams, _ error) {
-	// Decode path: entity_id.
+func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (params EventsListParams, _ error) {
+	q := uri.NewQueryDecoder(r.URL.Query())
+	// Decode query: first_number.
 	if err := func() error {
-		param := args[0]
-		if argsEscaped {
-			unescaped, err := url.PathUnescape(args[0])
-			if err != nil {
-				return errors.Wrap(err, "unescape path")
-			}
-			param = unescaped
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "first_number",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
 		}
-		if len(param) > 0 {
-			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "entity_id",
-				Value:   param,
-				Style:   uri.PathStyleSimple,
-				Explode: false,
-			})
 
-			if err := func() error {
-				val, err := d.DecodeValue()
-				if err != nil {
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotFirstNumberVal uint64
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUint64(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotFirstNumberVal = c
+					return nil
+				}(); err != nil {
 					return err
 				}
-
-				c, err := conv.ToUint64(val)
-				if err != nil {
-					return err
-				}
-
-				params.EntityID = c
+				params.FirstNumber.SetTo(paramsDotFirstNumberVal)
 				return nil
-			}(); err != nil {
+			}); err != nil {
 				return err
 			}
-		} else {
-			return validate.ErrFieldRequired
 		}
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "entity_id",
-			In:   "path",
+			Name: "first_number",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	// Decode query: count.
+	if err := func() error {
+		cfg := uri.QueryParameterDecodingConfig{
+			Name:    "count",
+			Style:   uri.QueryStyleForm,
+			Explode: true,
+		}
+
+		if err := q.HasParam(cfg); err == nil {
+			if err := q.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotCountVal uint64
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUint64(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotCountVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.Count.SetTo(paramsDotCountVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "count",
+			In:   "query",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UserCreateParams is parameters of userCreate operation.
+type UserCreateParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+}
+
+func unpackUserCreateParams(packed middleware.Parameters) (params UserCreateParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUserCreateParams(args [0]string, argsEscaped bool, r *http.Request) (params UserCreateParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UsersListParams is parameters of usersList operation.
+type UsersListParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+}
+
+func unpackUsersListParams(packed middleware.Parameters) (params UsersListParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeUsersListParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersListParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
 			Err:  err,
 		}
 	}

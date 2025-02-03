@@ -114,5 +114,5 @@ postgres/prepare:
 .PHONY: swagger/gateway
 swagger/gateway:
 	docker run --rm --volume ".:/test_service" \
-	ghcr.io/ogen-go/ogen:v1.0.0 \
+	ghcr.io/ogen-go/ogen:v1.9.0 \
 	--package generated --target test_service/src/api/http/gateway/generated --clean test_service/swagger/gateway.yaml
