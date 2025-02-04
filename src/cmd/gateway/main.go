@@ -81,7 +81,7 @@ func main() {
 			observabilityMetrics.HttpHandler(),
 			errgrp,
 		)
-		apiGatewayHttp.RunService(ctx, servicePort, serviceSimple, errgrp)
+		apiGatewayHttp.RunService(ctx, servicePort, serviceSimple, serviceSimple, serviceSimple, errgrp)
 	}
 
 	log.Info("gateway is running now")

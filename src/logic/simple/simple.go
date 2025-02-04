@@ -9,6 +9,7 @@ import (
 	"test_service/src/types"
 )
 
+// TODO addrbook: выпилить
 func New(
 	db DatabaseAdatper,
 	p MessageQueueProducer,

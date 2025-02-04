@@ -13,25 +13,25 @@ type Handler interface {
 	// Delete user by login.
 	//
 	// DELETE /access/users/{login}
-	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error)
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error
 	// AddrbookContactCreate implements addrbookContactCreate operation.
 	//
 	// Create contact.
 	//
 	// POST /addrbook
-	AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error)
+	AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (*AddrbookContactCreateCreated, error)
 	// AddrbookContactDelete implements addrbookContactDelete operation.
 	//
 	// Delete contact for current user.
 	//
 	// DELETE /addrbook/{contact_id}
-	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error)
+	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error
 	// AddrbookContactGet implements addrbookContactGet operation.
 	//
 	// Get contacts list for current user.
 	//
 	// GET /addrbook
-	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error)
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error)
 	// EventsList implements eventsList operation.
 	//
 	// Get events list.
@@ -43,19 +43,23 @@ type Handler interface {
 	// Get authorization token.
 	//
 	// POST /access/login
-	Login(ctx context.Context, req *LoginReq) (LoginRes, error)
+	Login(ctx context.Context, req *LoginReq) (*LoginOK, error)
 	// UserCreate implements userCreate operation.
 	//
 	// Create new user.
 	//
 	// POST /access/users
-	UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (UserCreateRes, error)
+	UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error)
 	// UsersList implements usersList operation.
 	//
 	// Get users list.
 	//
 	// GET /access/users
-	UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error)
+	UsersList(ctx context.Context, params UsersListParams) ([]string, error)
+	// NewError creates *ErrorResponseStatusCode from error returned by handler.
+	//
+	// Used for common default response.
+	NewError(ctx context.Context, err error) *ErrorResponseStatusCode
 }
 
 // Server implements http server based on OpenAPI v3 specification and

@@ -31,8 +31,6 @@ paths:
               required: true
               schema:
                 type: string
-        '403':
-          description: 'access denied: unknown user'
         default:
           content:
             application/json:
@@ -78,10 +76,6 @@ paths:
                   userID:
                     type: string
                     description: "New user ID"
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -107,10 +101,6 @@ paths:
                 type: array
                 items:
                   type: string
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -138,10 +128,6 @@ paths:
       responses:
         '204':
           description: "user was successfully deleted"
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -179,10 +165,6 @@ paths:
                   contactID:
                     type: string
                     description: "New contact ID"
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -206,10 +188,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ContactList'
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
         default:
           description: "some error"
           content:
@@ -236,12 +214,6 @@ paths:
       responses:
         '204':
           description: 'contacts was deleted'
-        '401':
-          description: 'not authorized: token must be set'
-        '403':
-          description: 'access denied: unknown or invalid token'
-        '404':
-          description: 'contact was not found'
         default:
           description: "some error"
           content:
@@ -279,6 +251,12 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/Event'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
 
 components:
   schemas:

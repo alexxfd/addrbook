@@ -3,23 +3,17 @@
 package generated
 
 import (
+	"fmt"
+
 	"github.com/go-faster/errors"
 )
 
-// AccessUsersLoginDeleteForbidden is response for AccessUsersLoginDelete operation.
-type AccessUsersLoginDeleteForbidden struct{}
-
-func (*AccessUsersLoginDeleteForbidden) accessUsersLoginDeleteRes() {}
+func (s *ErrorResponseStatusCode) Error() string {
+	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
+}
 
 // AccessUsersLoginDeleteNoContent is response for AccessUsersLoginDelete operation.
 type AccessUsersLoginDeleteNoContent struct{}
-
-func (*AccessUsersLoginDeleteNoContent) accessUsersLoginDeleteRes() {}
-
-// AccessUsersLoginDeleteUnauthorized is response for AccessUsersLoginDelete operation.
-type AccessUsersLoginDeleteUnauthorized struct{}
-
-func (*AccessUsersLoginDeleteUnauthorized) accessUsersLoginDeleteRes() {}
 
 type AddrbookContactCreateCreated struct {
 	// New contact ID.
@@ -36,47 +30,8 @@ func (s *AddrbookContactCreateCreated) SetContactID(val string) {
 	s.ContactID = val
 }
 
-func (*AddrbookContactCreateCreated) addrbookContactCreateRes() {}
-
-// AddrbookContactCreateForbidden is response for AddrbookContactCreate operation.
-type AddrbookContactCreateForbidden struct{}
-
-func (*AddrbookContactCreateForbidden) addrbookContactCreateRes() {}
-
-// AddrbookContactCreateUnauthorized is response for AddrbookContactCreate operation.
-type AddrbookContactCreateUnauthorized struct{}
-
-func (*AddrbookContactCreateUnauthorized) addrbookContactCreateRes() {}
-
-// AddrbookContactDeleteForbidden is response for AddrbookContactDelete operation.
-type AddrbookContactDeleteForbidden struct{}
-
-func (*AddrbookContactDeleteForbidden) addrbookContactDeleteRes() {}
-
 // AddrbookContactDeleteNoContent is response for AddrbookContactDelete operation.
 type AddrbookContactDeleteNoContent struct{}
-
-func (*AddrbookContactDeleteNoContent) addrbookContactDeleteRes() {}
-
-// AddrbookContactDeleteNotFound is response for AddrbookContactDelete operation.
-type AddrbookContactDeleteNotFound struct{}
-
-func (*AddrbookContactDeleteNotFound) addrbookContactDeleteRes() {}
-
-// AddrbookContactDeleteUnauthorized is response for AddrbookContactDelete operation.
-type AddrbookContactDeleteUnauthorized struct{}
-
-func (*AddrbookContactDeleteUnauthorized) addrbookContactDeleteRes() {}
-
-// AddrbookContactGetForbidden is response for AddrbookContactGet operation.
-type AddrbookContactGetForbidden struct{}
-
-func (*AddrbookContactGetForbidden) addrbookContactGetRes() {}
-
-// AddrbookContactGetUnauthorized is response for AddrbookContactGet operation.
-type AddrbookContactGetUnauthorized struct{}
-
-func (*AddrbookContactGetUnauthorized) addrbookContactGetRes() {}
 
 // Ref: #/components/schemas/Contact
 type Contact struct {
@@ -139,8 +94,6 @@ func (s *Contact) SetAddress(val OptString) {
 }
 
 type ContactList []ContactListItem
-
-func (*ContactList) addrbookContactGetRes() {}
 
 type ContactListItem struct {
 	// ID of contact record (will be need to remove or update).
@@ -235,14 +188,6 @@ func (s *ErrorResponseStatusCode) SetStatusCode(val int) {
 func (s *ErrorResponseStatusCode) SetResponse(val ErrorResponse) {
 	s.Response = val
 }
-
-func (*ErrorResponseStatusCode) accessUsersLoginDeleteRes() {}
-func (*ErrorResponseStatusCode) addrbookContactCreateRes()  {}
-func (*ErrorResponseStatusCode) addrbookContactDeleteRes()  {}
-func (*ErrorResponseStatusCode) addrbookContactGetRes()     {}
-func (*ErrorResponseStatusCode) loginRes()                  {}
-func (*ErrorResponseStatusCode) userCreateRes()             {}
-func (*ErrorResponseStatusCode) usersListRes()              {}
 
 // Ref: #/components/schemas/Event
 type Event struct {
@@ -343,11 +288,6 @@ func (s *EventAction) UnmarshalText(data []byte) error {
 	}
 }
 
-// LoginForbidden is response for Login operation.
-type LoginForbidden struct{}
-
-func (*LoginForbidden) loginRes() {}
-
 // LoginOK is response for Login operation.
 type LoginOK struct {
 	XAuthorizationToken string
@@ -362,8 +302,6 @@ func (s *LoginOK) GetXAuthorizationToken() string {
 func (s *LoginOK) SetXAuthorizationToken(val string) {
 	s.XAuthorizationToken = val
 }
-
-func (*LoginOK) loginRes() {}
 
 type LoginReq struct {
 	Username string `json:"username"`
@@ -497,13 +435,6 @@ func (s *UserCreateCreated) SetUserID(val string) {
 	s.UserID = val
 }
 
-func (*UserCreateCreated) userCreateRes() {}
-
-// UserCreateForbidden is response for UserCreate operation.
-type UserCreateForbidden struct{}
-
-func (*UserCreateForbidden) userCreateRes() {}
-
 type UserCreateReq struct {
 	Login    string `json:"login"`
 	Password string `json:"password"`
@@ -528,22 +459,3 @@ func (s *UserCreateReq) SetLogin(val string) {
 func (s *UserCreateReq) SetPassword(val string) {
 	s.Password = val
 }
-
-// UserCreateUnauthorized is response for UserCreate operation.
-type UserCreateUnauthorized struct{}
-
-func (*UserCreateUnauthorized) userCreateRes() {}
-
-// UsersListForbidden is response for UsersList operation.
-type UsersListForbidden struct{}
-
-func (*UsersListForbidden) usersListRes() {}
-
-type UsersListOKApplicationJSON []string
-
-func (*UsersListOKApplicationJSON) usersListRes() {}
-
-// UsersListUnauthorized is response for UsersList operation.
-type UsersListUnauthorized struct{}
-
-func (*UsersListUnauthorized) usersListRes() {}

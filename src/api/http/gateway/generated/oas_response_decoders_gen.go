@@ -17,20 +17,14 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-func decodeAccessUsersLoginDeleteResponse(resp *http.Response) (res AccessUsersLoginDeleteRes, _ error) {
+func decodeAccessUsersLoginDeleteResponse(resp *http.Response) (res *AccessUsersLoginDeleteNoContent, _ error) {
 	switch resp.StatusCode {
 	case 204:
 		// Code 204.
 		return &AccessUsersLoginDeleteNoContent{}, nil
-	case 401:
-		// Code 401.
-		return &AccessUsersLoginDeleteUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &AccessUsersLoginDeleteForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res AccessUsersLoginDeleteRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -71,10 +65,10 @@ func decodeAccessUsersLoginDeleteResponse(resp *http.Response) (res AccessUsersL
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeAddrbookContactCreateResponse(resp *http.Response) (res AddrbookContactCreateRes, _ error) {
+func decodeAddrbookContactCreateResponse(resp *http.Response) (res *AddrbookContactCreateCreated, _ error) {
 	switch resp.StatusCode {
 	case 201:
 		// Code 201.
@@ -111,15 +105,9 @@ func decodeAddrbookContactCreateResponse(resp *http.Response) (res AddrbookConta
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
-	case 401:
-		// Code 401.
-		return &AddrbookContactCreateUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &AddrbookContactCreateForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res AddrbookContactCreateRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -160,26 +148,17 @@ func decodeAddrbookContactCreateResponse(resp *http.Response) (res AddrbookConta
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeAddrbookContactDeleteResponse(resp *http.Response) (res AddrbookContactDeleteRes, _ error) {
+func decodeAddrbookContactDeleteResponse(resp *http.Response) (res *AddrbookContactDeleteNoContent, _ error) {
 	switch resp.StatusCode {
 	case 204:
 		// Code 204.
 		return &AddrbookContactDeleteNoContent{}, nil
-	case 401:
-		// Code 401.
-		return &AddrbookContactDeleteUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &AddrbookContactDeleteForbidden{}, nil
-	case 404:
-		// Code 404.
-		return &AddrbookContactDeleteNotFound{}, nil
 	}
-	// Default response.
-	res, err := func() (res AddrbookContactDeleteRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -220,10 +199,10 @@ func decodeAddrbookContactDeleteResponse(resp *http.Response) (res AddrbookConta
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeAddrbookContactGetResponse(resp *http.Response) (res AddrbookContactGetRes, _ error) {
+func decodeAddrbookContactGetResponse(resp *http.Response) (res ContactList, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -265,19 +244,13 @@ func decodeAddrbookContactGetResponse(resp *http.Response) (res AddrbookContactG
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return &response, nil
+			return response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
-	case 401:
-		// Code 401.
-		return &AddrbookContactGetUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &AddrbookContactGetForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res AddrbookContactGetRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -318,7 +291,7 @@ func decodeAddrbookContactGetResponse(resp *http.Response) (res AddrbookContactG
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
 func decodeEventsListResponse(resp *http.Response) (res []Event, _ error) {
@@ -393,10 +366,52 @@ func decodeEventsListResponse(resp *http.Response) (res []Event, _ error) {
 			return res, validate.InvalidContentType(ct)
 		}
 	}
-	return res, validate.UnexpectedStatusCode(resp.StatusCode)
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
+		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
+		if err != nil {
+			return res, errors.Wrap(err, "parse media type")
+		}
+		switch {
+		case ct == "application/json":
+			buf, err := io.ReadAll(resp.Body)
+			if err != nil {
+				return res, err
+			}
+			d := jx.DecodeBytes(buf)
+
+			var response ErrorResponse
+			if err := func() error {
+				if err := response.Decode(d); err != nil {
+					return err
+				}
+				if err := d.Skip(); err != io.EOF {
+					return errors.New("unexpected trailing data")
+				}
+				return nil
+			}(); err != nil {
+				err = &ogenerrors.DecodeBodyError{
+					ContentType: ct,
+					Body:        buf,
+					Err:         err,
+				}
+				return res, err
+			}
+			return &ErrorResponseStatusCode{
+				StatusCode: resp.StatusCode,
+				Response:   response,
+			}, nil
+		default:
+			return res, validate.InvalidContentType(ct)
+		}
+	}()
+	if err != nil {
+		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
+	}
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeLoginResponse(resp *http.Response) (res LoginRes, _ error) {
+func decodeLoginResponse(resp *http.Response) (res *LoginOK, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -435,12 +450,9 @@ func decodeLoginResponse(resp *http.Response) (res LoginRes, _ error) {
 			}
 		}
 		return &wrapper, nil
-	case 403:
-		// Code 403.
-		return &LoginForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res LoginRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -481,10 +493,10 @@ func decodeLoginResponse(resp *http.Response) (res LoginRes, _ error) {
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeUserCreateResponse(resp *http.Response) (res UserCreateRes, _ error) {
+func decodeUserCreateResponse(resp *http.Response) (res *UserCreateCreated, _ error) {
 	switch resp.StatusCode {
 	case 201:
 		// Code 201.
@@ -521,15 +533,9 @@ func decodeUserCreateResponse(resp *http.Response) (res UserCreateRes, _ error) 
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
-	case 401:
-		// Code 401.
-		return &UserCreateUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &UserCreateForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res UserCreateRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -570,10 +576,10 @@ func decodeUserCreateResponse(resp *http.Response) (res UserCreateRes, _ error) 
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeUsersListResponse(resp *http.Response) (res UsersListRes, _ error) {
+func decodeUsersListResponse(resp *http.Response) (res []string, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -589,9 +595,19 @@ func decodeUsersListResponse(resp *http.Response) (res UsersListRes, _ error) {
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response UsersListOKApplicationJSON
+			var response []string
 			if err := func() error {
-				if err := response.Decode(d); err != nil {
+				response = make([]string, 0)
+				if err := d.Arr(func(d *jx.Decoder) error {
+					var elem string
+					v, err := d.Str()
+					elem = string(v)
+					if err != nil {
+						return err
+					}
+					response = append(response, elem)
+					return nil
+				}); err != nil {
 					return err
 				}
 				if err := d.Skip(); err != io.EOF {
@@ -608,26 +624,20 @@ func decodeUsersListResponse(resp *http.Response) (res UsersListRes, _ error) {
 			}
 			// Validate response.
 			if err := func() error {
-				if err := response.Validate(); err != nil {
-					return err
+				if response == nil {
+					return errors.New("nil is invalid value")
 				}
 				return nil
 			}(); err != nil {
 				return res, errors.Wrap(err, "validate")
 			}
-			return &response, nil
+			return response, nil
 		default:
 			return res, validate.InvalidContentType(ct)
 		}
-	case 401:
-		// Code 401.
-		return &UsersListUnauthorized{}, nil
-	case 403:
-		// Code 403.
-		return &UsersListForbidden{}, nil
 	}
-	// Default response.
-	res, err := func() (res UsersListRes, err error) {
+	// Convenient error response.
+	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
 		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
 		if err != nil {
 			return res, errors.Wrap(err, "parse media type")
@@ -668,5 +678,5 @@ func decodeUsersListResponse(resp *http.Response) (res UsersListRes, _ error) {
 	if err != nil {
 		return res, errors.Wrapf(err, "default (code %d)", resp.StatusCode)
 	}
-	return res, nil
+	return res, errors.Wrap(defRes, "error")
 }

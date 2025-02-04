@@ -114,7 +114,7 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		return
 	}
 
-	var response AccessUsersLoginDeleteRes
+	var response *AccessUsersLoginDeleteNoContent
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -138,7 +138,7 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		type (
 			Request  = struct{}
 			Params   = AccessUsersLoginDeleteParams
-			Response = AccessUsersLoginDeleteRes
+			Response = *AccessUsersLoginDeleteNoContent
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -149,16 +149,27 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 			mreq,
 			unpackAccessUsersLoginDeleteParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.AccessUsersLoginDelete(ctx, params)
+				err = s.h.AccessUsersLoginDelete(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.AccessUsersLoginDelete(ctx, params)
+		err = s.h.AccessUsersLoginDelete(ctx, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -271,7 +282,7 @@ func (s *Server) handleAddrbookContactCreateRequest(args [0]string, argsEscaped 
 		}
 	}()
 
-	var response AddrbookContactCreateRes
+	var response *AddrbookContactCreateCreated
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -291,7 +302,7 @@ func (s *Server) handleAddrbookContactCreateRequest(args [0]string, argsEscaped 
 		type (
 			Request  = *Contact
 			Params   = AddrbookContactCreateParams
-			Response = AddrbookContactCreateRes
+			Response = *AddrbookContactCreateCreated
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -310,8 +321,19 @@ func (s *Server) handleAddrbookContactCreateRequest(args [0]string, argsEscaped 
 		response, err = s.h.AddrbookContactCreate(ctx, request, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -409,7 +431,7 @@ func (s *Server) handleAddrbookContactDeleteRequest(args [1]string, argsEscaped 
 		return
 	}
 
-	var response AddrbookContactDeleteRes
+	var response *AddrbookContactDeleteNoContent
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -433,7 +455,7 @@ func (s *Server) handleAddrbookContactDeleteRequest(args [1]string, argsEscaped 
 		type (
 			Request  = struct{}
 			Params   = AddrbookContactDeleteParams
-			Response = AddrbookContactDeleteRes
+			Response = *AddrbookContactDeleteNoContent
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -444,16 +466,27 @@ func (s *Server) handleAddrbookContactDeleteRequest(args [1]string, argsEscaped 
 			mreq,
 			unpackAddrbookContactDeleteParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.AddrbookContactDelete(ctx, params)
+				err = s.h.AddrbookContactDelete(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.AddrbookContactDelete(ctx, params)
+		err = s.h.AddrbookContactDelete(ctx, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -551,7 +584,7 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 		return
 	}
 
-	var response AddrbookContactGetRes
+	var response ContactList
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -571,7 +604,7 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 		type (
 			Request  = struct{}
 			Params   = AddrbookContactGetParams
-			Response = AddrbookContactGetRes
+			Response = ContactList
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -590,8 +623,19 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 		response, err = s.h.AddrbookContactGet(ctx, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -732,8 +776,19 @@ func (s *Server) handleEventsListRequest(args [0]string, argsEscaped bool, w htt
 		response, err = s.h.EventsList(ctx, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -836,7 +891,7 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 		}
 	}()
 
-	var response LoginRes
+	var response *LoginOK
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -851,7 +906,7 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 		type (
 			Request  = *LoginReq
 			Params   = struct{}
-			Response = LoginRes
+			Response = *LoginOK
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -870,8 +925,19 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 		response, err = s.h.Login(ctx, request)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -984,7 +1050,7 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 		}
 	}()
 
-	var response UserCreateRes
+	var response *UserCreateCreated
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -1004,7 +1070,7 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 		type (
 			Request  = *UserCreateReq
 			Params   = UserCreateParams
-			Response = UserCreateRes
+			Response = *UserCreateCreated
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -1023,8 +1089,19 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 		response, err = s.h.UserCreate(ctx, request, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 
@@ -1122,7 +1199,7 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		return
 	}
 
-	var response UsersListRes
+	var response []string
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -1142,7 +1219,7 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		type (
 			Request  = struct{}
 			Params   = UsersListParams
-			Response = UsersListRes
+			Response = []string
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -1161,8 +1238,19 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		response, err = s.h.UsersList(ctx, params)
 	}
 	if err != nil {
-		defer recordError("Internal", err)
-		s.cfg.ErrorHandler(ctx, w, r, err)
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
 		return
 	}
 

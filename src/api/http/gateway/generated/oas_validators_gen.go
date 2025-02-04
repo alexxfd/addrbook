@@ -55,11 +55,3 @@ func (s EventAction) Validate() error {
 		return errors.Errorf("invalid value: %v", s)
 	}
 }
-
-func (s UsersListOKApplicationJSON) Validate() error {
-	alias := ([]string)(s)
-	if alias == nil {
-		return errors.New("nil is invalid value")
-	}
-	return nil
-}

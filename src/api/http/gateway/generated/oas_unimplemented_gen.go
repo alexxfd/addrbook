@@ -18,8 +18,8 @@ var _ Handler = UnimplementedHandler{}
 // Delete user by login.
 //
 // DELETE /access/users/{login}
-func (UnimplementedHandler) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (r AccessUsersLoginDeleteRes, _ error) {
-	return r, ht.ErrNotImplemented
+func (UnimplementedHandler) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error {
+	return ht.ErrNotImplemented
 }
 
 // AddrbookContactCreate implements addrbookContactCreate operation.
@@ -27,7 +27,7 @@ func (UnimplementedHandler) AccessUsersLoginDelete(ctx context.Context, params A
 // Create contact.
 //
 // POST /addrbook
-func (UnimplementedHandler) AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (r AddrbookContactCreateRes, _ error) {
+func (UnimplementedHandler) AddrbookContactCreate(ctx context.Context, req *Contact, params AddrbookContactCreateParams) (r *AddrbookContactCreateCreated, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -36,8 +36,8 @@ func (UnimplementedHandler) AddrbookContactCreate(ctx context.Context, req *Cont
 // Delete contact for current user.
 //
 // DELETE /addrbook/{contact_id}
-func (UnimplementedHandler) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (r AddrbookContactDeleteRes, _ error) {
-	return r, ht.ErrNotImplemented
+func (UnimplementedHandler) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error {
+	return ht.ErrNotImplemented
 }
 
 // AddrbookContactGet implements addrbookContactGet operation.
@@ -45,7 +45,7 @@ func (UnimplementedHandler) AddrbookContactDelete(ctx context.Context, params Ad
 // Get contacts list for current user.
 //
 // GET /addrbook
-func (UnimplementedHandler) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (r AddrbookContactGetRes, _ error) {
+func (UnimplementedHandler) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (r ContactList, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -63,7 +63,7 @@ func (UnimplementedHandler) EventsList(ctx context.Context, params EventsListPar
 // Get authorization token.
 //
 // POST /access/login
-func (UnimplementedHandler) Login(ctx context.Context, req *LoginReq) (r LoginRes, _ error) {
+func (UnimplementedHandler) Login(ctx context.Context, req *LoginReq) (r *LoginOK, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -72,7 +72,7 @@ func (UnimplementedHandler) Login(ctx context.Context, req *LoginReq) (r LoginRe
 // Create new user.
 //
 // POST /access/users
-func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (r UserCreateRes, _ error) {
+func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (r *UserCreateCreated, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
@@ -81,6 +81,14 @@ func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, 
 // Get users list.
 //
 // GET /access/users
-func (UnimplementedHandler) UsersList(ctx context.Context, params UsersListParams) (r UsersListRes, _ error) {
+func (UnimplementedHandler) UsersList(ctx context.Context, params UsersListParams) (r []string, _ error) {
 	return r, ht.ErrNotImplemented
+}
+
+// NewError creates *ErrorResponseStatusCode from error returned by handler.
+//
+// Used for common default response.
+func (UnimplementedHandler) NewError(ctx context.Context, err error) (r *ErrorResponseStatusCode) {
+	r = new(ErrorResponseStatusCode)
+	return r
 }

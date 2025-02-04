@@ -33,25 +33,25 @@ type Invoker interface {
 	// Delete user by login.
 	//
 	// DELETE /access/users/{login}
-	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error)
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error
 	// AddrbookContactCreate invokes addrbookContactCreate operation.
 	//
 	// Create contact.
 	//
 	// POST /addrbook
-	AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error)
+	AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (*AddrbookContactCreateCreated, error)
 	// AddrbookContactDelete invokes addrbookContactDelete operation.
 	//
 	// Delete contact for current user.
 	//
 	// DELETE /addrbook/{contact_id}
-	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error)
+	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error
 	// AddrbookContactGet invokes addrbookContactGet operation.
 	//
 	// Get contacts list for current user.
 	//
 	// GET /addrbook
-	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error)
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error)
 	// EventsList invokes eventsList operation.
 	//
 	// Get events list.
@@ -63,19 +63,19 @@ type Invoker interface {
 	// Get authorization token.
 	//
 	// POST /access/login
-	Login(ctx context.Context, request *LoginReq) (LoginRes, error)
+	Login(ctx context.Context, request *LoginReq) (*LoginOK, error)
 	// UserCreate invokes userCreate operation.
 	//
 	// Create new user.
 	//
 	// POST /access/users
-	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (UserCreateRes, error)
+	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error)
 	// UsersList invokes usersList operation.
 	//
 	// Get users list.
 	//
 	// GET /access/users
-	UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error)
+	UsersList(ctx context.Context, params UsersListParams) ([]string, error)
 }
 
 // Client implements OAS client.
@@ -83,8 +83,12 @@ type Client struct {
 	serverURL *url.URL
 	baseClient
 }
+type errorHandler interface {
+	NewError(ctx context.Context, err error) *ErrorResponseStatusCode
+}
 
 var _ Handler = struct {
+	errorHandler
 	*Client
 }{}
 
@@ -126,12 +130,12 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 // Delete user by login.
 //
 // DELETE /access/users/{login}
-func (c *Client) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (AccessUsersLoginDeleteRes, error) {
-	res, err := c.sendAccessUsersLoginDelete(ctx, params)
-	return res, err
+func (c *Client) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error {
+	_, err := c.sendAccessUsersLoginDelete(ctx, params)
+	return err
 }
 
-func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (res AccessUsersLoginDeleteRes, err error) {
+func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (res *AccessUsersLoginDeleteNoContent, err error) {
 	otelAttrs := []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String("DELETE"),
 		semconv.HTTPRouteKey.String("/access/users/{login}"),
@@ -232,12 +236,12 @@ func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUs
 // Create contact.
 //
 // POST /addrbook
-func (c *Client) AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (AddrbookContactCreateRes, error) {
+func (c *Client) AddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (*AddrbookContactCreateCreated, error) {
 	res, err := c.sendAddrbookContactCreate(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendAddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (res AddrbookContactCreateRes, err error) {
+func (c *Client) sendAddrbookContactCreate(ctx context.Context, request *Contact, params AddrbookContactCreateParams) (res *AddrbookContactCreateCreated, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("addrbookContactCreate"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -324,12 +328,12 @@ func (c *Client) sendAddrbookContactCreate(ctx context.Context, request *Contact
 // Delete contact for current user.
 //
 // DELETE /addrbook/{contact_id}
-func (c *Client) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (AddrbookContactDeleteRes, error) {
-	res, err := c.sendAddrbookContactDelete(ctx, params)
-	return res, err
+func (c *Client) AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error {
+	_, err := c.sendAddrbookContactDelete(ctx, params)
+	return err
 }
 
-func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (res AddrbookContactDeleteRes, err error) {
+func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) (res *AddrbookContactDeleteNoContent, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("addrbookContactDelete"),
 		semconv.HTTPRequestMethodKey.String("DELETE"),
@@ -431,12 +435,12 @@ func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookC
 // Get contacts list for current user.
 //
 // GET /addrbook
-func (c *Client) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (AddrbookContactGetRes, error) {
+func (c *Client) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error) {
 	res, err := c.sendAddrbookContactGet(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (res AddrbookContactGetRes, err error) {
+func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (res ContactList, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("addrbookContactGet"),
 		semconv.HTTPRequestMethodKey.String("GET"),
@@ -630,12 +634,12 @@ func (c *Client) sendEventsList(ctx context.Context, params EventsListParams) (r
 // Get authorization token.
 //
 // POST /access/login
-func (c *Client) Login(ctx context.Context, request *LoginReq) (LoginRes, error) {
+func (c *Client) Login(ctx context.Context, request *LoginReq) (*LoginOK, error) {
 	res, err := c.sendLogin(ctx, request)
 	return res, err
 }
 
-func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res LoginRes, err error) {
+func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res *LoginOK, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("login"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -705,12 +709,12 @@ func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res LoginRes
 // Create new user.
 //
 // POST /access/users
-func (c *Client) UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (UserCreateRes, error) {
+func (c *Client) UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error) {
 	res, err := c.sendUserCreate(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (res UserCreateRes, err error) {
+func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (res *UserCreateCreated, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("userCreate"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -797,12 +801,12 @@ func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, par
 // Get users list.
 //
 // GET /access/users
-func (c *Client) UsersList(ctx context.Context, params UsersListParams) (UsersListRes, error) {
+func (c *Client) UsersList(ctx context.Context, params UsersListParams) ([]string, error) {
 	res, err := c.sendUsersList(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res UsersListRes, err error) {
+func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res []string, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("usersList"),
 		semconv.HTTPRequestMethodKey.String("GET"),

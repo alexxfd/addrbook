@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"test_service/src/api/http/gateway/generated"
+	"test_service/src/auth"
 	"test_service/src/log"
 	"test_service/src/observability/metrics"
 	"test_service/src/observability/tracing"
@@ -25,11 +26,12 @@ import (
 func RunService(
 	ctx context.Context,
 	servicePort uint16,
-	simpleHandler SimpleHandler,
+	addrbookHandler AddrbookHandler,
+	contactsHandler ContactsHandler,
+	eventsHandler EventsHandler,
 	errgrp *errgroup.Group,
 ) {
-
-	mw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
+	observabilityMw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
 		t0 := time.Now()
 		resp, err = next(req)
 		metrics.HandleIncomingHttpRequest(req.Raw.Method, req.Raw.URL.Path, getHttpCode(err), time.Now().Sub(t0))
@@ -41,9 +43,27 @@ func RunService(
 		return
 	}
 
+	authorizationMw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
+		// TODO addrbook: ? упростить ?
+		if authHeader, ok := req.Params.Header(authorizationHeader); ok {
+			if tokenParam, ok := authHeader.(generated.OptString); ok && tokenParam.Set {
+				req.SetContext(auth.WithToken(req.Context, auth.Token(tokenParam.Value)))
+			}
+		}
+
+		resp, err = next(req)
+		return
+	}
+
+	impl := &handlerImpl{
+		addrbookHandler: addrbookHandler,
+		contactsHandler: contactsHandler,
+		eventsHandler:   eventsHandler,
+	}
+
 	srvHandler, err := generated.NewServer(
-		&handlerImpl{simpleHandler: simpleHandler},
-		generated.WithMiddleware(mw),
+		impl,
+		generated.WithMiddleware(observabilityMw, authorizationMw),
 		generated.WithTracerProvider(tracing.GetNativeTraceProvider()),
 	)
 	if err != nil {
@@ -77,105 +97,6 @@ func RunMetricsService(
 	}
 
 	runHttpService(ctx, "observabilityService", srv, errgrp)
-}
-
-func (impl *handlerImpl) SimpleEntityIDDelete(
-	ctx context.Context,
-	params generated.SimpleEntityIDDeleteParams,
-) error {
-	return tracing.SpanWrap(ctx, "handler.SimpleEntityIDDelete", func(ctx context.Context) error {
-		tags := map[string]interface{}{
-			"entity.id": params.EntityID,
-		}
-		tracing.AddTagsToSpan(ctx, tags)
-		return impl.simpleHandler.Delete(ctx, params.EntityID)
-	})
-}
-
-func (impl *handlerImpl) SimpleEntityIDGet(
-	ctx context.Context,
-	params generated.SimpleEntityIDGetParams,
-) (res generated.SimpleEntityIDGetOK, err error) {
-	err = tracing.SpanWrap(ctx, "handler.SimpleEntityIDGet", func(ctx context.Context) (e error) {
-		tags := map[string]interface{}{
-			"entity.id": params.EntityID,
-		}
-		tracing.AddTagsToSpan(ctx, tags)
-
-		switch dto, errRead := impl.simpleHandler.Read(ctx, params.EntityID); errRead {
-		case nil:
-			res.Data, e = fromJsonToReader(dto.Payload)
-		default:
-			e = errRead
-		}
-
-		return
-	})
-
-	return
-}
-
-func (impl *handlerImpl) SimpleStore(
-	ctx context.Context,
-	req generated.SimpleStoreReq,
-	params generated.SimpleStoreParams,
-) error {
-	return tracing.SpanWrap(ctx, "handler.SimpleStore", func(ctx context.Context) error {
-		tags := map[string]interface{}{
-			"entity.id": params.EntityID,
-		}
-		tracing.AddTagsToSpan(ctx, tags)
-
-		payload, err := fromReaderToJson(req.Data)
-		if err != nil {
-			return errors.Wrap(err, "read payload")
-		}
-
-		entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
-		if err := impl.simpleHandler.Write(ctx, &entity); err != nil {
-			return errors.Wrap(err, "entity update")
-		}
-
-		return nil
-	})
-}
-
-func (impl *handlerImpl) SimpleUpdate(
-	ctx context.Context,
-	req generated.SimpleUpdateReq,
-	params generated.SimpleUpdateParams,
-) error {
-	return tracing.SpanWrap(ctx, "handler.SimpleUpdate", func(ctx context.Context) error {
-		tags := map[string]interface{}{
-			"entity.id": params.EntityID,
-		}
-		tracing.AddTagsToSpan(ctx, tags)
-
-		payload, err := fromReaderToJson(req.Data)
-		if err != nil {
-			return errors.Wrap(err, "read payload")
-		}
-
-		entity := types.SimpleEntityDTO{ID: params.EntityID, Payload: payload}
-		if err := impl.simpleHandler.Update(ctx, &entity); err != nil {
-			return errors.Wrap(err, "entity update")
-		}
-
-		return nil
-	})
-}
-
-func (h handlerImpl) NewError(ctx context.Context, err error) *generated.ErrorResponseStatusCode {
-	if err == nil {
-		return nil
-	}
-
-	return &generated.ErrorResponseStatusCode{
-		StatusCode: getHttpCode(err),
-		Response: generated.ErrorResponse{
-			What: err.Error(),
-		},
-	}
 }
 
 func runHttpService(ctx context.Context, serviceName string, srv http.Server, errgrp *errgroup.Group) {
@@ -253,15 +174,6 @@ func getHttpCode(err error) int {
 	}
 }
 
-type (
-	SimpleHandler interface {
-		Read(ctx context.Context, id uint64) (*types.SimpleEntityDTO, error)
-		Write(ctx context.Context, dto *types.SimpleEntityDTO) error
-		Update(ctx context.Context, dto *types.SimpleEntityDTO) error
-		Delete(ctx context.Context, id uint64) error
-	}
-
-	handlerImpl struct {
-		simpleHandler SimpleHandler
-	}
+const (
+	authorizationHeader = "X-Authorization-Token"
 )
