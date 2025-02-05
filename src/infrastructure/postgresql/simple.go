@@ -1,5 +1,6 @@
 package postgresql
 
+// TODO addrbook: выпилить
 import (
 	"context"
 	"database/sql/driver"

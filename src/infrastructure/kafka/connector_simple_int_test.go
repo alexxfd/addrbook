@@ -18,6 +18,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+// TODO addrbook: переделать под тесты обобщённого функционала (consumer, producer) и переименовать
 func TestSimpleEventQueue(t *testing.T) {
 	host, set := os.LookupEnv(kafkaHostEnvironment)
 	if !set {

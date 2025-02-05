@@ -15,6 +15,10 @@ build/image/gateway:
 build/image/goose:
 	docker build ./local/docker/goose-migrator -f ./local/docker/goose-migrator/Dockerfile -t test-service-goose:local && echo "test-service-goose:local image was built"
 
+.PHONY: build/image/grpc
+build/image/grpc:
+	docker build ./local/docker/golang-grpc -f ./local/docker/golang-grpc/Dockerfile -t test-service-golang-grpc:local && echo "test-service-golang-grpc:local image was built"
+
 .PHONY: compose/start
 compose/start:
 # 	./local/ssl/make_certs.sh local/ssl
@@ -111,8 +115,35 @@ migrations/gateway: postgres/prepare
 postgres/prepare:
 	docker container exec test-service-postgres psql -U user -c "create database test_service"
 
+.PHONY: grpc/authenticator
+grpc/authenticator:
+	rm -rf src/generated/grpc/authenticator/*
+	docker run --rm --volume ".:/test_service" -w "/test_service" \
+	test-service-golang-grpc:local \
+	protoc -I ./api/grpc --go_out=./src/generated/grpc/authenticator --go_opt=paths=source_relative \
+    --go-grpc_out=./src/generated/grpc/authenticator --go-grpc_opt=paths=source_relative \
+    authenticator.proto
+
+.PHONY: grpc/addrbook
+grpc/addrbook:
+	rm -rf src/generated/grpc/addrbook/*
+	docker run --rm --volume ".:/test_service" -w "/test_service" \
+	test-service-golang-grpc:local \
+	protoc -I ./api/grpc --go_out=./src/generated/grpc/addrbook --go_opt=paths=source_relative \
+    --go-grpc_out=./src/generated/grpc/addrbook --go-grpc_opt=paths=source_relative \
+    address_book.proto
+
+.PHONY: grpc/events
+grpc/events:
+	rm -rf src/generated/grpc/events/*
+	docker run --rm --volume ".:/test_service" -w "/test_service" \
+	test-service-golang-grpc:local \
+	protoc -I ./api/grpc --go_out=./src/generated/grpc/events --go_opt=paths=source_relative \
+    --go-grpc_out=./src/generated/grpc/events --go-grpc_opt=paths=source_relative \
+    events_log.proto
+
 .PHONY: swagger/gateway
 swagger/gateway:
 	docker run --rm --volume ".:/test_service" \
 	ghcr.io/ogen-go/ogen:v1.9.0 \
-	--package generated --target test_service/src/api/http/gateway/generated --clean test_service/swagger/gateway.yaml
+	--package gateway --target test_service/src/generated/swagger/gateway --clean test_service/api/swagger/gateway.yaml

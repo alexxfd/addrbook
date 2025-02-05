@@ -1,0 +1,43 @@
+syntax = "proto3";
+
+package authenticator;
+option go_package = "test_service/src/generated/grpc/authenticator";
+
+service Authenticator {
+    rpc Login(LoginRequest) returns (LoginResponse) {}
+    rpc UserCreate(UserCreateRequest) returns (UserCreateResponse) {}
+    rpc GetUsersLoginList(UsersListRequest) returns (UsersListRequest) {}
+    rpc UserDelete(UserDeleteRequest) returns (UserDeleteResponse) {}
+}
+
+message LoginRequest {
+    string login = 1;
+    string password = 2;
+}
+
+message LoginResponse {
+    string token = 1;
+}
+
+message UserCreateRequest {
+    string auth_token = 1;
+    string login = 2;
+    string password = 3;
+}
+
+message UserCreateResponse {}
+
+message UsersListRequest {
+    string auth_token = 1;
+}
+
+message UsersListResponse {
+    repeated string user_logins = 1;
+}
+
+message UserDeleteRequest {
+    string auth_token = 1;
+    string user_login = 2;
+}
+
+message UserDeleteResponse {}

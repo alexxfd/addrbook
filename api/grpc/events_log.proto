@@ -1,0 +1,32 @@
+syntax = "proto3";
+
+package events_log;
+option go_package = "test_service/src/generated/grpc/events_log";
+
+service EventsLog {
+    rpc GetEventsLog(EventsLogRequest) returns (EventsLogResponse) {}
+}
+
+message EventsLogRequest {
+	uint64 FirstEventNumber = 1;
+	uint64 EventsCount = 2;
+}
+
+message EventsLogResponse {
+	repeated Event events = 1;
+}
+
+message Event {
+	enum ActionsEnum {
+		Unknown = 0;
+		UserCreated = 1;
+		UserDeleted = 2;
+		ContactCreated = 3;
+		ContactDeleted = 4;
+		ContactUpdated = 5;
+	}
+
+	uint64 user_id = 1;
+	uint64 contact_id = 2;
+	ActionsEnum action = 3;
+}

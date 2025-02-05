@@ -1,5 +1,6 @@
 package kafka
 
+// TODO addrbook: выпилить
 import (
 	"encoding/json"
 	"fmt"

@@ -3,50 +3,50 @@ package gateway
 import (
 	"context"
 
-	"test_service/src/api/http/gateway/generated"
+	"test_service/src/generated/swagger/gateway"
 	"test_service/src/types"
 )
 
-func (impl *handlerImpl) AccessUsersLoginDelete(ctx context.Context, params generated.AccessUsersLoginDeleteParams) error {
+func (impl *handlerImpl) AccessUsersLoginDelete(ctx context.Context, params gateway.AccessUsersLoginDeleteParams) error {
 	return types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) AddrbookContactCreate(ctx context.Context, req *generated.Contact, params generated.AddrbookContactCreateParams) (*generated.AddrbookContactCreateCreated, error) {
+func (impl *handlerImpl) AddrbookContactCreate(ctx context.Context, req *gateway.Contact, params gateway.AddrbookContactCreateParams) (*gateway.AddrbookContactCreateCreated, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) AddrbookContactDelete(ctx context.Context, params generated.AddrbookContactDeleteParams) error {
+func (impl *handlerImpl) AddrbookContactDelete(ctx context.Context, params gateway.AddrbookContactDeleteParams) error {
 	return types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) AddrbookContactGet(ctx context.Context, params generated.AddrbookContactGetParams) (generated.ContactList, error) {
+func (impl *handlerImpl) AddrbookContactGet(ctx context.Context, params gateway.AddrbookContactGetParams) (gateway.ContactList, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) EventsList(ctx context.Context, params generated.EventsListParams) ([]generated.Event, error) {
+func (impl *handlerImpl) EventsList(ctx context.Context, params gateway.EventsListParams) ([]gateway.Event, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) Login(ctx context.Context, req *generated.LoginReq) (*generated.LoginOK, error) {
+func (impl *handlerImpl) Login(ctx context.Context, req *gateway.LoginReq) (*gateway.LoginOK, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) UserCreate(ctx context.Context, req *generated.UserCreateReq, params generated.UserCreateParams) (*generated.UserCreateCreated, error) {
+func (impl *handlerImpl) UserCreate(ctx context.Context, req *gateway.UserCreateReq, params gateway.UserCreateParams) (*gateway.UserCreateCreated, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (impl *handlerImpl) UsersList(ctx context.Context, params generated.UsersListParams) ([]string, error) {
+func (impl *handlerImpl) UsersList(ctx context.Context, params gateway.UsersListParams) ([]string, error) {
 	return nil, types.ErrNotImplemented
 }
 
-func (h handlerImpl) NewError(ctx context.Context, err error) *generated.ErrorResponseStatusCode {
+func (h handlerImpl) NewError(ctx context.Context, err error) *gateway.ErrorResponseStatusCode {
 	if err == nil {
 		return nil
 	}
 
-	return &generated.ErrorResponseStatusCode{
+	return &gateway.ErrorResponseStatusCode{
 		StatusCode: getHttpCode(err),
-		Response: generated.ErrorResponse{
+		Response: gateway.ErrorResponse{
 			What: err.Error(),
 		},
 	}

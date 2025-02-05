@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+package addrbook;
+option go_package = "test_service/src/generated/grpc/addrbook";
+
+service AddressBook {
+    rpc CreateContact(CreateContactRequest) returns (CreateContactResponse)
+    // TODO addrbook: запилить контракт и перегенерить код
+    /*
+    /addrbook:
+    post:
+      description: "Create contact"
+      operationId: addrbookContactCreate
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+      responses:
+        '201':
+          description: 'new contact was successfully created'
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - contactID
+                properties:
+                  contactID:
+                    type: string
+                    description: "New contact ID"
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    get:
+      description: "Get contacts list for current user"
+      operationId: addrbookContactGet
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 'contacts list was retrieved'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactList'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+  /addrbook/{contact_id}:
+    patch:
+      description: "Update contact for current user"
+      operationId: addrbookContactUpdate
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+        - name: contact_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: uint64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Contact'
+      responses:
+        '204':
+          description: 'contacts was updated'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    delete:
+      description: "Delete contact for current user"
+      operationId: addrbookContactDelete
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+        - name: contact_id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: uint64
+      responses:
+        '204':
+          description: 'contacts was deleted'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+    */
+}
+
+message CreateContactRequest {}
+
+message CreateContactResponse {
+    string contact_id = 1;
+}
+
+/*
+ContactList:
+  type: array
+  items:
+    type: object
+    required:
+      - id
+      - contact
+    properties:
+      id:
+        type: integer
+        format: uint64
+        description: "ID of contact record (will be need to remove or update)"
+      contact:
+        $ref: '#/components/schemas/Contact'
+
+Contact:
+  type: object
+  properties:
+    first_name:
+      type: string
+    last_name:
+      type: string
+    phone_numbers:
+      type: array
+      items:
+        $ref: '#/components/schemas/ContactPhoneNumber'
+    address:
+      type: string
+
+ContactPhoneNumber:
+  type: object
+  required:
+    - tag
+    - number
+  properties:
+    tag:
+      type: string
+    number:
+      type: string
+*/

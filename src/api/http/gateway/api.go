@@ -10,7 +10,7 @@ import (
 	"net/http"
 	"time"
 
-	"test_service/src/api/http/gateway/generated"
+	"test_service/src/generated/swagger/gateway"
 	"test_service/src/auth"
 	"test_service/src/log"
 	"test_service/src/observability/metrics"
@@ -46,7 +46,7 @@ func RunService(
 	authorizationMw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
 		// TODO addrbook: ? упростить ?
 		if authHeader, ok := req.Params.Header(authorizationHeader); ok {
-			if tokenParam, ok := authHeader.(generated.OptString); ok && tokenParam.Set {
+			if tokenParam, ok := authHeader.(gateway.OptString); ok && tokenParam.Set {
 				req.SetContext(auth.WithToken(req.Context, auth.Token(tokenParam.Value)))
 			}
 		}
@@ -61,10 +61,10 @@ func RunService(
 		eventsHandler:   eventsHandler,
 	}
 
-	srvHandler, err := generated.NewServer(
+	srvHandler, err := gateway.NewServer(
 		impl,
-		generated.WithMiddleware(observabilityMw, authorizationMw),
-		generated.WithTracerProvider(tracing.GetNativeTraceProvider()),
+		gateway.WithMiddleware(observabilityMw, authorizationMw),
+		gateway.WithTracerProvider(tracing.GetNativeTraceProvider()),
 	)
 	if err != nil {
 		log.Fatalf("unable to create HTTP service handler due to %w", err.Error())
