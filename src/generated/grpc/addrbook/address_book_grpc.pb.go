@@ -7,7 +7,10 @@
 package addrbook
 
 import (
+	context "context"
 	grpc "google.golang.org/grpc"
+	codes "google.golang.org/grpc/codes"
+	status "google.golang.org/grpc/status"
 )
 
 // This is a compile-time assertion to ensure that this generated file
@@ -15,10 +18,15 @@ import (
 // Requires gRPC-Go v1.64.0 or later.
 const _ = grpc.SupportPackageIsVersion9
 
+const (
+	AddressBook_CreateContact_FullMethodName = "/addrbook.AddressBook/CreateContact"
+)
+
 // AddressBookClient is the client API for AddressBook service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AddressBookClient interface {
+	CreateContact(ctx context.Context, in *CreateContactRequest, opts ...grpc.CallOption) (*CreateContactResponse, error)
 }
 
 type addressBookClient struct {
@@ -29,10 +37,21 @@ func NewAddressBookClient(cc grpc.ClientConnInterface) AddressBookClient {
 	return &addressBookClient{cc}
 }
 
+func (c *addressBookClient) CreateContact(ctx context.Context, in *CreateContactRequest, opts ...grpc.CallOption) (*CreateContactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateContactResponse)
+	err := c.cc.Invoke(ctx, AddressBook_CreateContact_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AddressBookServer is the server API for AddressBook service.
 // All implementations must embed UnimplementedAddressBookServer
 // for forward compatibility.
 type AddressBookServer interface {
+	CreateContact(context.Context, *CreateContactRequest) (*CreateContactResponse, error)
 	mustEmbedUnimplementedAddressBookServer()
 }
 
@@ -43,6 +62,9 @@ type AddressBookServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAddressBookServer struct{}
 
+func (UnimplementedAddressBookServer) CreateContact(context.Context, *CreateContactRequest) (*CreateContactResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateContact not implemented")
+}
 func (UnimplementedAddressBookServer) mustEmbedUnimplementedAddressBookServer() {}
 func (UnimplementedAddressBookServer) testEmbeddedByValue()                     {}
 
@@ -64,13 +86,36 @@ func RegisterAddressBookServer(s grpc.ServiceRegistrar, srv AddressBookServer) {
 	s.RegisterService(&AddressBook_ServiceDesc, srv)
 }
 
+func _AddressBook_CreateContact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateContactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AddressBookServer).CreateContact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AddressBook_CreateContact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AddressBookServer).CreateContact(ctx, req.(*CreateContactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AddressBook_ServiceDesc is the grpc.ServiceDesc for AddressBook service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var AddressBook_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "addrbook.AddressBook",
 	HandlerType: (*AddressBookServer)(nil),
-	Methods:     []grpc.MethodDesc{},
-	Streams:     []grpc.StreamDesc{},
-	Metadata:    "address_book.proto",
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "CreateContact",
+			Handler:    _AddressBook_CreateContact_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "address_book.proto",
 }

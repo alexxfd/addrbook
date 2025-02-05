@@ -4,7 +4,7 @@ package addrbook;
 option go_package = "test_service/src/generated/grpc/addrbook";
 
 service AddressBook {
-    rpc CreateContact(CreateContactRequest) returns (CreateContactResponse)
+    rpc CreateContact(CreateContactRequest) returns (CreateContactResponse);
     // TODO addrbook: запилить контракт и перегенерить код
     /*
     /addrbook:
@@ -173,3 +173,16 @@ ContactPhoneNumber:
     number:
       type: string
 */
+
+// **********************************************************************************
+
+message Event {
+  enum ActionsEnum {
+    Unknown = 0;
+    UserCreated = 1;
+    UserDeleted = 2;
+  }
+
+  uint64 user_id = 1;
+  ActionsEnum action = 2;
+}
