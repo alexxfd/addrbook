@@ -105,6 +105,13 @@ func encodeLoginResponse(response *LoginOK, w http.ResponseWriter, span trace.Sp
 	return nil
 }
 
+func encodeLogoutResponse(response *LogoutNoContent, w http.ResponseWriter, span trace.Span) error {
+	w.WriteHeader(204)
+	span.SetStatus(codes.Ok, http.StatusText(204))
+
+	return nil
+}
+
 func encodeUserCreateResponse(response *UserCreateCreated, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(201)

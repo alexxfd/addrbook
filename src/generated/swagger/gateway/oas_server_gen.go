@@ -50,6 +50,12 @@ type Handler interface {
 	//
 	// POST /access/login
 	Login(ctx context.Context, req *LoginReq) (*LoginOK, error)
+	// Logout implements logout operation.
+	//
+	// Revoke token.
+	//
+	// POST /access/logout
+	Logout(ctx context.Context, params LogoutParams) error
 	// UserCreate implements userCreate operation.
 	//
 	// Create new user.

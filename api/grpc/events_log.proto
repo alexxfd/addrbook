@@ -26,7 +26,8 @@ message Event {
 		ContactUpdated = 5;
 	}
 
-	uint64 user_id = 1;
-	uint64 contact_id = 2;
-	ActionsEnum action = 3;
+	uint64 event_id = 1;
+	uint64 user_id = 2;
+	uint64 contact_id = 3;
+	ActionsEnum action = 4;
 }

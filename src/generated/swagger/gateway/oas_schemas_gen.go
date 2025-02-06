@@ -319,6 +319,9 @@ func (s *LoginReq) SetPassword(val string) {
 	s.Password = val
 }
 
+// LogoutNoContent is response for Logout operation.
+type LogoutNoContent struct{}
+
 // NewOptString returns new OptString with value set to v.
 func NewOptString(v string) OptString {
 	return OptString{

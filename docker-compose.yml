@@ -1,5 +1,26 @@
 # TODO: удалить лишнее, раскомментировать нужное
 services:
+  gateway_service:
+    container_name: test-service-gateway
+    build:
+      context: .
+      dockerfile: ./local/docker/service-gateway/Dockerfile
+      cache_from:
+        - test-service-gateway:local
+    image: test-service-gateway:local
+    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092 -jaeger_host=jaeger:4318 -metrics_enabled
+    ports:
+      - 42000:45000
+    depends_on:
+      - postgres
+      - kafka
+    # volumes:
+    #   - ./local/ssl:/etc/postgres/ssl
+    #   - ./local/cfg/postgres.yaml:/usr/local/etc/history-service-cfg.yaml
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.3
+  # TODO addrbook: запустить сервисы адресной книги, аутентификатора и журнала событий
   postgres:
     container_name: test-service-postgres
     image: postgres:17.2-alpine3.21
@@ -22,27 +43,7 @@ services:
       - POSTGRES_PASSWORD=secret
     networks:
       test_project:
-        ipv4_address: 10.5.0.3
-  gateway_service:
-    container_name: test-service-gateway
-    build:
-      context: .
-      dockerfile: ./local/docker/service-gateway/Dockerfile
-      cache_from:
-        - test-service-gateway:local
-    image: test-service-gateway:local
-    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092 -jaeger_host=jaeger:4318 -metrics_enabled
-    ports:
-      - 42000:45000
-    depends_on:
-      - postgres
-      - kafka
-    # volumes:
-    #   - ./local/ssl:/etc/postgres/ssl
-    #   - ./local/cfg/postgres.yaml:/usr/local/etc/history-service-cfg.yaml
-    networks:
-      test_project:
-        ipv4_address: 10.5.0.4
+        ipv4_address: 10.5.0.10
   kafka:
     image: apache/kafka:3.7.2
     container_name: test-service-kafka
@@ -52,7 +53,7 @@ services:
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
-      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://localhost:9093,INT_TESTS://10.5.0.5:9094
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://localhost:9093,INT_TESTS://10.5.0.11:9094
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,INT_TESTS://localhost:49094
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INT_TESTS:PLAINTEXT
@@ -64,7 +65,7 @@ services:
       KAFKA_NUM_PARTITIONS: 3
     networks:
       test_project:
-        ipv4_address: 10.5.0.5
+        ipv4_address: 10.5.0.11
   jaeger:
     image: jaegertracing/jaeger:2.2.0
     ports:
@@ -135,7 +136,7 @@ services:
 #       - ./local/migrations/scylla:/etc/scylla/migrations
 #     networks:
 #       test_project:
-#         ipv4_address: 10.5.0.4
+#         ipv4_address: 10.5.0.12
 #   rebus-history-scylla:
 #     container_name: history-service-scylla
 #     build:
@@ -158,7 +159,7 @@ services:
 #         target: /usr/local/etc/history-service-cfg.yaml
 #     networks:
 #       test_project:
-#         ipv4_address: 10.5.0.5
+#         ipv4_address: 10.5.0.9
 
 volumes:
   test_service_prometheus_data:

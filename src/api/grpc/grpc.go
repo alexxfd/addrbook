@@ -17,97 +17,101 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func RunGrpcService(srvDesc *grpc.ServiceDesc, srvImpl interface{}) error {
-	var opts []grpc.ServerOption
+// TODO addrbook: вкрячить метрики
+func RunGrpcService(
+	ctx context.Context,
+	servicePath string,
+	handler Handler,
+	errgrp *errgroup.Group,
+	opts ...ServerOption,
+) {
+	var srvOpts []grpc.ServerOption
+	if ln := len(opts); ln > 0 {
+		srvOpts = make([]grpc.ServerOption, 0, ln)
+		for _, opt := range opts {
+			srvOpts = append(srvOpts, opt.serverOption())
+		}
+	}
 	// TODO addrbook: запилить opts (как минимум, WithInsecure или Creds, в зависимости от наличия SSL)
 	// TODO addrbook: запилить миддлвари
-	srv := grpc.NewServer(opts...)
-	srv.RegisterService(desc, srvImpl)
+	srv := grpc.NewServer(srvOpts...)
+	srv.RegisterService(handler.Desc, handler.Impl)
 
-	// TODO addrbook: сделать запуск произвольного grpc-сервиса
-	/*log.Printf("[INFO] starting grpc-service at %s...", grpcHost)
-	lis, err := net.Listen("tcp", grpcHost)
+	log.Infof("starting grpc service at %s...", servicePath)
+	lis, err := net.Listen("tcp", servicePath)
 	if err != nil {
-		log.Printf("[ERROR] grpc listening failed: %s", err)
-		return err
+		log.Fatalf("grpc listening failed: %s", err)
 	}
 
-	defer func() {
-		<-ctx.Done()
-		grpcServer.GracefulStop()
-		log.Println("grpc server stopped")
-	} ()
+	errgrp.Go(func() error {
+		if serverErr := grpcServer.Serve(lis); serverErr != nil {
+			log.Errorf("grpc serve failed: %s", serverErr)
+		}
+		Log.Info("grpc service was stopped")
+	})
 
-	if serverErr := grpcServer.Serve(lis); serverErr != nil {
-		log.Printf("[ERROR] grpc serve failed: %s", serverErr)
+	errgrp.Go(func() error {
+		<-ctx.Done()
+		log.Debug("stopping grpc service...")
+		grpcServer.GracefulStop()
+	})
+}
+
+func GetGrpcClient(host string, opts ...ClientOption) *grpc.ClientConn {
+	var dialOpts []grpc.DialOption
+	if ln := len(opts); ln > 0 {
+		dialOpts := make([]grpc.DialOption, 0, ln)
+
+		for _, opt := range opts {
+			dialOpts = append(dialOpts, opt.dialOption())
+		}
+	}
+	// TODO addrbook: запилить опции (WithUnaryInterceptor/WithStreamInterceptor, WithTransportCredentials (?) )
+	conn, err := grpc.NewClient(host, dialOpts...)
+	if err != nil {
+		log.Fatalf("unable to establish grpc-connect to %s because of %s", host, err.Error())
+	}
+
+	// TODO addrbook: разобраться с conn.WaitForStateChange(ctx context.Context, sourceState connectivity.State) bool - оно тут надо?
+	// TODO addrbook: разобраться с устаревшим DialContext (Connect() - experimental, мб просто пинговать готовность - conn.State() == connectivity.Ready ?)
+	/*// A blocking dial blocks until the clientConn is ready.
+	for {
+		s := cc.GetState()
+		if s == connectivity.Idle {
+			cc.Connect()
+		}
+		if s == connectivity.Ready {
+			return cc, nil
+		} else if cc.dopts.copts.FailOnNonTempDialError && s == connectivity.TransientFailure {
+			if err = cc.connectionError(); err != nil {
+				terr, ok := err.(interface {
+					Temporary() bool
+				})
+				if ok && !terr.Temporary() {
+					return nil, err
+				}
+			}
+		}
+		if !cc.WaitForStateChange(ctx, s) {
+			// ctx got timeout or canceled.
+			if err = cc.connectionError(); err != nil && cc.dopts.returnLastError {
+				return nil, err
+			}
+			return nil, ctx.Err()
+		}
 	}*/
 
-	return nil
+	return conn
 }
+
+type (
+	Handler struct {
+		Desc *grpc.ServiceDesc
+		Impl interface{}
+	}
+)
 
 // TODO addrbook: убрать пример
-func runGrpc(
-	ctx context.Context,
-	grpcCfg *GrpcConfig,
-	commonMetricsHandler commonMetricsHandler,
-	errgrp *errgroup.Group,
-) {
-	if !grpcCfg.IsEnabled {
-		return
-	}
-
-	var srvImpl GrpcService
-	srvImpl.init()
-
-	var grpcServerOpts []grpc.ServerOption
-	if commonMetricsHandler != nil {
-		// TODO B2BMAIL-3436: запилить service-interceptor-ы
-	}
-	grpcServer := grpc.NewServer(grpcServerOpts...)
-	generated.RegisterTesterServer(grpcServer, &srvImpl)
-
-	grpcHost := fmt.Sprintf(":%d", grpcCfg.Port)
-
-	errgrp.Go(
-		func() error {
-			<-ctx.Done()
-			grpcServer.GracefulStop()
-			log.Println("grpc server stopped")
-			return nil
-		},
-	)
-
-	errgrp.Go(
-		func() error {
-			log.Printf("[INFO] starting grpc-service at %s...", grpcHost)
-			lis, err := net.Listen("tcp", grpcHost)
-			if err != nil {
-				log.Printf("[ERROR] grpc listening failed: %s", err)
-				return err
-			}
-
-			if serverErr := grpcServer.Serve(lis); serverErr != nil {
-				log.Printf("[ERROR] grpc serve failed: %s", serverErr)
-			}
-
-			return nil
-		},
-	)
-
-	// Запускаем клиента, спамящего запросами
-	errgrp.Go(
-		func() error {
-			defer log.Println("[INFO] grpc-client cycle finished")
-
-			// Задержка, чтобы сервис успел запуститься
-			time.Sleep(time.Second)
-			log.Println("[INFO] running grpc-client cycle...")
-			runGrpcClient(ctx, grpcHost, commonMetricsHandler)
-			return nil
-		},
-	)
-}
-
 func runGrpcClient(ctx context.Context, host string, metricsHandler commonMetricsHandler) {
 	const (
 		minBodySz = 10
@@ -134,7 +138,7 @@ func runGrpcClient(ctx context.Context, host string, metricsHandler commonMetric
 		}
 	}(conn)
 
-	testClient := generated.NewTesterClient(conn)
+	testClient := generated.NewAuthenticatorClient(conn)
 	randomizer := rand.New(rand.NewSource(time.Now().UnixNano()))
 
 	wg.Add(1)

@@ -76,6 +76,15 @@ func (UnimplementedHandler) Login(ctx context.Context, req *LoginReq) (r *LoginO
 	return r, ht.ErrNotImplemented
 }
 
+// Logout implements logout operation.
+//
+// Revoke token.
+//
+// POST /access/logout
+func (UnimplementedHandler) Logout(ctx context.Context, params LogoutParams) error {
+	return ht.ErrNotImplemented
+}
+
 // UserCreate implements userCreate operation.
 //
 // Create new user.

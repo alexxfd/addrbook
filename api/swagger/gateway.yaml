@@ -37,6 +37,26 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
           description: "some error"
+  /access/logout:
+    post:
+      description: "Revoke token"
+      operationId: logout
+      parameters:
+        - name: X-Authorization-Token
+          in: header
+          required: false
+          description: "authorization token"
+          schema:
+            type: string
+      responses:
+        204:
+          description: "unlogin successful"
+        default:
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+          description: "some error"
 
   /access/users:
     post:

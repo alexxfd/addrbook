@@ -607,6 +607,69 @@ func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (
 	return params, nil
 }
 
+// LogoutParams is parameters of logout operation.
+type LogoutParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+}
+
+func unpackLogoutParams(packed middleware.Parameters) (params LogoutParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	return params
+}
+
+func decodeLogoutParams(args [0]string, argsEscaped bool, r *http.Request) (params LogoutParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // UserCreateParams is parameters of userCreate operation.
 type UserCreateParams struct {
 	// Authorization token.

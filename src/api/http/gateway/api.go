@@ -3,6 +3,7 @@ package gateway
 import (
 	"bytes"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -10,8 +11,8 @@ import (
 	"net/http"
 	"time"
 
-	"test_service/src/generated/swagger/gateway"
 	"test_service/src/auth"
+	"test_service/src/generated/swagger/gateway"
 	"test_service/src/log"
 	"test_service/src/observability/metrics"
 	"test_service/src/observability/tracing"
@@ -30,6 +31,7 @@ func RunService(
 	contactsHandler ContactsHandler,
 	eventsHandler EventsHandler,
 	errgrp *errgroup.Group,
+	tlsCfg *tls.Config,
 ) {
 	observabilityMw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
 		t0 := time.Now()
@@ -44,7 +46,6 @@ func RunService(
 	}
 
 	authorizationMw := func(req middleware.Request, next middleware.Next) (resp middleware.Response, err error) {
-		// TODO addrbook: ? упростить ?
 		if authHeader, ok := req.Params.Header(authorizationHeader); ok {
 			if tokenParam, ok := authHeader.(gateway.OptString); ok && tokenParam.Set {
 				req.SetContext(auth.WithToken(req.Context, auth.Token(tokenParam.Value)))
@@ -70,41 +71,75 @@ func RunService(
 		log.Fatalf("unable to create HTTP service handler due to %w", err.Error())
 	}
 
-	srv := http.Server{
-		Addr:        fmt.Sprintf(":%d", servicePort),
-		BaseContext: func(_ net.Listener) context.Context { return ctx },
-		Handler:     srvHandler,
-	}
-
-	runHttpService(ctx, "main_service", srv, errgrp)
+	runHttpService(ctx, "main_service", servicePort, srvHandler, errgrp, tlsCfg)
 }
 
 // Запуск сервиса выдачи метрик и probe-ов
+// TODO addrbook: вынести из пакета gateway
 func RunMetricsService(
 	ctx context.Context,
 	servicePort uint16,
 	metricsPath string,
 	handler http.Handler,
 	errgrp *errgroup.Group,
+	tlsCfg *tls.Config,
 ) {
 	mux := http.NewServeMux()
 	mux.Handle(metricsPath, handler)
 
+	runHttpService(
+		ctx,
+		"observabilityService",
+		servicePort,
+		mux,
+		errgrp,
+		nil,
+	)
+}
+
+// TODO addrbook: вынести из пакета gateway
+func runHttpService(
+	ctx context.Context,
+	serviceName string,
+	servicePort uint16,
+	handler http.Handler,
+	errgrp *errgroup.Group,
+	tlsCfg *tls.Config,
+) {
+	var (
+		listener net.Listener
+		err      error
+
+		srvHost = fmt.Sprintf(":%d", servicePort)
+	)
+	if tlsCfg != nil {
+		listener, err = tls.Listen("tcp", srvHost, tlsCfg)
+	} else {
+		listener, err = net.Listen("tcp", srvHost)
+	}
+
+	if err != nil {
+		log.Fatalf("unable to start listening due to: %s", err.Error())
+	}
+
+	defer func(cl io.Closer) {
+		if err := cl.Close(); err != nil {
+			log.Warnf("listener close error: %s", err.Error())
+		}
+	}(listener)
+
 	srv := http.Server{
 		Addr:        fmt.Sprintf(":%d", servicePort),
 		BaseContext: func(_ net.Listener) context.Context { return ctx },
-		Handler:     mux,
+		Handler:     handler,
 	}
 
-	runHttpService(ctx, "observabilityService", srv, errgrp)
-}
-
-func runHttpService(ctx context.Context, serviceName string, srv http.Server, errgrp *errgroup.Group) {
 	prefix := fmt.Sprintf("HTTP worker %s", serviceName)
+
 	errgrp.Go(func() error {
 		log.Infof("%s starting...", prefix)
-		if err := srv.ListenAndServe(); err != nil && err != http.ErrServerClosed {
-			log.Fatalf("%s ListenAndServe: %w", prefix, err)
+		if err := srv.Serve(listener); err != nil && err != http.ErrServerClosed {
+			log.Fatalf("%s Serve: %w", prefix, err)
 			return err
 		}
 
@@ -131,47 +166,6 @@ func runHttpService(ctx context.Context, serviceName string, srv http.Server, er
 		log.Debugf("%s stopper was finished", prefix)
 		return nil
 	})
-}
-
-func fromReaderToJson(r io.Reader) (json.RawMessage, error) {
-	var res json.RawMessage
-	if err := json.NewDecoder(r).Decode(&res); err != nil {
-		return nil, errors.Wrap(err, "internal data deserialize")
-	}
-
-	return res, nil
-}
-
-func fromJsonToReader(m json.RawMessage) (io.Reader, error) {
-	b, err := json.Marshal(m)
-	if err != nil {
-		return nil, errors.Wrap(err, "internal data serialize")
-	}
-
-	return bytes.NewReader(b), nil
-}
-
-func getHttpCode(err error) int {
-	switch types.ErrorCause(err) {
-	case nil:
-		return http.StatusOK
-	case types.ErrInvalidArgument:
-		return http.StatusBadRequest
-	case types.ErrUnauthorized:
-		return http.StatusUnauthorized
-	case types.ErrAccessDenied:
-		return http.StatusForbidden
-	case types.ErrNotFound:
-		return http.StatusNotFound
-	case types.ErrAlreadyExists:
-		return http.StatusConflict
-	case types.ErrInternalError:
-		return http.StatusInternalServerError
-	case types.ErrNotImplemented:
-		return http.StatusNotImplemented
-	default:
-		return http.StatusInternalServerError
-	}
 }
 
 const (

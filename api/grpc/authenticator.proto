@@ -5,9 +5,11 @@ option go_package = "test_service/src/generated/grpc/authenticator";
 
 service Authenticator {
     rpc Login(LoginRequest) returns (LoginResponse) {}
+    rpc Unlogin(LoginRequest) returns (UnloginResponse) {}
     rpc UserCreate(UserCreateRequest) returns (UserCreateResponse) {}
     rpc GetUsersLoginList(UsersListRequest) returns (UsersListRequest) {}
     rpc UserDelete(UserDeleteRequest) returns (UserDeleteResponse) {}
+    rpc GetUserIdByToken(GetUserIdByTokenRequest) returns (GetUserIdByTokenResponse) {}
 }
 
 message LoginRequest {
@@ -16,6 +18,10 @@ message LoginRequest {
 }
 
 message LoginResponse {
+    string token = 1;
+}
+
+message UnloginResponse {
     string token = 1;
 }
 
@@ -42,8 +48,16 @@ message UserDeleteRequest {
 
 message UserDeleteResponse {}
 
+message GetUserIdByTokenRequest {
+    uint64 user_token = 1;
+}
+message GetUserIdByTokenResponse {
+    uint64 user_id = 1;
+}
+
 // **********************************************************************************
 
+// Сообщение для отправки в очередь сообщений
 message Event {
     enum ActionsEnum {
         Unknown = 0;
@@ -52,6 +66,7 @@ message Event {
         ContactUpdated = 3;
     }
 
-    uint64 contact_id = 1;
-    ActionsEnum action = 2;
+    uint64 event_id = 1;
+    uint64 contact_id = 2;
+    ActionsEnum action = 3;
 }

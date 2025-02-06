@@ -5,6 +5,7 @@ import (
 )
 
 // TODO addrbook: запилить хэширование пароля
+// TODO addrbook: ? перенести в другую папку ?
 
 func WithToken(ctx context.Context, token Token) context.Context {
 	return context.WithValue(ctx, tokenKey, token)

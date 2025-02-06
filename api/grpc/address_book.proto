@@ -126,28 +126,20 @@ service AddressBook {
     */
 }
 
-message CreateContactRequest {}
+message CreateContactRequest {
+	// ID пользователя-владельца контакта (другим пользователям контакт не будет доступен)
+	uint64 user_id = 1;
 
-message CreateContactResponse {
-    string contact_id = 1;
+	// Параметры создаваемого контакта
+	Contact contact = 2;
 }
 
-/*
-ContactList:
-  type: array
-  items:
-    type: object
-    required:
-      - id
-      - contact
-    properties:
-      id:
-        type: integer
-        format: uint64
-        description: "ID of contact record (will be need to remove or update)"
-      contact:
-        $ref: '#/components/schemas/Contact'
+message CreateContactResponse {
+	string contact_id = 1;
+}
 
+message Contact {
+	/*
 Contact:
   type: object
   properties:
@@ -172,10 +164,33 @@ ContactPhoneNumber:
       type: string
     number:
       type: string
+	*/
+}
+
+/*message ContactList {
+	map<uint64, Contact> contacts = 1;
+}*/
+/*
+ContactList:
+  type: array
+  items:
+    type: object
+    required:
+      - id
+      - contact
+    properties:
+      id:
+        type: integer
+        format: uint64
+        description: "ID of contact record (will be need to remove or update)"
+      contact:
+        $ref: '#/components/schemas/Contact'
+
 */
 
 // **********************************************************************************
 
+// 
 message Event {
   enum ActionsEnum {
     Unknown = 0;
@@ -183,6 +198,7 @@ message Event {
     UserDeleted = 2;
   }
 
-  uint64 user_id = 1;
-  ActionsEnum action = 2;
+  uint64 event_id = 1;
+  uint64 user_id = 2;
+  ActionsEnum action = 3;
 }

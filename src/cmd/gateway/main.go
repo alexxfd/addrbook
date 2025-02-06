@@ -10,11 +10,11 @@ import (
 	apiGatewayHttp "test_service/src/api/http/gateway"
 	mqConnector "test_service/src/infrastructure/kafka"
 	dbConnector "test_service/src/infrastructure/postgresql"
-	logicSimple "test_service/src/logic/simple"
 
 	observabilityMetrics "test_service/src/observability/metrics"
 	observabilityTracing "test_service/src/observability/tracing"
 
+	"test_service/cmd"
 	"test_service/src/log"
 
 	"github.com/go-faster/errors"
@@ -22,35 +22,29 @@ import (
 )
 
 var (
-	servicePortParameter        = flag.Uint64("service_port", invalidPort, "service port (16-bit value)")
-	serviceInitTimeoutParameter = flag.Duration("service_initialize_timeout", 0, "service initialize timeout")
-
-	postgresHostParameter     = flag.String("postgres_host", "", "postgresql host")
-	postgresPortParameter     = flag.Uint64("postgres_port", invalidPort, "postgresql port")
-	postgresUsernameParameter = flag.String("postgres_username", "", "postgresql username")
-	postgresPasswordParameter = flag.String("postgres_password", "", "postgresql password")
-	postgresDatabaseName      = flag.String("postgres_dbname", "", "postgresql database name")
-
-	kafkaHostParameter          = flag.String("kafka_host", "", "kafka host")
-	kafkaConsumerGroupParameter = flag.String("kafka_consumer_group", "gateway_consumer_group", "kafka consumer group")
-
-	jaegerHostParameter = flag.String("jaeger_host", "", "jaeger host")
-
-	metricsEnabledParameter = flag.Bool("metrics_enabled", false, "enable metrics expose")
-	metricsURLParameter     = flag.String("metrics_url", "/metrics", "URL to expose prometheus metrics")
-	metricsPortParameter    = flag.Uint64("metrics_service_port", 8081, "local port to expose prometheus metrics")
+	configFilePathParam = flag.String("config_file", "", "config file path")
 )
 
 func main() {
+	// TODO addrbook: проинициализировать сервис шлюза
+	// 0) запилить инициализацию из файла конфига
+	// 1) запустить сервер gateway API (swagger)
+	// 2) запустить сервер метрик
+	// 3) подключиться к  jaeger-у
+	// 4) подключиться к сервисам аутентификатора, адресной книги и журнала событий (из него выцепляем события по grpc)
+	// 5) не забыть про цикл пинга соединений (ожидание готовности БД и прочих при инициализации)
 	flag.Parse()
 
-	servicePort := validatePortValue(*servicePortParameter, "service port")
+	var cfg GatewayConfig
+	cmd.ReadConfig(*configFilePathParam, &cfg)
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
 	errgrp, ctx := errgroup.WithContext(ctx)
 	defer errgrp.Wait()
+
+	/*servicePort := validatePortValue(*servicePortParameter, "service port")
 
 	adapters := initializeAdapters(ctx)
 	defer adapters.Close()
@@ -81,14 +75,59 @@ func main() {
 			observabilityMetrics.HttpHandler(),
 			errgrp,
 		)
-		apiGatewayHttp.RunService(ctx, servicePort, serviceSimple, serviceSimple, serviceSimple, errgrp)
-	}
+	}*/
 
+	var (
+		// TODO addrbook: проинициализировать
+		addrbookHandler apiGatewayHttp.AddrbookHandler
+		contactsHandler apiGatewayHttp.ContactsHandler
+		eventsHandler   apiGatewayHttp.EventsHandler
+
+		tlsCfg *tls.Config
+	)
+	// TODO addrbook: ? запускать дубликат без шифрования (нужен будет отдельный порт) ?
+	apiGatewayHttp.RunService(ctx, cfg.Service.Port, addrbookHandler, apiGatewayHttp, eventsHandler, errgrp, tlsCfg)
 	log.Info("gateway is running now")
 
 	errgrp.Wait()
 	log.Info("gateway is stopping now")
 }
+
+type (
+	Config struct {
+		Service *cmd.ServiceConfig `json:"service,omitempty",yaml:"service,omitempty"`
+	}
+
+	GatewayConfig struct {
+		cmd.ServiceConfig
+
+		Addrbook      *ClientConfig `json:"addrbook,omitempty",yaml:"addrbook,omitempty"`
+		Authenticator *ClientConfig `json:"authenticator,omitempty",yaml:"authenticator,omitempty"`
+		EventLog      *ClientConfig `json:"event_log,omitempty",yaml:"event_log,omitempty"`
+	}
+)
+
+// TODO addrbook: убрать закомменченное
+/*
+var (
+	servicePortParameter        = flag.Uint64("service_port", invalidPort, "service port (16-bit value)")
+	serviceInitTimeoutParameter = flag.Duration("service_initialize_timeout", 0, "service initialize timeout")
+
+	postgresHostParameter     = flag.String("postgres_host", "", "postgresql host")
+	postgresPortParameter     = flag.Uint64("postgres_port", invalidPort, "postgresql port")
+	postgresUsernameParameter = flag.String("postgres_username", "", "postgresql username")
+	postgresPasswordParameter = flag.String("postgres_password", "", "postgresql password")
+	postgresDatabaseName      = flag.String("postgres_dbname", "", "postgresql database name")
+
+	kafkaHostParameter          = flag.String("kafka_host", "", "kafka host")
+	kafkaConsumerGroupParameter = flag.String("kafka_consumer_group", "gateway_consumer_group", "kafka consumer group")
+
+	jaegerHostParameter = flag.String("jaeger_host", "", "jaeger host")
+
+	metricsEnabledParameter = flag.Bool("metrics_enabled", false, "enable metrics expose")
+	metricsURLParameter     = flag.String("metrics_url", "/metrics", "URL to expose prometheus metrics")
+	metricsPortParameter    = flag.Uint64("metrics_service_port", 8081, "local port to expose prometheus metrics")
+)
 
 func initializeAdapters(ctx context.Context) *adapters {
 	if timeout := *serviceInitTimeoutParameter; timeout > 0 {
@@ -254,3 +293,4 @@ const (
 
 	connectionRetryTimeout = time.Second
 )
+*/
