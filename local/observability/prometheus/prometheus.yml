@@ -16,7 +16,7 @@ scrape_configs:
   metrics_path: /metrics
   static_configs:
   - targets:
-    - gateway_service:8081
+    - gateway:8081
 # - job_name: scylla_node_exporter
 #   honor_timestamps: true
 #   scheme: http

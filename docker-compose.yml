@@ -1,22 +1,26 @@
 # TODO: удалить лишнее, раскомментировать нужное
 services:
-  gateway_service:
+  gateway:
     container_name: test-service-gateway
     build:
-      context: .
-      dockerfile: ./local/docker/service-gateway/Dockerfile
+      context: ./services/gateway
+      dockerfile: ./services/gateway/Dockerfile
       cache_from:
         - test-service-gateway:local
     image: test-service-gateway:local
-    command: -service_port=45000 -postgres_host=postgres -postgres_port=5432 -postgres_username=user -postgres_password=secret -postgres_dbname=test_service -kafka_host=kafka:9092 -jaeger_host=jaeger:4318 -metrics_enabled
+    command: -config_file=/etc/service/config.yaml -log_level=debug
     ports:
       - 42000:45000
     depends_on:
-      - postgres
-      - kafka
-    # volumes:
-    #   - ./local/ssl:/etc/postgres/ssl
-    #   - ./local/cfg/postgres.yaml:/usr/local/etc/history-service-cfg.yaml
+      - jaeger
+      # - addrbook
+      # - authenticator
+      # - eventslog
+    volumes:
+      - ./configs/gateway.yaml:/etc/service/config.yaml
+      - ./tls/certs/rootCA.pem:/etc/service/rootCA.pem
+      - ./tls/certs/gateway.crt:/etc/service/server.crt
+      - ./tls/certs/gateway.key:/etc/service/server.key
     networks:
       test_project:
         ipv4_address: 10.5.0.3
@@ -76,7 +80,7 @@ services:
       - LOG_LEVEL=debug
     networks:
       test_project:
-        ipv4_address: 10.5.0.6
+        ipv4_address: 10.5.0.12
   prometheus:
     image: prom/prometheus
     container_name: prometheus
@@ -86,14 +90,14 @@ services:
       # TODO: ? не выдавать порт ?
       - 9090:9090
     depends_on:
-      - gateway_service
+      - gateway
     restart: unless-stopped
     volumes:
       - ./local/observability/prometheus:/etc/prometheus
       - test_service_prometheus_data:/prometheus
     networks:
       test_project:
-        ipv4_address: 10.5.0.9
+        ipv4_address: 10.5.0.13
   grafana:
     image: grafana/grafana
     container_name: grafana
@@ -116,7 +120,7 @@ services:
       - ./local/observability/grafana/dashboards:/var/lib/grafana/dashboards
     networks:
       test_project:
-        ipv4_address: 10.5.0.10
+        ipv4_address: 10.5.0.14
 
 
 #   scylla:

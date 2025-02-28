@@ -1,2 +1,6 @@
 bin
-local/ssl/certs
+*.crt
+*.pem
+*.key
+*.srl
+.DS_Store
