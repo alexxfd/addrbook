@@ -11,8 +11,6 @@ import (
 	yaml "gopkg.in/yaml.v2"
 )
 
-// TODO addrbook: запилить инициализацию кафки, grpc и прочего, что повторяется в разных сервисах (? или вынести в tools ?)
-
 func ReadConfig(cfgPath string, out interface{}) {
 	if cfgPath == "" {
 		log.Fatal("config file path must be set")
@@ -47,37 +45,25 @@ func ReadConfig(cfgPath string, out interface{}) {
 
 type (
 	ServiceConfig struct {
-		Port uint16     `json:"port" yaml:"port"`
-		Tls  *TlsConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
+		Port uint16 `json:"port" yaml:"port"`
 
-		Jaeger  *JaegerConfig  `json:"jaeger,omitempty" yaml:"jaeger,omitempty"`
-		Metrics *MetricsConfig `json:"metrics,omitempty" yaml:"metrics,omitempty"`
+		Tls     *TlsServerConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
+		Jaeger  *JaegerConfig    `json:"jaeger,omitempty" yaml:"jaeger,omitempty"`
+		Metrics *MetricsConfig   `json:"metrics,omitempty" yaml:"metrics,omitempty"`
 
 		InitTimeoutSec uint64 `json:"init_timeout_sec" yaml:"init_timeout_sec"`
 	}
 
 	ClientConfig struct {
-		Host string     `json:"host" yaml:"host"`
-		Tls  *TlsConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
+		Host string `json:"host" yaml:"host"`
+
+		Tls *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
 	}
 
 	KafkaConfig struct {
 		Hosts []string `json:"hosts" yaml:"hosts"`
 
 		ConsumerGroup string `json:"consumer_group" yaml:"consumer_group"`
-	}
-
-	PostgresConfig struct {
-		Host   string `json:"host" yaml:"host"`
-		Port   uint16 `json:"port" yaml:"port"`
-		DbName string `json:"dbname", yaml:"dbname"`
-
-		Auth *PgAuth `json:"auth,omitempty" yaml:"auth,omitempty"`
-	}
-
-	PgAuth struct {
-		Username string `json:"username" yaml:"username"`
-		Password string `json:"password" yaml:"password"`
 	}
 
 	decoder interface {

@@ -8,8 +8,14 @@ service:
   port: 45000
   jaeger:
     enabled: true
-    host: jaeger
+    host: jaeger:4318
   metrics:
     enabled: true
     url: /metrics
     port: 8081
+authenticator:
+  host: authenticator:45000
+  tls:
+    ca_cert_path: '/etc/service/rootCA.pem'
+    cert_path: '/etc/service/server.crt'
+    key_path: '/etc/service/server.key'

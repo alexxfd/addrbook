@@ -2,11 +2,11 @@ package initialize
 
 import (
 	"context"
-	"net/http"
+	netHttp "net/http"
 
+	"tools/infrastructure/http"
 	"tools/log"
 	"tools/observability/metrics"
-	"tools/serve"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -21,9 +21,9 @@ func (cfg *MetricsConfig) Init(
 			log.Fatalf("metrics initialize failed due to %w", err)
 		}
 
-		mux := http.NewServeMux()
+		mux := netHttp.NewServeMux()
 		mux.Handle(cfg.URL, metrics.HttpHandler())
-		serve.RunHttpService(ctx, cfg.Port, mux, errgrp, nil)
+		http.RunService(ctx, cfg.Port, mux, errgrp, nil)
 	} else {
 		log.Info("metrics expose was not been initialized")
 	}

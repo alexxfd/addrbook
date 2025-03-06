@@ -2,23 +2,22 @@ package auth
 
 import (
 	"context"
+
+	"gateway/src/types"
 )
 
-// TODO addrbook: запилить хэширование пароля
 // TODO addrbook: ? перенести в другую папку ?
 
-func WithToken(ctx context.Context, token Token) context.Context {
+func WithToken(ctx context.Context, token types.Token) context.Context {
 	return context.WithValue(ctx, tokenKey, token)
 }
 
-func FromContext(ctx context.Context) (token Token, got bool) {
-	token, got = ctx.Value(tokenKey).(Token)
+func FromContext(ctx context.Context) (token types.Token, got bool) {
+	token, got = ctx.Value(tokenKey).(types.Token)
 	return
 }
 
 type (
-	Token string
-
 	keyType int
 )
 

@@ -7,6 +7,7 @@ import (
 	"net/url"
 
 	"github.com/go-faster/errors"
+	"github.com/google/uuid"
 
 	"github.com/ogen-go/ogen/conv"
 	"github.com/ogen-go/ogen/middleware"
@@ -15,15 +16,17 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-// AccessUsersLoginDeleteParams is parameters of DELETE /access/users/{login} operation.
-type AccessUsersLoginDeleteParams struct {
+// AccessUsersUserIDDeleteParams is parameters of DELETE /access/users/{userID} operation.
+type AccessUsersUserIDDeleteParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 	// ID of user to delete.
-	Login uint64
+	UserID uuid.UUID
 }
 
-func unpackAccessUsersLoginDeleteParams(packed middleware.Parameters) (params AccessUsersLoginDeleteParams) {
+func unpackAccessUsersUserIDDeleteParams(packed middleware.Parameters) (params AccessUsersUserIDDeleteParams) {
 	{
 		key := middleware.ParameterKey{
 			Name: "X-Authorization-Token",
@@ -35,15 +38,24 @@ func unpackAccessUsersLoginDeleteParams(packed middleware.Parameters) (params Ac
 	}
 	{
 		key := middleware.ParameterKey{
-			Name: "login",
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "userID",
 			In:   "path",
 		}
-		params.Login = packed[key].(uint64)
+		params.UserID = packed[key].(uuid.UUID)
 	}
 	return params
 }
 
-func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AccessUsersLoginDeleteParams, _ error) {
+func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AccessUsersUserIDDeleteParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
 	// Decode header: X-Authorization-Token.
 	if err := func() error {
@@ -84,7 +96,46 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 			Err:  err,
 		}
 	}
-	// Decode path: login.
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode path: userID.
 	if err := func() error {
 		param := args[0]
 		if argsEscaped {
@@ -96,7 +147,7 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 		}
 		if len(param) > 0 {
 			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "login",
+				Param:   "userID",
 				Value:   param,
 				Style:   uri.PathStyleSimple,
 				Explode: false,
@@ -108,12 +159,12 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 					return err
 				}
 
-				c, err := conv.ToUint64(val)
+				c, err := conv.ToUUID(val)
 				if err != nil {
 					return err
 				}
 
-				params.Login = c
+				params.UserID = c
 				return nil
 			}(); err != nil {
 				return err
@@ -124,7 +175,7 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "login",
+			Name: "userID",
 			In:   "path",
 			Err:  err,
 		}
@@ -136,6 +187,8 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 type AddrbookContactCreateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 }
 
 func unpackAddrbookContactCreateParams(packed middleware.Parameters) (params AddrbookContactCreateParams) {
@@ -146,6 +199,15 @@ func unpackAddrbookContactCreateParams(packed middleware.Parameters) (params Add
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	return params
@@ -192,6 +254,45 @@ func decodeAddrbookContactCreateParams(args [0]string, argsEscaped bool, r *http
 			Err:  err,
 		}
 	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	return params, nil
 }
 
@@ -199,7 +300,9 @@ func decodeAddrbookContactCreateParams(args [0]string, argsEscaped bool, r *http
 type AddrbookContactDeleteParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	ContactID           uint64
+	// Authorization token.
+	XOperationID OptUUID
+	ContactID    uint64
 }
 
 func unpackAddrbookContactDeleteParams(packed middleware.Parameters) (params AddrbookContactDeleteParams) {
@@ -210,6 +313,15 @@ func unpackAddrbookContactDeleteParams(packed middleware.Parameters) (params Add
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	{
@@ -259,6 +371,45 @@ func decodeAddrbookContactDeleteParams(args [1]string, argsEscaped bool, r *http
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
 			In:   "header",
 			Err:  err,
 		}
@@ -315,6 +466,8 @@ func decodeAddrbookContactDeleteParams(args [1]string, argsEscaped bool, r *http
 type AddrbookContactGetParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 }
 
 func unpackAddrbookContactGetParams(packed middleware.Parameters) (params AddrbookContactGetParams) {
@@ -325,6 +478,15 @@ func unpackAddrbookContactGetParams(packed middleware.Parameters) (params Addrbo
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	return params
@@ -371,6 +533,45 @@ func decodeAddrbookContactGetParams(args [0]string, argsEscaped bool, r *http.Re
 			Err:  err,
 		}
 	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	return params, nil
 }
 
@@ -378,7 +579,9 @@ func decodeAddrbookContactGetParams(args [0]string, argsEscaped bool, r *http.Re
 type AddrbookContactUpdateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	ContactID           uint64
+	// Authorization token.
+	XOperationID OptUUID
+	ContactID    uint64
 }
 
 func unpackAddrbookContactUpdateParams(packed middleware.Parameters) (params AddrbookContactUpdateParams) {
@@ -389,6 +592,15 @@ func unpackAddrbookContactUpdateParams(packed middleware.Parameters) (params Add
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	{
@@ -438,6 +650,45 @@ func decodeAddrbookContactUpdateParams(args [1]string, argsEscaped bool, r *http
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
 			In:   "header",
 			Err:  err,
 		}
@@ -492,6 +743,8 @@ func decodeAddrbookContactUpdateParams(args [1]string, argsEscaped bool, r *http
 
 // EventsListParams is parameters of eventsList operation.
 type EventsListParams struct {
+	// Authorization token.
+	XOperationID OptUUID
 	// First event number to read. On absence, events will be read since begin.
 	FirstNumber OptUint64
 	// Events count to read. On absence, all events since first_number will be read.
@@ -499,6 +752,15 @@ type EventsListParams struct {
 }
 
 func unpackEventsListParams(packed middleware.Parameters) (params EventsListParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "first_number",
@@ -522,6 +784,46 @@ func unpackEventsListParams(packed middleware.Parameters) (params EventsListPara
 
 func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (params EventsListParams, _ error) {
 	q := uri.NewQueryDecoder(r.URL.Query())
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode query: first_number.
 	if err := func() error {
 		cfg := uri.QueryParameterDecodingConfig{
@@ -607,10 +909,75 @@ func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (
 	return params, nil
 }
 
+// LoginParams is parameters of login operation.
+type LoginParams struct {
+	// Authorization token.
+	XOperationID OptUUID
+}
+
+func unpackLoginParams(packed middleware.Parameters) (params LoginParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
+		}
+	}
+	return params
+}
+
+func decodeLoginParams(args [0]string, argsEscaped bool, r *http.Request) (params LoginParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // LogoutParams is parameters of logout operation.
 type LogoutParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 }
 
 func unpackLogoutParams(packed middleware.Parameters) (params LogoutParams) {
@@ -621,6 +988,15 @@ func unpackLogoutParams(packed middleware.Parameters) (params LogoutParams) {
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	return params
@@ -667,6 +1043,45 @@ func decodeLogoutParams(args [0]string, argsEscaped bool, r *http.Request) (para
 			Err:  err,
 		}
 	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	return params, nil
 }
 
@@ -674,6 +1089,8 @@ func decodeLogoutParams(args [0]string, argsEscaped bool, r *http.Request) (para
 type UserCreateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 }
 
 func unpackUserCreateParams(packed middleware.Parameters) (params UserCreateParams) {
@@ -684,6 +1101,15 @@ func unpackUserCreateParams(packed middleware.Parameters) (params UserCreatePara
 		}
 		if v, ok := packed[key]; ok {
 			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
 		}
 	}
 	return params
@@ -730,16 +1156,57 @@ func decodeUserCreateParams(args [0]string, argsEscaped bool, r *http.Request) (
 			Err:  err,
 		}
 	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	return params, nil
 }
 
-// UsersListParams is parameters of usersList operation.
-type UsersListParams struct {
+// UsersLoginListParams is parameters of usersLoginList operation.
+type UsersLoginListParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
+	// Authorization token.
+	XOperationID OptUUID
 }
 
-func unpackUsersListParams(packed middleware.Parameters) (params UsersListParams) {
+func unpackUsersLoginListParams(packed middleware.Parameters) (params UsersLoginListParams) {
 	{
 		key := middleware.ParameterKey{
 			Name: "X-Authorization-Token",
@@ -749,10 +1216,19 @@ func unpackUsersListParams(packed middleware.Parameters) (params UsersListParams
 			params.XAuthorizationToken = v.(OptString)
 		}
 	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
+		}
+	}
 	return params
 }
 
-func decodeUsersListParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersListParams, _ error) {
+func decodeUsersLoginListParams(args [0]string, argsEscaped bool, r *http.Request) (params UsersLoginListParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
 	// Decode header: X-Authorization-Token.
 	if err := func() error {
@@ -789,6 +1265,45 @@ func decodeUsersListParams(args [0]string, argsEscaped bool, r *http.Request) (p
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
 			In:   "header",
 			Err:  err,
 		}

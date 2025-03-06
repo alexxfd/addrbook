@@ -14,8 +14,8 @@ services:
     depends_on:
       - jaeger
       # - addrbook
-      # - authenticator
-      # - eventslog
+      - authenticator
+      - eventslog
     volumes:
       - ./configs/gateway.yaml:/etc/service/config.yaml
       - ./tls/certs/rootCA.pem:/etc/service/rootCA.pem
@@ -24,7 +24,49 @@ services:
     networks:
       test_project:
         ipv4_address: 10.5.0.3
-  # TODO addrbook: запустить сервисы адресной книги, аутентификатора и журнала событий
+  # TODO addrbook: запустить сервис адресной книги
+  authenticator:
+    container_name: test-service-authenticator
+    build:
+      context: ./services/authenticator
+      dockerfile: ./services/authenticator/Dockerfile
+      cache_from:
+        - test-service-authenticator:local
+    image: test-service-authenticator:local
+    command: -config_file=/etc/service/config.yaml -log_level=debug
+    depends_on:
+      - jaeger
+      - kafka
+    volumes:
+      - ./configs/authenticator.yaml:/etc/service/config.yaml
+      - ./tls/certs/rootCA.pem:/etc/service/rootCA.pem
+      - ./tls/certs/authenticator.crt:/etc/service/server.crt
+      - ./tls/certs/authenticator.key:/etc/service/server.key
+      - ./tls/certs/gateway.crt:/etc/service/gateway.crt
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.5
+  eventslog:
+    container_name: test-service-eventslog
+    build:
+      context: ./services/eventslog
+      dockerfile: ./services/eventslog/Dockerfile
+      cache_from:
+        - test-service-eventslog:local
+    image: test-service-eventslog:local
+    command: -config_file=/etc/service/config.yaml -log_level=debug
+    depends_on:
+      - jaeger
+      - kafka
+    volumes:
+      - ./configs/eventslog.yaml:/etc/service/config.yaml
+      - ./tls/certs/rootCA.pem:/etc/service/rootCA.pem
+      - ./tls/certs/eventslog.crt:/etc/service/server.crt
+      - ./tls/certs/eventslog.key:/etc/service/server.key
+      - ./tls/certs/gateway.crt:/etc/service/gateway.crt
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.6
   postgres:
     container_name: test-service-postgres
     image: postgres:17.2-alpine3.21
@@ -74,8 +116,9 @@ services:
     image: jaegertracing/jaeger:2.2.0
     ports:
       - 16686:16686
-      - 4317:4317
-      - 4318:4318
+      # TODO addrbook: убрать или раскомментить
+      # - 4317:4317
+      # - 4318:4318
     environment:
       - LOG_LEVEL=debug
     networks:

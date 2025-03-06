@@ -7,13 +7,19 @@ import (
 	"go.opentelemetry.io/otel/trace"
 )
 
-func WithSpanKind(kind spanKind) spanOption {
+func WithOperationID(id OperationID) SpanOption {
+	return func(cfg *spanConfig) {
+		cfg.operationID = &id
+	}
+}
+
+func WithSpanKind(kind spanKind) SpanOption {
 	return func(cfg *spanConfig) {
 		cfg.kind = kind
 	}
 }
 
-func WithSpanRoot() spanOption {
+func WithNewRoot() SpanOption {
 	return func(cfg *spanConfig) {
 		cfg.isRoot = true
 	}
@@ -85,13 +91,15 @@ func makeKeyValue(name string, value interface{}) attribute.KeyValue {
 }
 
 type (
-	spanKind trace.SpanKind
+	SpanOption func(*spanConfig)
 
-	spanOption func(*spanConfig)
+	spanKind trace.SpanKind
 
 	spanConfig struct {
 		kind   spanKind
 		isRoot bool
+
+		operationID *OperationID
 	}
 )
 

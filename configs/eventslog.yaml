@@ -1,0 +1,16 @@
+service:
+  tls:
+    ca_cert_path: '/etc/service/rootCA.pem'
+    cert_path: '/etc/service/server.crt'
+    key_path: '/etc/service/server.key'
+    allowed_certs_list:
+      - '/etc/service/gateway.crt'
+  init_timeout_sec: 30
+  port: 45000
+  jaeger:
+    enabled: true
+    host: jaeger:4318
+  metrics:
+    enabled: true
+    url: /metrics
+    port: 8081

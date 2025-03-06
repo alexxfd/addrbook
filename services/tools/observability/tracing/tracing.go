@@ -33,7 +33,7 @@ func SpanWrap(
 	ctx context.Context,
 	spanName string,
 	handler func(context.Context) error,
-	opts ...spanOption,
+	opts ...SpanOption,
 ) (err error) {
 	cfg := spanConfig{}
 	for _, opt := range opts {
@@ -43,6 +43,16 @@ func SpanWrap(
 	// TODO: ? заиспользовать WithInstrumentationAttributes/ WithInstrumentationVersion ?
 	tracer := tracerProvider.Tracer(defaultTracerName)
 	ctx, span := tracer.Start(ctx, spanName, cfg.getStartOptions()...)
+
+	if operationID, ok := OperationIDFromContext(ctx); ok || cfg.operationID != nil {
+		if cfg.operationID != nil {
+			operationID = *cfg.operationID
+			ctx = ContextWithOperationID(ctx, operationID)
+		}
+
+		span.SetAttributes(operationID.asAttribute())
+	}
+
 	defer func() {
 		if err == nil {
 			span.SetStatus(codes.Ok, "")

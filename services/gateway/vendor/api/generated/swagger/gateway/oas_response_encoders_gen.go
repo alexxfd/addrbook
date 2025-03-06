@@ -15,7 +15,7 @@ import (
 	"github.com/ogen-go/ogen/uri"
 )
 
-func encodeAccessUsersLoginDeleteResponse(response *AccessUsersLoginDeleteNoContent, w http.ResponseWriter, span trace.Span) error {
+func encodeAccessUsersUserIDDeleteResponse(response *AccessUsersUserIDDeleteNoContent, w http.ResponseWriter, span trace.Span) error {
 	w.WriteHeader(204)
 	span.SetStatus(codes.Ok, http.StatusText(204))
 
@@ -126,7 +126,7 @@ func encodeUserCreateResponse(response *UserCreateCreated, w http.ResponseWriter
 	return nil
 }
 
-func encodeUsersListResponse(response []string, w http.ResponseWriter, span trace.Span) error {
+func encodeUsersLoginListResponse(response []string, w http.ResponseWriter, span trace.Span) error {
 	w.Header().Set("Content-Type", "application/json; charset=utf-8")
 	w.WriteHeader(200)
 	span.SetStatus(codes.Ok, http.StatusText(200))

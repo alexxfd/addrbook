@@ -4,7 +4,7 @@
 // - protoc             v3.21.12
 // source: events_log.proto
 
-package events_log
+package eventslog
 
 import (
 	context "context"
@@ -19,7 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	EventsLog_GetEventsLog_FullMethodName = "/events_log.EventsLog/GetEventsLog"
+	EventsLog_GetEventsLog_FullMethodName = "/eventslog.EventsLog/GetEventsLog"
 )
 
 // EventsLogClient is the client API for EventsLog service.
@@ -108,7 +108,7 @@ func _EventsLog_GetEventsLog_Handler(srv interface{}, ctx context.Context, dec f
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var EventsLog_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "events_log.EventsLog",
+	ServiceName: "eventslog.EventsLog",
 	HandlerType: (*EventsLogServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

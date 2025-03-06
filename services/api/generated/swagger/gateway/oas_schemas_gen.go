@@ -6,14 +6,15 @@ import (
 	"fmt"
 
 	"github.com/go-faster/errors"
+	"github.com/google/uuid"
 )
 
 func (s *ErrorResponseStatusCode) Error() string {
 	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
 }
 
-// AccessUsersLoginDeleteNoContent is response for AccessUsersLoginDelete operation.
-type AccessUsersLoginDeleteNoContent struct{}
+// AccessUsersUserIDDeleteNoContent is response for AccessUsersUserIDDelete operation.
+type AccessUsersUserIDDeleteNoContent struct{}
 
 type AddrbookContactCreateCreated struct {
 	// New contact ID.
@@ -368,6 +369,52 @@ func (o OptString) Or(d string) string {
 	return d
 }
 
+// NewOptUUID returns new OptUUID with value set to v.
+func NewOptUUID(v uuid.UUID) OptUUID {
+	return OptUUID{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUUID is optional uuid.UUID.
+type OptUUID struct {
+	Value uuid.UUID
+	Set   bool
+}
+
+// IsSet returns true if OptUUID was set.
+func (o OptUUID) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUUID) Reset() {
+	var v uuid.UUID
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUUID) SetTo(v uuid.UUID) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUUID) Get() (v uuid.UUID, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUUID) Or(d uuid.UUID) uuid.UUID {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptUint64 returns new OptUint64 with value set to v.
 func NewOptUint64(v uint64) OptUint64 {
 	return OptUint64{
@@ -416,16 +463,16 @@ func (o OptUint64) Or(d uint64) uint64 {
 
 type UserCreateCreated struct {
 	// New user ID.
-	UserID string `json:"userID"`
+	UserID uuid.UUID `json:"userID"`
 }
 
 // GetUserID returns the value of UserID.
-func (s *UserCreateCreated) GetUserID() string {
+func (s *UserCreateCreated) GetUserID() uuid.UUID {
 	return s.UserID
 }
 
 // SetUserID sets the value of UserID.
-func (s *UserCreateCreated) SetUserID(val string) {
+func (s *UserCreateCreated) SetUserID(val uuid.UUID) {
 	s.UserID = val
 }
 

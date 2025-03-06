@@ -9,6 +9,7 @@ import (
 	"github.com/go-faster/errors"
 	"github.com/go-faster/jx"
 
+	"github.com/ogen-go/ogen/json"
 	"github.com/ogen-go/ogen/validate"
 )
 
@@ -971,7 +972,7 @@ func (s *UserCreateCreated) Encode(e *jx.Encoder) {
 func (s *UserCreateCreated) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("userID")
-		e.Str(s.UserID)
+		json.EncodeUUID(e, s.UserID)
 	}
 }
 
@@ -991,8 +992,8 @@ func (s *UserCreateCreated) Decode(d *jx.Decoder) error {
 		case "userID":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.Str()
-				s.UserID = string(v)
+				v, err := json.DecodeUUID(d)
+				s.UserID = v
 				if err != nil {
 					return err
 				}

@@ -28,12 +28,12 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
-	// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
+	// AccessUsersUserIDDelete invokes DELETE /access/users/{userID} operation.
 	//
 	// Delete user by login.
 	//
-	// DELETE /access/users/{login}
-	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error
+	// DELETE /access/users/{userID}
+	AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error
 	// AddrbookContactCreate invokes addrbookContactCreate operation.
 	//
 	// Create contact.
@@ -69,7 +69,7 @@ type Invoker interface {
 	// Get authorization token.
 	//
 	// POST /access/login
-	Login(ctx context.Context, request *LoginReq) (*LoginOK, error)
+	Login(ctx context.Context, request *LoginReq, params LoginParams) (*LoginOK, error)
 	// Logout invokes logout operation.
 	//
 	// Revoke token.
@@ -82,12 +82,12 @@ type Invoker interface {
 	//
 	// POST /access/users
 	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error)
-	// UsersList invokes usersList operation.
+	// UsersLoginList invokes usersLoginList operation.
 	//
 	// Get users list.
 	//
 	// GET /access/users
-	UsersList(ctx context.Context, params UsersListParams) ([]string, error)
+	UsersLoginList(ctx context.Context, params UsersLoginListParams) ([]string, error)
 }
 
 // Client implements OAS client.
@@ -137,20 +137,20 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 	return u
 }
 
-// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
+// AccessUsersUserIDDelete invokes DELETE /access/users/{userID} operation.
 //
 // Delete user by login.
 //
-// DELETE /access/users/{login}
-func (c *Client) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error {
-	_, err := c.sendAccessUsersLoginDelete(ctx, params)
+// DELETE /access/users/{userID}
+func (c *Client) AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error {
+	_, err := c.sendAccessUsersUserIDDelete(ctx, params)
 	return err
 }
 
-func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (res *AccessUsersLoginDeleteNoContent, err error) {
+func (c *Client) sendAccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) (res *AccessUsersUserIDDeleteNoContent, err error) {
 	otelAttrs := []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String("DELETE"),
-		semconv.HTTPRouteKey.String("/access/users/{login}"),
+		semconv.HTTPRouteKey.String("/access/users/{userID}"),
 	}
 
 	// Run stopwatch.
@@ -165,7 +165,7 @@ func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUs
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, AccessUsersLoginDeleteOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, AccessUsersUserIDDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -185,14 +185,14 @@ func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUs
 	var pathParts [2]string
 	pathParts[0] = "/access/users/"
 	{
-		// Encode "login" parameter.
+		// Encode "userID" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "login",
+			Param:   "userID",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.Login))
+			return e.EncodeValue(conv.UUIDToString(params.UserID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -226,6 +226,20 @@ func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUs
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
@@ -235,7 +249,7 @@ func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUs
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeAccessUsersLoginDeleteResponse(resp)
+	result, err := decodeAccessUsersUserIDDeleteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -312,6 +326,20 @@ func (c *Client) sendAddrbookContactCreate(ctx context.Context, request *Contact
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.XAuthorizationToken.Get(); ok {
 				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -425,6 +453,20 @@ func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookC
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
@@ -508,6 +550,20 @@ func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookCont
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.XAuthorizationToken.Get(); ok {
 				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -618,6 +674,20 @@ func (c *Client) sendAddrbookContactUpdate(ctx context.Context, request *Contact
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.XAuthorizationToken.Get(); ok {
 				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -735,6 +805,23 @@ func (c *Client) sendEventsList(ctx context.Context, params EventsListParams) (r
 		return res, errors.Wrap(err, "create request")
 	}
 
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
 	if err != nil {
@@ -756,12 +843,12 @@ func (c *Client) sendEventsList(ctx context.Context, params EventsListParams) (r
 // Get authorization token.
 //
 // POST /access/login
-func (c *Client) Login(ctx context.Context, request *LoginReq) (*LoginOK, error) {
-	res, err := c.sendLogin(ctx, request)
+func (c *Client) Login(ctx context.Context, request *LoginReq, params LoginParams) (*LoginOK, error) {
+	res, err := c.sendLogin(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res *LoginOK, err error) {
+func (c *Client) sendLogin(ctx context.Context, request *LoginReq, params LoginParams) (res *LoginOK, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("login"),
 		semconv.HTTPRequestMethodKey.String("POST"),
@@ -808,6 +895,23 @@ func (c *Client) sendLogin(ctx context.Context, request *LoginReq) (res *LoginOK
 	}
 	if err := encodeLoginRequest(request, r); err != nil {
 		return res, errors.Wrap(err, "encode request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
 	}
 
 	stage = "SendRequest"
@@ -892,6 +996,20 @@ func (c *Client) sendLogout(ctx context.Context, params LogoutParams) (res *Logo
 		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
 			if val, ok := params.XAuthorizationToken.Get(); ok {
 				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
 			}
 			return nil
 		}); err != nil {
@@ -990,6 +1108,20 @@ func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, par
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
@@ -1007,19 +1139,19 @@ func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, par
 	return result, nil
 }
 
-// UsersList invokes usersList operation.
+// UsersLoginList invokes usersLoginList operation.
 //
 // Get users list.
 //
 // GET /access/users
-func (c *Client) UsersList(ctx context.Context, params UsersListParams) ([]string, error) {
-	res, err := c.sendUsersList(ctx, params)
+func (c *Client) UsersLoginList(ctx context.Context, params UsersLoginListParams) ([]string, error) {
+	res, err := c.sendUsersLoginList(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res []string, err error) {
+func (c *Client) sendUsersLoginList(ctx context.Context, params UsersLoginListParams) (res []string, err error) {
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("usersList"),
+		otelogen.OperationID("usersLoginList"),
 		semconv.HTTPRequestMethodKey.String("GET"),
 		semconv.HTTPRouteKey.String("/access/users"),
 	}
@@ -1036,7 +1168,7 @@ func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, UsersListOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, UsersLoginListOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -1079,6 +1211,20 @@ func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res
 			return res, errors.Wrap(err, "encode header")
 		}
 	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
 
 	stage = "SendRequest"
 	resp, err := c.cfg.Client.Do(r)
@@ -1088,7 +1234,7 @@ func (c *Client) sendUsersList(ctx context.Context, params UsersListParams) (res
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeUsersListResponse(resp)
+	result, err := decodeUsersLoginListResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

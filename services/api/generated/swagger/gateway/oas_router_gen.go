@@ -153,7 +153,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 						if len(elem) == 0 {
 							switch r.Method {
 							case "GET":
-								s.handleUsersListRequest([0]string{}, elemIsEscaped, w, r)
+								s.handleUsersLoginListRequest([0]string{}, elemIsEscaped, w, r)
 							case "POST":
 								s.handleUserCreateRequest([0]string{}, elemIsEscaped, w, r)
 							default:
@@ -171,7 +171,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								break
 							}
 
-							// Param: "login"
+							// Param: "userID"
 							// Leaf parameter
 							args[0] = elem
 							elem = ""
@@ -180,7 +180,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								// Leaf node.
 								switch r.Method {
 								case "DELETE":
-									s.handleAccessUsersLoginDeleteRequest([1]string{
+									s.handleAccessUsersUserIDDeleteRequest([1]string{
 										args[0],
 									}, elemIsEscaped, w, r)
 								default:
@@ -472,9 +472,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 						if len(elem) == 0 {
 							switch method {
 							case "GET":
-								r.name = UsersListOperation
+								r.name = UsersLoginListOperation
 								r.summary = ""
-								r.operationID = "usersList"
+								r.operationID = "usersLoginList"
 								r.pathPattern = "/access/users"
 								r.args = args
 								r.count = 0
@@ -500,7 +500,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								break
 							}
 
-							// Param: "login"
+							// Param: "userID"
 							// Leaf parameter
 							args[0] = elem
 							elem = ""
@@ -509,10 +509,10 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								// Leaf node.
 								switch method {
 								case "DELETE":
-									r.name = AccessUsersLoginDeleteOperation
+									r.name = AccessUsersUserIDDeleteOperation
 									r.summary = ""
 									r.operationID = ""
-									r.pathPattern = "/access/users/{login}"
+									r.pathPattern = "/access/users/{userID}"
 									r.args = args
 									r.count = 1
 									return r, true

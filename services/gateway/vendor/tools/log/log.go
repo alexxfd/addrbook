@@ -151,3 +151,121 @@ const (
 	levelErrorPrefix = "[ERROR] "
 	levelFatalPrefix = "[FATAL] "
 )
+
+// TODO addrbook: ? заиспользовать zap logger ?
+/*
+package log
+
+import (
+	"context"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
+)
+
+type Config struct {
+	Level             string `yaml:"level"`
+	Development       bool   `yaml:"development"`
+	DisableCaller     bool   `yaml:"disableCaller"`
+	DisableStacktrace bool   `yaml:"disableStacktrace"`
+}
+
+var logLevels = map[string]zapcore.Level{
+	"INFO":  zapcore.InfoLevel,
+	"WARN":  zapcore.WarnLevel,
+	"ERROR": zapcore.ErrorLevel,
+	"DEBUG": zapcore.DebugLevel,
+}
+
+func (c *Config) Validate() bool {
+	_, defined := logLevels[c.Level]
+	return defined
+}
+
+func (c *Config) Default() {
+	c.Level = "DEBUG"
+	c.Development = true
+}
+
+type ctxZapLogger struct {
+	cfg    *Config
+	logger *zap.SugaredLogger
+	opts   []zap.Option
+}
+
+func (c *ctxZapLogger) Ctx(ctx context.Context) Logger {
+	ctxLogger := c.logger
+	if rid := ctx.Value("rid"); rid != nil {
+		ctxLogger = ctxLogger.With(zap.Any("rid", rid))
+	}
+
+	return &ctxZapLogger{
+		cfg:    c.cfg,
+		logger: ctxLogger,
+	}
+}
+
+func (c *ctxZapLogger) Info(args ...interface{}) {
+	c.logger.Info(args...)
+}
+
+func (c *ctxZapLogger) Infof(template string, args ...interface{}) {
+	c.logger.Infof(template, args...)
+}
+
+func (c *ctxZapLogger) Warn(args ...interface{}) {
+	c.logger.Warn(args...)
+}
+
+func (c *ctxZapLogger) Warnf(template string, args ...interface{}) {
+	c.logger.Warnf(template, args...)
+}
+
+func (c *ctxZapLogger) Debug(args ...interface{}) {
+	c.logger.Debug(args...)
+}
+
+func (c *ctxZapLogger) Debugf(template string, args ...interface{}) {
+	c.logger.Debugf(template, args...)
+}
+
+func (c *ctxZapLogger) Error(args ...interface{}) {
+	c.logger.Error(args...)
+}
+
+func (c *ctxZapLogger) Errorf(template string, args ...interface{}) {
+	c.logger.Errorf(template, args...)
+}
+
+func (c *ctxZapLogger) Fatal(args ...interface{}) {
+	c.logger.Fatal(args...)
+}
+
+func (c *ctxZapLogger) Fatalf(template string, args ...interface{}) {
+	c.logger.Fatalf(template, args...)
+}
+
+func NewCtxZapLogger(cfg Config) (Logger, error) {
+	opts := []zap.Option{
+		zap.IncreaseLevel(logLevels[cfg.Level]),
+		zap.AddCallerSkip(1),
+		zap.WithCaller(!cfg.DisableCaller),
+	}
+
+	if !cfg.DisableStacktrace {
+		opts = append(opts, zap.AddStacktrace(zap.ErrorLevel))
+	}
+
+	logger, err := zap.NewDevelopment(opts...)
+	if err != nil {
+		return nil, err
+	}
+
+	return &ctxZapLogger{
+		cfg:    &cfg,
+		logger: logger.Sugar(),
+		opts:   opts,
+	}, nil
+}
+
+*/

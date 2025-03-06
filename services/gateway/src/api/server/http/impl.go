@@ -4,47 +4,93 @@ import (
 	"context"
 	netHTTP "net/http"
 
+	"gateway/src/auth"
+	"gateway/src/types"
+
 	"api/generated/swagger/gateway"
 	"tools/errors"
+	"tools/observability/tracing"
 )
 
-func (impl *handlerImpl) AccessUsersLoginDelete(ctx context.Context, params gateway.AccessUsersLoginDeleteParams) error {
-	return errors.ErrNotImplemented
-}
-
+// Addrbook
 func (impl *handlerImpl) AddrbookContactCreate(ctx context.Context, req *gateway.Contact, params gateway.AddrbookContactCreateParams) (*gateway.AddrbookContactCreateCreated, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return nil, errors.ErrNotImplemented
 }
 
 func (impl *handlerImpl) AddrbookContactDelete(ctx context.Context, params gateway.AddrbookContactDeleteParams) error {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return errors.ErrNotImplemented
 }
 
 func (impl *handlerImpl) AddrbookContactGet(ctx context.Context, params gateway.AddrbookContactGetParams) (gateway.ContactList, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return nil, errors.ErrNotImplemented
 }
 
 func (impl *handlerImpl) AddrbookContactUpdate(ctx context.Context, request *gateway.Contact, params gateway.AddrbookContactUpdateParams) error {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return errors.ErrNotImplemented
 }
 
-func (impl *handlerImpl) EventsList(ctx context.Context, params gateway.EventsListParams) ([]gateway.Event, error) {
-	return nil, errors.ErrNotImplemented
-}
+// Authenticator
+func (impl *handlerImpl) Login(
+	ctx context.Context,
+	req *gateway.LoginReq,
+	params gateway.LoginParams,
+) (*gateway.LoginOK, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	token, err := impl.authHandler.Login(ctx, req.Username, req.Password)
+	if err != nil {
+		return nil, err
+	}
 
-func (impl *handlerImpl) Login(ctx context.Context, req *gateway.LoginReq) (*gateway.LoginOK, error) {
-	return nil, errors.ErrNotImplemented
+	return &gateway.LoginOK{XAuthorizationToken: token.String()}, nil
 }
 
 func (impl *handlerImpl) Logout(ctx context.Context, params gateway.LogoutParams) error {
-	return errors.ErrNotImplemented
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	return impl.authHandler.Logout(ctxWithToken(ctx, params.XAuthorizationToken))
 }
 
-func (impl *handlerImpl) UserCreate(ctx context.Context, req *gateway.UserCreateReq, params gateway.UserCreateParams) (*gateway.UserCreateCreated, error) {
-	return nil, errors.ErrNotImplemented
+func (impl *handlerImpl) AccessUsersUserIDDelete(
+	ctx context.Context,
+	params gateway.AccessUsersUserIDDeleteParams,
+) error {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	return impl.authHandler.UserDelete(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		params.UserID,
+	)
 }
 
-func (impl *handlerImpl) UsersList(ctx context.Context, params gateway.UsersListParams) ([]string, error) {
+func (impl *handlerImpl) UserCreate(
+	ctx context.Context,
+	req *gateway.UserCreateReq,
+	params gateway.UserCreateParams,
+) (*gateway.UserCreateCreated, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	userID, err := impl.authHandler.UserCreate(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		req.Login,
+		req.Password,
+	)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return &gateway.UserCreateCreated{UserID: userID}, nil
+}
+
+func (impl *handlerImpl) UsersLoginList(ctx context.Context, params gateway.UsersLoginListParams) ([]string, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	return impl.authHandler.UsersLoginList(ctxWithToken(ctx, params.XAuthorizationToken))
+}
+
+// Events list
+func (impl *handlerImpl) EventsList(ctx context.Context, params gateway.EventsListParams) ([]gateway.Event, error) {
+	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return nil, errors.ErrNotImplemented
 }
 
@@ -61,13 +107,33 @@ func (h handlerImpl) NewError(ctx context.Context, err error) *gateway.ErrorResp
 	}
 }
 
+func ctxWithOperationID(ctx context.Context, id gateway.OptUUID) context.Context {
+	var operationID tracing.OperationID
+
+	if id.Set {
+		operationID = tracing.OperationID(id.Value)
+	} else {
+		operationID = tracing.NewOperationID()
+	}
+
+	return tracing.ContextWithOperationID(ctx, operationID)
+}
+
+func ctxWithToken(ctx context.Context, token gateway.OptString) context.Context {
+	if token.Set {
+		return auth.WithToken(ctx, types.Token(token.Value))
+	}
+
+	return ctx
+}
+
 func getHttpCode(err error) int {
-	switch errors.ErrorCause(err) {
+	switch errors.Cause(err) {
 	case nil:
 		return netHTTP.StatusOK
 	case errors.ErrInvalidArgument:
 		return netHTTP.StatusBadRequest
-	case errors.ErrUnauthorized:
+	case errors.ErrUnauthenticated:
 		return netHTTP.StatusUnauthorized
 	case errors.ErrAccessDenied:
 		return netHTTP.StatusForbidden
@@ -87,8 +153,16 @@ func getHttpCode(err error) int {
 type (
 	// TODO addrbook: прописать интерфейсы
 	AddrbookHandler interface{}
-	AuthHandler     interface{}
-	EventsHandler   interface{}
+
+	AuthHandler interface {
+		Login(ctx context.Context, login, password string) (types.Token, error)
+		Logout(ctx context.Context) error
+		UserDelete(ctx context.Context, userID types.UserID) error
+		UserCreate(ctx context.Context, login, password string) (userID types.UserID, err error)
+		UsersLoginList(ctx context.Context) ([]string, error)
+	}
+
+	EventsHandler interface{}
 
 	handlerImpl struct {
 		addrbookHandler AddrbookHandler

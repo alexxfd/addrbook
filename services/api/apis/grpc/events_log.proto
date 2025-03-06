@@ -1,7 +1,7 @@
 syntax = "proto3";
 
-package events_log;
-option go_package = "test_service/src/generated/grpc/events_log";
+package eventslog;
+option go_package = "test_service/src/generated/grpc/eventslog";
 
 service EventsLog {
     rpc GetEventsLog(EventsLogRequest) returns (EventsLogResponse) {}

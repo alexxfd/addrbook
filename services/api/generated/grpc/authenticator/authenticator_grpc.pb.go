@@ -20,7 +20,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	Authenticator_Login_FullMethodName             = "/authenticator.Authenticator/Login"
-	Authenticator_Unlogin_FullMethodName           = "/authenticator.Authenticator/Unlogin"
+	Authenticator_Logout_FullMethodName            = "/authenticator.Authenticator/Logout"
 	Authenticator_UserCreate_FullMethodName        = "/authenticator.Authenticator/UserCreate"
 	Authenticator_GetUsersLoginList_FullMethodName = "/authenticator.Authenticator/GetUsersLoginList"
 	Authenticator_UserDelete_FullMethodName        = "/authenticator.Authenticator/UserDelete"
@@ -32,9 +32,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AuthenticatorClient interface {
 	Login(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*LoginResponse, error)
-	Unlogin(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*UnloginResponse, error)
+	Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutResponse, error)
 	UserCreate(ctx context.Context, in *UserCreateRequest, opts ...grpc.CallOption) (*UserCreateResponse, error)
-	GetUsersLoginList(ctx context.Context, in *UsersListRequest, opts ...grpc.CallOption) (*UsersListRequest, error)
+	GetUsersLoginList(ctx context.Context, in *UsersLoginListRequest, opts ...grpc.CallOption) (*UsersLoginListResponse, error)
 	UserDelete(ctx context.Context, in *UserDeleteRequest, opts ...grpc.CallOption) (*UserDeleteResponse, error)
 	GetUserIdByToken(ctx context.Context, in *GetUserIdByTokenRequest, opts ...grpc.CallOption) (*GetUserIdByTokenResponse, error)
 }
@@ -57,10 +57,10 @@ func (c *authenticatorClient) Login(ctx context.Context, in *LoginRequest, opts 
 	return out, nil
 }
 
-func (c *authenticatorClient) Unlogin(ctx context.Context, in *LoginRequest, opts ...grpc.CallOption) (*UnloginResponse, error) {
+func (c *authenticatorClient) Logout(ctx context.Context, in *LogoutRequest, opts ...grpc.CallOption) (*LogoutResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UnloginResponse)
-	err := c.cc.Invoke(ctx, Authenticator_Unlogin_FullMethodName, in, out, cOpts...)
+	out := new(LogoutResponse)
+	err := c.cc.Invoke(ctx, Authenticator_Logout_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -77,9 +77,9 @@ func (c *authenticatorClient) UserCreate(ctx context.Context, in *UserCreateRequ
 	return out, nil
 }
 
-func (c *authenticatorClient) GetUsersLoginList(ctx context.Context, in *UsersListRequest, opts ...grpc.CallOption) (*UsersListRequest, error) {
+func (c *authenticatorClient) GetUsersLoginList(ctx context.Context, in *UsersLoginListRequest, opts ...grpc.CallOption) (*UsersLoginListResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(UsersListRequest)
+	out := new(UsersLoginListResponse)
 	err := c.cc.Invoke(ctx, Authenticator_GetUsersLoginList_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -112,9 +112,9 @@ func (c *authenticatorClient) GetUserIdByToken(ctx context.Context, in *GetUserI
 // for forward compatibility.
 type AuthenticatorServer interface {
 	Login(context.Context, *LoginRequest) (*LoginResponse, error)
-	Unlogin(context.Context, *LoginRequest) (*UnloginResponse, error)
+	Logout(context.Context, *LogoutRequest) (*LogoutResponse, error)
 	UserCreate(context.Context, *UserCreateRequest) (*UserCreateResponse, error)
-	GetUsersLoginList(context.Context, *UsersListRequest) (*UsersListRequest, error)
+	GetUsersLoginList(context.Context, *UsersLoginListRequest) (*UsersLoginListResponse, error)
 	UserDelete(context.Context, *UserDeleteRequest) (*UserDeleteResponse, error)
 	GetUserIdByToken(context.Context, *GetUserIdByTokenRequest) (*GetUserIdByTokenResponse, error)
 	mustEmbedUnimplementedAuthenticatorServer()
@@ -130,13 +130,13 @@ type UnimplementedAuthenticatorServer struct{}
 func (UnimplementedAuthenticatorServer) Login(context.Context, *LoginRequest) (*LoginResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method Login not implemented")
 }
-func (UnimplementedAuthenticatorServer) Unlogin(context.Context, *LoginRequest) (*UnloginResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method Unlogin not implemented")
+func (UnimplementedAuthenticatorServer) Logout(context.Context, *LogoutRequest) (*LogoutResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Logout not implemented")
 }
 func (UnimplementedAuthenticatorServer) UserCreate(context.Context, *UserCreateRequest) (*UserCreateResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UserCreate not implemented")
 }
-func (UnimplementedAuthenticatorServer) GetUsersLoginList(context.Context, *UsersListRequest) (*UsersListRequest, error) {
+func (UnimplementedAuthenticatorServer) GetUsersLoginList(context.Context, *UsersLoginListRequest) (*UsersLoginListResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetUsersLoginList not implemented")
 }
 func (UnimplementedAuthenticatorServer) UserDelete(context.Context, *UserDeleteRequest) (*UserDeleteResponse, error) {
@@ -184,20 +184,20 @@ func _Authenticator_Login_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Authenticator_Unlogin_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(LoginRequest)
+func _Authenticator_Logout_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(LogoutRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AuthenticatorServer).Unlogin(ctx, in)
+		return srv.(AuthenticatorServer).Logout(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Authenticator_Unlogin_FullMethodName,
+		FullMethod: Authenticator_Logout_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthenticatorServer).Unlogin(ctx, req.(*LoginRequest))
+		return srv.(AuthenticatorServer).Logout(ctx, req.(*LogoutRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -221,7 +221,7 @@ func _Authenticator_UserCreate_Handler(srv interface{}, ctx context.Context, dec
 }
 
 func _Authenticator_GetUsersLoginList_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(UsersListRequest)
+	in := new(UsersLoginListRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -233,7 +233,7 @@ func _Authenticator_GetUsersLoginList_Handler(srv interface{}, ctx context.Conte
 		FullMethod: Authenticator_GetUsersLoginList_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthenticatorServer).GetUsersLoginList(ctx, req.(*UsersListRequest))
+		return srv.(AuthenticatorServer).GetUsersLoginList(ctx, req.(*UsersLoginListRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -286,8 +286,8 @@ var Authenticator_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Authenticator_Login_Handler,
 		},
 		{
-			MethodName: "Unlogin",
-			Handler:    _Authenticator_Unlogin_Handler,
+			MethodName: "Logout",
+			Handler:    _Authenticator_Logout_Handler,
 		},
 		{
 			MethodName: "UserCreate",

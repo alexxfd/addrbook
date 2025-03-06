@@ -17,11 +17,11 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-func decodeAccessUsersLoginDeleteResponse(resp *http.Response) (res *AccessUsersLoginDeleteNoContent, _ error) {
+func decodeAccessUsersUserIDDeleteResponse(resp *http.Response) (res *AccessUsersUserIDDeleteNoContent, _ error) {
 	switch resp.StatusCode {
 	case 204:
 		// Code 204.
-		return &AccessUsersLoginDeleteNoContent{}, nil
+		return &AccessUsersUserIDDeleteNoContent{}, nil
 	}
 	// Convenient error response.
 	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
@@ -681,7 +681,7 @@ func decodeUserCreateResponse(resp *http.Response) (res *UserCreateCreated, _ er
 	return res, errors.Wrap(defRes, "error")
 }
 
-func decodeUsersListResponse(resp *http.Response) (res []string, _ error) {
+func decodeUsersLoginListResponse(resp *http.Response) (res []string, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.

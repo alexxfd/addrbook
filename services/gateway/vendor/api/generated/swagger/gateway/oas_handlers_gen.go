@@ -30,21 +30,21 @@ func (c *codeRecorder) WriteHeader(status int) {
 	c.ResponseWriter.WriteHeader(status)
 }
 
-// handleAccessUsersLoginDeleteRequest handles DELETE /access/users/{login} operation.
+// handleAccessUsersUserIDDeleteRequest handles DELETE /access/users/{userID} operation.
 //
 // Delete user by login.
 //
-// DELETE /access/users/{login}
-func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+// DELETE /access/users/{userID}
+func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String("DELETE"),
-		semconv.HTTPRouteKey.String("/access/users/{login}"),
+		semconv.HTTPRouteKey.String("/access/users/{userID}"),
 	}
 
 	// Start a span for this request.
-	ctx, span := s.cfg.Tracer.Start(r.Context(), AccessUsersLoginDeleteOperation,
+	ctx, span := s.cfg.Tracer.Start(r.Context(), AccessUsersUserIDDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		serverSpanKind,
 	)
@@ -99,11 +99,11 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		}
 		err          error
 		opErrContext = ogenerrors.OperationContext{
-			Name: AccessUsersLoginDeleteOperation,
+			Name: AccessUsersUserIDDeleteOperation,
 			ID:   "",
 		}
 	)
-	params, err := decodeAccessUsersLoginDeleteParams(args, argsEscaped, r)
+	params, err := decodeAccessUsersUserIDDeleteParams(args, argsEscaped, r)
 	if err != nil {
 		err = &ogenerrors.DecodeParamsError{
 			OperationContext: opErrContext,
@@ -114,11 +114,11 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		return
 	}
 
-	var response *AccessUsersLoginDeleteNoContent
+	var response *AccessUsersUserIDDeleteNoContent
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
-			OperationName:    AccessUsersLoginDeleteOperation,
+			OperationName:    AccessUsersUserIDDeleteOperation,
 			OperationSummary: "",
 			OperationID:      "",
 			Body:             nil,
@@ -128,17 +128,21 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 					In:   "header",
 				}: params.XAuthorizationToken,
 				{
-					Name: "login",
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
+				{
+					Name: "userID",
 					In:   "path",
-				}: params.Login,
+				}: params.UserID,
 			},
 			Raw: r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = AccessUsersLoginDeleteParams
-			Response = *AccessUsersLoginDeleteNoContent
+			Params   = AccessUsersUserIDDeleteParams
+			Response = *AccessUsersUserIDDeleteNoContent
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -147,14 +151,14 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		](
 			m,
 			mreq,
-			unpackAccessUsersLoginDeleteParams,
+			unpackAccessUsersUserIDDeleteParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				err = s.h.AccessUsersLoginDelete(ctx, params)
+				err = s.h.AccessUsersUserIDDelete(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		err = s.h.AccessUsersLoginDelete(ctx, params)
+		err = s.h.AccessUsersUserIDDelete(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
@@ -173,7 +177,7 @@ func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped
 		return
 	}
 
-	if err := encodeAccessUsersLoginDeleteResponse(response, w, span); err != nil {
+	if err := encodeAccessUsersUserIDDeleteResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -295,6 +299,10 @@ func (s *Server) handleAddrbookContactCreateRequest(args [0]string, argsEscaped 
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 			},
 			Raw: r,
 		}
@@ -444,6 +452,10 @@ func (s *Server) handleAddrbookContactDeleteRequest(args [1]string, argsEscaped 
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 				{
 					Name: "contact_id",
 					In:   "path",
@@ -597,6 +609,10 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 			},
 			Raw: r,
 		}
@@ -762,6 +778,10 @@ func (s *Server) handleAddrbookContactUpdateRequest(args [1]string, argsEscaped 
 					In:   "header",
 				}: params.XAuthorizationToken,
 				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
+				{
 					Name: "contact_id",
 					In:   "path",
 				}: params.ContactID,
@@ -911,6 +931,10 @@ func (s *Server) handleEventsListRequest(args [0]string, argsEscaped bool, w htt
 			Body:             nil,
 			Params: middleware.Parameters{
 				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
+				{
 					Name: "first_number",
 					In:   "query",
 				}: params.FirstNumber,
@@ -1043,6 +1067,16 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 			ID:   "login",
 		}
 	)
+	params, err := decodeLoginParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
 	request, close, err := s.decodeLoginRequest(r)
 	if err != nil {
 		err = &ogenerrors.DecodeRequestError{
@@ -1067,13 +1101,18 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 			OperationSummary: "",
 			OperationID:      "login",
 			Body:             request,
-			Params:           middleware.Parameters{},
-			Raw:              r,
+			Params: middleware.Parameters{
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
+			},
+			Raw: r,
 		}
 
 		type (
 			Request  = *LoginReq
-			Params   = struct{}
+			Params   = LoginParams
 			Response = *LoginOK
 		)
 		response, err = middleware.HookMiddleware[
@@ -1083,14 +1122,14 @@ func (s *Server) handleLoginRequest(args [0]string, argsEscaped bool, w http.Res
 		](
 			m,
 			mreq,
-			nil,
+			unpackLoginParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.Login(ctx, request)
+				response, err = s.h.Login(ctx, request, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.Login(ctx, request)
+		response, err = s.h.Login(ctx, request, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
@@ -1216,6 +1255,10 @@ func (s *Server) handleLogoutRequest(args [0]string, argsEscaped bool, w http.Re
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 			},
 			Raw: r,
 		}
@@ -1380,6 +1423,10 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 			},
 			Raw: r,
 		}
@@ -1431,22 +1478,22 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 	}
 }
 
-// handleUsersListRequest handles usersList operation.
+// handleUsersLoginListRequest handles usersLoginList operation.
 //
 // Get users list.
 //
 // GET /access/users
-func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+func (s *Server) handleUsersLoginListRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
-		otelogen.OperationID("usersList"),
+		otelogen.OperationID("usersLoginList"),
 		semconv.HTTPRequestMethodKey.String("GET"),
 		semconv.HTTPRouteKey.String("/access/users"),
 	}
 
 	// Start a span for this request.
-	ctx, span := s.cfg.Tracer.Start(r.Context(), UsersListOperation,
+	ctx, span := s.cfg.Tracer.Start(r.Context(), UsersLoginListOperation,
 		trace.WithAttributes(otelAttrs...),
 		serverSpanKind,
 	)
@@ -1501,11 +1548,11 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		}
 		err          error
 		opErrContext = ogenerrors.OperationContext{
-			Name: UsersListOperation,
-			ID:   "usersList",
+			Name: UsersLoginListOperation,
+			ID:   "usersLoginList",
 		}
 	)
-	params, err := decodeUsersListParams(args, argsEscaped, r)
+	params, err := decodeUsersLoginListParams(args, argsEscaped, r)
 	if err != nil {
 		err = &ogenerrors.DecodeParamsError{
 			OperationContext: opErrContext,
@@ -1520,22 +1567,26 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
-			OperationName:    UsersListOperation,
+			OperationName:    UsersLoginListOperation,
 			OperationSummary: "",
-			OperationID:      "usersList",
+			OperationID:      "usersLoginList",
 			Body:             nil,
 			Params: middleware.Parameters{
 				{
 					Name: "X-Authorization-Token",
 					In:   "header",
 				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
 			},
 			Raw: r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = UsersListParams
+			Params   = UsersLoginListParams
 			Response = []string
 		)
 		response, err = middleware.HookMiddleware[
@@ -1545,14 +1596,14 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		](
 			m,
 			mreq,
-			unpackUsersListParams,
+			unpackUsersLoginListParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.UsersList(ctx, params)
+				response, err = s.h.UsersLoginList(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.UsersList(ctx, params)
+		response, err = s.h.UsersLoginList(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
@@ -1571,7 +1622,7 @@ func (s *Server) handleUsersListRequest(args [0]string, argsEscaped bool, w http
 		return
 	}
 
-	if err := encodeUsersListResponse(response, w, span); err != nil {
+	if err := encodeUsersLoginListResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

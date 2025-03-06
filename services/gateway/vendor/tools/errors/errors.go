@@ -2,9 +2,20 @@ package errors
 
 import (
 	"errors"
+	"fmt"
+
+	errFast "github.com/go-faster/errors"
 )
 
-func ErrorCause(err error) (errRes error) {
+func New(msg string) error {
+	return errors.New(msg)
+}
+
+func Newf(format string, a ...interface{}) error {
+	return New(fmt.Sprintf(format, a...))
+}
+
+func Cause(err error) (errRes error) {
 	for err != nil && err != errRes {
 		errRes = err
 		err = errors.Unwrap(err)
@@ -13,12 +24,33 @@ func ErrorCause(err error) (errRes error) {
 	return
 }
 
+func Wrap(err error, message string) error {
+	if err == nil {
+		return nil
+	}
+
+	return errFast.Wrap(err, message)
+}
+
+func Wrapf(err error, format string, a ...interface{}) error {
+	if err == nil {
+		return nil
+	}
+
+	return errFast.Wrapf(err, format, a...)
+}
+
+func Is(err, target error) bool {
+	return errFast.Is(err, target)
+}
+
 var (
-	ErrInvalidArgument = errors.New("invalid argument")
-	ErrNotImplemented  = errors.New("not implemented")
-	ErrAlreadyExists   = errors.New("already exists")
-	ErrNotFound        = errors.New("not found")
-	ErrInternalError   = errors.New("internal error")
-	ErrUnauthorized    = errors.New("unauthorized")
-	ErrAccessDenied    = errors.New("access denied")
+	ErrInvalidArgument = New("invalid argument")
+	ErrNotImplemented  = New("not implemented")
+	ErrAlreadyExists   = New("already exists")
+	ErrNotFound        = New("not found")
+	ErrInternalError   = New("internal error")
+	ErrUnauthenticated = New("unauthenticated")
+	ErrAccessDenied    = New("access denied")
+	ErrAborted         = New("operation was aborted")
 )

@@ -12,10 +12,27 @@ import (
 )
 
 func Init(namespace, serviceName string) error {
+	// TODO: вынести в конфиг и брать defaultHistogramPercentyles только, если там не задано
+	histogramPercentyles := defaultHistogramPercentyles
+	objectives := make(map[float64]float64, len(histogramPercentyles))
+
+	for _, obj := range histogramPercentyles {
+		if obj == 0 || obj > 99 {
+			return errors.New(fmt.Sprintf("invalid percentile value: %d", obj))
+		}
+
+		objectives[float64(obj)/100.] = 0.001
+	}
+
+	if ln := len(objectives); ln < histogramMinQuantiliesNumber {
+		return errors.New(fmt.Sprintf("too short percentile list: %d elements", ln))
+	}
+
 	res := new(workerImpl)
 
 	res.registry = prometheus.NewRegistry()
 
+	// HTTP
 	labelsHttp := []string{labelCodeName, labelMethodName, labelPathName}
 	res.httpIncomingReqTotalCount = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
@@ -43,22 +60,6 @@ func Init(namespace, serviceName string) error {
 		return err
 	}
 
-	// TODO: вынести в конфиг и брать defaultHistogramPercentyles только, если там не задано
-	histogramPercentyles := defaultHistogramPercentyles
-	objectives := make(map[float64]float64, len(histogramPercentyles))
-
-	for _, obj := range histogramPercentyles {
-		if obj == 0 || obj > 99 {
-			return errors.New(fmt.Sprintf("invalid percentile value: %d", obj))
-		}
-
-		objectives[float64(obj)/100.] = 0.001
-	}
-
-	if ln := len(objectives); ln < histogramMinQuantiliesNumber {
-		return errors.New(fmt.Sprintf("too short percentile list: %d elements", ln))
-	}
-
 	res.httpIncomingReqDurationSec = prometheus.NewSummaryVec(
 		prometheus.SummaryOpts{
 			Name:       "incoming_requests_http_duration",
@@ -73,16 +74,59 @@ func Init(namespace, serviceName string) error {
 		return err
 	}
 
-	res.httpKafkaMsgCount = prometheus.NewCounterVec(
+	// Kafka
+	res.kafkaMsgCount = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Namespace: namespace,
 			Subsystem: serviceName,
 			Name:      "kafka_messages_count",
-			Help:      "Incoming HTTP-requests count",
+			Help:      "Kafka messages count (produced or consumed)",
 		},
 		[]string{labelDirectionName, labelTopicName},
 	)
-	if err := res.registry.Register(res.httpKafkaMsgCount); err != nil {
+	if err := res.registry.Register(res.kafkaMsgCount); err != nil {
+		return err
+	}
+
+	// GRPC
+	labelsGrpc := []string{labelCodeName, labelMethodName}
+	res.grpcIncomingReqTotalCount = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: namespace,
+			Subsystem: serviceName,
+			Name:      "incoming_requests_grpc_count",
+			Help:      "Incoming GRPC-requests count",
+		},
+		labelsGrpc[1:],
+	)
+	if err := res.registry.Register(res.grpcIncomingReqTotalCount); err != nil {
+		return err
+	}
+
+	res.grpcIncomingReqErrorCount = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: namespace,
+			Subsystem: serviceName,
+			Name:      "incoming_requests_grpc_error_count",
+			Help:      "Failed incoming GRPC-requests count",
+		},
+		labelsGrpc,
+	)
+	if err := res.registry.Register(res.grpcIncomingReqErrorCount); err != nil {
+		return err
+	}
+
+	res.grpcIncomingReqDurationSec = prometheus.NewSummaryVec(
+		prometheus.SummaryOpts{
+			Name:       "incoming_requests_grpc_duration",
+			Namespace:  namespace,
+			Subsystem:  serviceName,
+			Objectives: objectives,
+			MaxAge:     histogramMaxAge,
+		},
+		labelsGrpc,
+	)
+	if err := res.registry.Register(res.grpcIncomingReqDurationSec); err != nil {
 		return err
 	}
 
@@ -115,6 +159,20 @@ func (w workerImpl) HandleIncomingHttpRequest(method, path string, respCode int,
 	}
 }
 
+func (w workerImpl) HandleIncomingGrpcRequest(method string, respCode int, duration time.Duration) {
+	labels := prometheus.Labels{
+		labelMethodName: method,
+	}
+	w.grpcIncomingReqTotalCount.With(labels).Inc()
+
+	labels[labelCodeName] = strconv.FormatInt(int64(respCode), 10)
+	w.grpcIncomingReqDurationSec.With(labels).Observe(float64(duration.Truncate(time.Millisecond).Seconds()))
+
+	if respCode > 0 {
+		w.grpcIncomingReqErrorCount.With(labels).Inc()
+	}
+}
+
 func (w workerImpl) HandleKafkaMessage(isConsumed bool, topic string) {
 	const (
 		directionProduced = "produce"
@@ -127,7 +185,7 @@ func (w workerImpl) HandleKafkaMessage(isConsumed bool, topic string) {
 	}
 
 	labels := prometheus.Labels{labelDirectionName: direction, labelTopicName: topic}
-	w.httpKafkaMsgCount.With(labels).Inc()
+	w.kafkaMsgCount.With(labels).Inc()
 }
 
 type (
@@ -144,7 +202,16 @@ type (
 		httpIncomingReqDurationSec *prometheus.SummaryVec
 
 		// Счётчик отправленных/полученных сообщений в kafka
-		httpKafkaMsgCount *prometheus.CounterVec
+		kafkaMsgCount *prometheus.CounterVec
+
+		// Счётчик входящих GRPC-запросов
+		grpcIncomingReqTotalCount *prometheus.CounterVec
+
+		// Счётчик входящих GRPC-запросов, завершившихся ошибкой
+		grpcIncomingReqErrorCount *prometheus.CounterVec
+
+		// Длительность входящих GRPC-запросов
+		grpcIncomingReqDurationSec *prometheus.SummaryVec
 	}
 )
 

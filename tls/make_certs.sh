@@ -96,4 +96,4 @@ gen_rootCA
 gen_service_cert 'gateway' '10.5.0.3'
 gen_service_cert 'authenticator' '10.5.0.4'
 gen_service_cert 'addrbook' '10.5.0.5'
-gen_service_cert 'events_log' '10.5.0.6'
+gen_service_cert 'eventslog' '10.5.0.6'

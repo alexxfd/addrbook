@@ -1,5 +1,6 @@
 # api v0.0.0 => ../api
 ## explicit; go 1.22.11
+api/generated/grpc/authenticator
 api/generated/swagger/gateway
 # github.com/beorn7/perks v1.0.1
 ## explicit; go 1.11
@@ -54,6 +55,11 @@ github.com/klauspost/compress/internal/cpuinfo
 github.com/klauspost/compress/internal/snapref
 github.com/klauspost/compress/zstd
 github.com/klauspost/compress/zstd/internal/xxhash
+# github.com/lib/pq v1.10.9
+## explicit; go 1.13
+github.com/lib/pq
+github.com/lib/pq/oid
+github.com/lib/pq/scram
 # github.com/mattn/go-colorable v0.1.13
 ## explicit; go 1.15
 github.com/mattn/go-colorable
@@ -316,11 +322,14 @@ gopkg.in/yaml.v2
 # tools v0.0.0-00010101000000-000000000000 => ../tools
 ## explicit; go 1.22.11
 tools/errors
+tools/infrastructure/grpc
+tools/infrastructure/http
+tools/infrastructure/postgresql
 tools/initialize
 tools/log
 tools/observability/metrics
 tools/observability/tracing
-tools/serve
 tools/tls
+tools/utils
 # api => ../api
 # tools => ../tools

@@ -5,9 +5,9 @@ option go_package = "test_service/src/generated/grpc/authenticator";
 
 service Authenticator {
     rpc Login(LoginRequest) returns (LoginResponse) {}
-    rpc Unlogin(LoginRequest) returns (UnloginResponse) {}
+    rpc Logout(LogoutRequest) returns (LogoutResponse) {}
     rpc UserCreate(UserCreateRequest) returns (UserCreateResponse) {}
-    rpc GetUsersLoginList(UsersListRequest) returns (UsersListRequest) {}
+    rpc GetUsersLoginList(UsersLoginListRequest) returns (UsersLoginListResponse) {}
     rpc UserDelete(UserDeleteRequest) returns (UserDeleteResponse) {}
     rpc GetUserIdByToken(GetUserIdByTokenRequest) returns (GetUserIdByTokenResponse) {}
 }
@@ -21,8 +21,11 @@ message LoginResponse {
     string token = 1;
 }
 
-message UnloginResponse {
+message LogoutRequest {
     string token = 1;
+}
+
+message LogoutResponse {
 }
 
 message UserCreateRequest {
@@ -31,28 +34,30 @@ message UserCreateRequest {
     string password = 3;
 }
 
-message UserCreateResponse {}
+message UserCreateResponse {
+    bytes user_id = 1;
+}
 
-message UsersListRequest {
+message UsersLoginListRequest {
     string auth_token = 1;
 }
 
-message UsersListResponse {
-    repeated string user_logins = 1;
+message UsersLoginListResponse {
+    repeated string logins = 1;
 }
 
 message UserDeleteRequest {
     string auth_token = 1;
-    string user_login = 2;
+    bytes user_id = 2;
 }
 
 message UserDeleteResponse {}
 
 message GetUserIdByTokenRequest {
-    uint64 user_token = 1;
+    string user_token = 1;
 }
 message GetUserIdByTokenResponse {
-    uint64 user_id = 1;
+    bytes user_id = 1;
 }
 
 // **********************************************************************************

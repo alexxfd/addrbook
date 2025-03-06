@@ -8,7 +8,7 @@ import (
 
 // TODO addrbook: запилить инициализацию кафки, grpc и прочего, что повторяется в разных сервисах (? или вынести в tools ?)
 
-func (cfg *TlsConfig) MakeTlsConfigServer() *nativeTLS.Config {
+func (cfg *TlsServerConfig) TlsConfig() *nativeTLS.Config {
 	if cfg == nil {
 		return nil
 	}
@@ -26,7 +26,7 @@ func (cfg *TlsConfig) MakeTlsConfigServer() *nativeTLS.Config {
 	return tls.MakeServerTlsConfig(cfg.CaCertPath, cfg.CertPath, cfg.KeyPath, opts...)
 }
 
-func (cfg *TlsConfig) MakeTlsConfigClient() *nativeTLS.Config {
+func (cfg *TlsClientConfig) TlsConfig() *nativeTLS.Config {
 	if cfg == nil {
 		return nil
 	}
@@ -36,7 +36,7 @@ func (cfg *TlsConfig) MakeTlsConfigClient() *nativeTLS.Config {
 		opts = append(opts, tls.WithDnsNameClient(cfg.AllowedDnsName))
 	}
 
-	if cfg.InsecureClient {
+	if cfg.SkipServerCertCheck {
 		opts = append(opts, tls.WithInsecureClient())
 	}
 
@@ -44,7 +44,7 @@ func (cfg *TlsConfig) MakeTlsConfigClient() *nativeTLS.Config {
 }
 
 type (
-	TlsConfig struct {
+	TlsServerConfig struct {
 		// Путь к корневому сертификату (нужен для проверки сертификата удалённой стороны)
 		CaCertPath string `json:"ca_cert_path" yaml:"ca_cert_path"`
 
@@ -59,11 +59,22 @@ type (
 
 		// Не запрашивать клиентский сертификат
 		SkipClientCertRequest bool `json:"no_client_cert_request" yaml:"no_client_cert_request"`
+	}
+
+	TlsClientConfig struct {
+		// Путь к корневому сертификату (нужен для проверки сертификата удалённой стороны)
+		CaCertPath string `json:"ca_cert_path" yaml:"ca_cert_path"`
+
+		// Путь к своему сертификату
+		CertPath string `json:"cert_path" yaml:"cert_path"`
+
+		// Путь к своему ключу
+		KeyPath string `json:"key_path" yaml:"key_path"`
 
 		// Имя DNS для валидации клиентом
 		AllowedDnsName string `json:"allowed_dns_name" yaml:"allowed_dns_name"`
 
 		// Отключение проверки клиентом сертификата сервера
-		InsecureClient bool `json:"insecure_client" yaml:"insecure_client"`
+		SkipServerCertCheck bool `json:"skip_server_cert_check" yaml:"skip_server_cert_check"`
 	}
 )
