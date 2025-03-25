@@ -1,4 +1,4 @@
-package logic
+package authenticator
 
 import (
 	"context"
@@ -9,17 +9,17 @@ import (
 	"tools/observability/tracing"
 )
 
-func NewAuthenticator(db DatabaseAdapter, mq MsgQueueProducer) *Authenticator {
+func New(db DatabaseAdapter) *Authenticator {
 	return &Authenticator{db: db, mq: mq}
 }
 
-// TODO addrbook: запилить хэширование пароля (? использовать для пароля отдельный тип ?)
 // TODO addrbook: заиспользовать AddEventToSpan в составных операциях (если они будут)
 // TODO addrbook: реализовать методы
 // TODO addrbook: добавить отказоустойчивую (!!!) отправку сообщений в кафку: в events_log - все события, в addrbook - удаление пользака (? отдельной "темой" ?)
-// TODO addrbook: добавить "разгребатор" очереди на отправку в кафку
+// TODO addrbook: добавить "разгребатор" очереди на отправку в кафку (? запилить отдельный "сервис" логики ?)
 func (auth Authenticator) Login(ctx context.Context, login, password string) (token string, err error) {
 	err = tracing.SpanWrap(ctx, "authenticator.Login", func(ctx context.Context) error {
+		// TODO addrbook: вычислить хеш пароля (? использовать для пароля отдельный тип ?) и уже его передавать адаптеру БД
 		return errors.ErrNotImplemented
 	})
 	return
@@ -33,6 +33,7 @@ func (auth Authenticator) Logout(ctx context.Context, token string) error {
 
 func (auth Authenticator) UserCreate(ctx context.Context, authToken, login, password string) (id types.UserID, err error) {
 	err = tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
+		// TODO addrbook: вычислить хеш пароля (? использовать для пароля отдельный тип ?) и уже его передавать адаптеру БД
 		return errors.ErrNotImplemented
 	})
 	return
@@ -61,10 +62,7 @@ func (auth Authenticator) UserIDByToken(ctx context.Context, token string) (id t
 type (
 	Authenticator struct {
 		db DatabaseAdapter
-		mq MsgQueueProducer
 	}
 
 	DatabaseAdapter interface{}
-
-	MsgQueueProducer interface{}
 )

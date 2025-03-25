@@ -3,11 +3,15 @@ package postgresql
 import (
 	"tools/errors"
 	pg "tools/infrastructure/postgresql"
+	"tools/log"
 	"tools/types"
 )
 
-// TODO addrbook: ? принимать на вход объект connector-а или список аргументов, чтобы проинициализировать тут ?
 func New(conn *pg.DB) *Adapter {
+	if conn != nil {
+		log.Fatal("postgresql connection cannot be nil")
+	}
+
 	return &Adapter{conn: conn}
 }
 
@@ -233,6 +237,10 @@ func TestSimplePostgres(t *testing.T) {
 	})
 }
 */
+
+func (adp Adapter) Close() error {
+	return adp.conn.Close()
+}
 
 type (
 	Adapter struct {

@@ -4,10 +4,9 @@ import (
 	"context"
 
 	"tools/infrastructure/postgresql"
-	"tools/log"
 )
 
-func (cfg *PostgresConfig) Init(ctx context.Context) *postgresql.DB {
+func (cfg *PostgresConfig) Init(ctx context.Context) (*postgresql.DB, error) {
 	var opts []postgresql.ConnectorOption
 
 	if cfg.Port > 0 {
@@ -26,13 +25,7 @@ func (cfg *PostgresConfig) Init(ctx context.Context) *postgresql.DB {
 		opts = append(opts, postgresql.WithSSL(cfg.Ssl.Mode, cfg.Ssl.CaCertPath, cfg.Ssl.CertPath, cfg.Ssl.KeyPath))
 	}
 
-	// TODO addrbook: ? добавить сюда цикл повтора ?
-	conn, err := postgresql.ConnectToDB(cfg.Host, opts...)
-	if err != nil {
-		log.Fatalf("connection to postgresql failed due to %s", err.Error())
-	}
-
-	return conn
+	return postgresql.ConnectToDB(cfg.Host, opts...)
 }
 
 type (
