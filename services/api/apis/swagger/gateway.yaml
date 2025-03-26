@@ -323,6 +323,8 @@ components:
           enum:
             - user_created
             - user_deleted
+            - user_logged_in
+            - user_logged_out
             - contact_created
             - contact_deleted
             - contact_updated

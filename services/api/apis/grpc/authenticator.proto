@@ -66,12 +66,12 @@ message GetUserIdByTokenResponse {
 message Event {
     enum ActionsEnum {
         Unknown = 0;
-        ContactCreated = 1;
-        ContactDeleted = 2;
-        ContactUpdated = 3;
+        UserCreated = 1;
+        UserDeleted = 2;
+        UserLoggedIn = 3;
+        UserLoggedOut = 4;
     }
 
     uint64 event_id = 1;
-    uint64 contact_id = 2;
-    ActionsEnum action = 3;
+    ActionsEnum action = 2;
 }
