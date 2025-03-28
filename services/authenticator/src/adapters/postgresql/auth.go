@@ -1,18 +1,89 @@
 package postgresql
 
 import (
+	"database/sql"
+
+	"authenticator/src/types"
+
 	"tools/errors"
 	pg "tools/infrastructure/postgresql"
 	"tools/log"
-	"tools/types"
+	"tools/observability/tracing"
 )
 
-func New(conn *pg.DB) *Adapter {
-	if conn != nil {
+func New(db *pg.DB) *Adapter {
+	if db != nil {
 		log.Fatal("postgresql connection cannot be nil")
 	}
 
-	return &Adapter{conn: conn}
+	return &Adapter{db: db}
+}
+
+func (a *Adapter) Login(ctx context.Context, login, password string) (token string, err error) {
+	err = tracing.SpanWrap(ctx, "postgresql.Login", func(ctx context.Context) error {
+		return withTx(ctx, a.db, func(ctx context.Context) error {
+			// Поиск пользователя по логину и блокировка на чтение
+			user, err := getUserByLogin(ctx, a.db, login, querySuffixForShare)
+			if err != nil {
+				if errors.Is(err, errors.ErrNotFound) {
+					return errors.ErrAccessDenied
+				}
+
+				return errors.Wrap(err, "user lookup error")
+			}
+
+			if user.password != password {
+				return errors.ErrAccessDenied
+			}
+
+			// Создание нового токена
+			token := newID()
+			if err = addToken(ctx, a.db, token, user.id); err != nil {
+				return
+			}
+
+			// Добавление уведомления в очередь на отправку
+			newNotification := notification{
+				id:      newID(),
+				user_id: newUser.id,
+				action:  types.UserActionCreated.ToInt(),
+				ts:      timeNow(),
+			}
+			if err := addNotification(ctx, a.db, &newNotification); err != nil {
+				return errors.Wrap(err, "notification create")
+			}
+		})
+	})
+
+	return
+}
+
+func (a *Adapter) UserCreate(ctx context.Context, login, password string) (id types.UserID, err error) {
+	err = tracing.SpanWrap(ctx, "postgresql.UserCreate", func(ctx context.Context) error {
+		return withTx(ctx, a.db, func(ctx context.Context) error {
+			// Создание пользователя
+			newUser := user{id: types.NewUserID(), login: login, password: password}
+			if err := addUser(ctx, a.db, &newUser); err != nil {
+				return errors.Wrap(err, "user create")
+			}
+
+			// Добавление уведомления в очередь на отправку
+			newNotification := notification{
+				id:      newID(),
+				user_id: newUser.id,
+				action:  types.UserActionCreated.ToInt(),
+				ts:      timeNow(),
+			}
+			if err := addNotification(ctx, a.db, &newNotification); err != nil {
+				return errors.Wrap(err, "notification create")
+			}
+
+			id = newUser.id
+			return nil
+		})
+	})
+
+	return
 }
 
 // TODO addrbook: запилить функционал работы с пользаками и токенами (транзакционно, с двумя таблицами)
@@ -242,8 +313,41 @@ func (adp Adapter) Close() error {
 	return adp.conn.Close()
 }
 
+// TODO addrbook: вынести в tools
+func withTx(ctx context.Context, db *pg.DB, handler func(context.Context) error) (err error) {
+	// TODO addrbook: ? инициализировать TxOptions (принимать на вход опции "уровень изоляции" и readOnly) ?
+	// TODO addrbook: ? AddEventToSpan ?
+	tx, err := db.BeginTx(ctx, nil)
+	if err != nil {
+		log.Errorf("transaction begin failed due to %s", err.Error())
+		return errors.Wrap(errors.ErrInternalError, "db error")
+	}
+
+	defer func() {
+		if err != nil {
+			if err := tx.Rollback(); err != nil {
+				log.Errorf("transaction rollback error: %s", err.Error())
+			}
+		}
+	}()
+
+	if err = handler(ctx); err == nil {
+		err = errors.Wrap(tx.Commit(), "transaction commit")
+	}
+
+	return
+}
+
+func timeNow() time.Time {
+	return time.Now().UTC()
+}
+
+const (
+	querySuffixForShare = "for share"
+)
+
 type (
 	Adapter struct {
-		conn *pg.DB
+		db *pg.DB
 	}
 )

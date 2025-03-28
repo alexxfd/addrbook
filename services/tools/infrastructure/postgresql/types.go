@@ -7,6 +7,22 @@ import (
 	"tools/errors"
 )
 
+/*
+TODO addrbook: заиспользовать в запросах
+
+db.ExecContext(ctx, `
+    delete from Invoice
+    where
+        TimeCreated < @end
+        and TimeCreated >= @start;`,
+    sql.Named("start", startTime),
+    sql.Named("end", endTime),
+)
+
+var outArg string
+_, err := db.ExecContext(ctx, "ProcName", sql.Named("Arg1", sql.Out{Dest: &outArg}))
+*/
+
 func (p JSON) Value() (driver.Value, error) {
 	return json.Marshal(p)
 }

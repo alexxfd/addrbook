@@ -18,14 +18,16 @@ CREATE TABLE tokens (
 CREATE UNIQUE INDEX udx_tokens_user ON tokens(user_id);
 
 -- Список сообщений для отправки в очередь (будут удаляться отсюда по мере их отправки)
-CREATE TABLE messages_queue (
+CREATE TABLE notifications (
 	id UUID PRIMARY KEY,
-	data JSONB NOT NULL
+	user_id UUID NOT NULL,
+	action SMALLINT NOT NULL,
+	ts TIMESTAMP NOT NULL
 );
 
 -- +goose Down
 
-DROP TABLE messages_queue;
+DROP TABLE notifications;
 
 DROP INDEX udx_tokens_user;
 DROP TABLE tokens;

@@ -9,8 +9,8 @@ import (
 	"tools/observability/tracing"
 )
 
-func New(db DatabaseAdapter) *Authenticator {
-	return &Authenticator{db: db, mq: mq}
+func New(db DatabaseAdapter, adminToken string) *Authenticator {
+	return &Authenticator{db: db, adminToken: adminToken}
 }
 
 // TODO addrbook: заиспользовать AddEventToSpan в составных операциях (если они будут)
@@ -33,6 +33,10 @@ func (auth Authenticator) Logout(ctx context.Context, token string) error {
 
 func (auth Authenticator) UserCreate(ctx context.Context, authToken, login, password string) (id types.UserID, err error) {
 	err = tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
+		if err := auth.validateAuthToken(authToken); err != nil {
+			return err
+		}
+
 		// TODO addrbook: вычислить хеш пароля (? использовать для пароля отдельный тип ?) и уже его передавать адаптеру БД
 		return errors.ErrNotImplemented
 	})
@@ -41,6 +45,10 @@ func (auth Authenticator) UserCreate(ctx context.Context, authToken, login, pass
 
 func (auth Authenticator) UsersLoginList(ctx context.Context, authToken string) (logins []string, err error) {
 	err = tracing.SpanWrap(ctx, "authenticator.UserLoginList", func(ctx context.Context) error {
+		if err := auth.validateAuthToken(authToken); err != nil {
+			return err
+		}
+
 		return errors.ErrNotImplemented
 	})
 	return
@@ -48,6 +56,10 @@ func (auth Authenticator) UsersLoginList(ctx context.Context, authToken string) 
 
 func (auth Authenticator) UserDelete(ctx context.Context, authToken string, userID types.UserID) error {
 	return tracing.SpanWrap(ctx, "authenticator.UserDelete", func(ctx context.Context) error {
+		if err := auth.validateAuthToken(authToken); err != nil {
+			return err
+		}
+
 		return errors.ErrNotImplemented
 	})
 }
@@ -59,9 +71,17 @@ func (auth Authenticator) UserIDByToken(ctx context.Context, token string) (id t
 	return
 }
 
+func (auth Authenticator) validateAuthToken(token string) error {
+	if token != auth.adminToken {
+		return errors.ErrAccessDenied
+	}
+}
+
 type (
 	Authenticator struct {
 		db DatabaseAdapter
+
+		adminToken string
 	}
 
 	DatabaseAdapter interface{}

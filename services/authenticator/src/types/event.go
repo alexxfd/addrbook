@@ -1,18 +1,46 @@
 package types
 
+import (
+	"time"
+
+	"tools/errors"
+)
+
 type (
 	EventDTO struct {
-		// TODO addrbook: продумать уникальный ID события (UUID, либо монотонно возрастающий счётчик)
+		// TODO addrbook: ? продумать уникальный ID события (UUID, либо монотонно возрастающий счётчик), либо Timestamp-а достаточно ?
 		UserID UserID
 		Action userAction
+		Ts     time.Time
 	}
 
 	userAction uint8
 )
 
+func (a userAction) ToUint() uint8 {
+	return uint8(a)
+}
+
+func (a *userAction) FromUint(v uint8) (err error) {
+	switch action := userAction(v); action {
+	case UserActionCreated,
+		UserActionEdited,
+		UserActionDeleted,
+		UserActionLogin,
+		UserActionLogout:
+		*a = action
+	default:
+		err = errors.ErrInvalidArgument
+	}
+
+	return
+}
+
 const (
-	UserActionUnknown userAction = iota
+	userActionUnknown userAction = iota
 	UserActionCreated userAction
 	UserActionEdited  userAction
 	UserActionDeleted userAction
+	UserActionLogin   userAction
+	UserActionLogout  userAction
 )

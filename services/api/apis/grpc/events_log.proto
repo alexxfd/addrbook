@@ -21,9 +21,11 @@ message Event {
 		Unknown = 0;
 		UserCreated = 1;
 		UserDeleted = 2;
-		ContactCreated = 3;
-		ContactDeleted = 4;
-		ContactUpdated = 5;
+        UserLoggedIn = 3;
+        UserLoggedOut = 4;
+		ContactCreated = 5;
+		ContactDeleted = 6;
+		ContactUpdated = 7;
 	}
 
 	uint64 event_id = 1;
