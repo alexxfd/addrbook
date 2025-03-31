@@ -8,13 +8,14 @@ import (
 	"time"
 
 	apiAuthGrpc "authenticator/src/api/server/grpc"
-	logicAuthenticator "authenticator/src/logic"
+	srvAuthenticator "authenticator/src/services/authenticator"
 	// mqConnector "tools/infrastructure/kafka"
 	dbConnector "authenticator/src/adapters/postgresql"
 
+	"tools/infrastructure/postgresql"
 	"tools/initialize"
 	"tools/log"
-	// "tools/utils"
+	"tools/utils"
 
 	"golang.org/x/sync/errgroup"
 )
@@ -75,10 +76,11 @@ func main() {
 	apiAuthGrpc.RunService(
 		ctx,
 		cfg.Service.Port,
-		logicAuthenticator.NewAuthenticator(clients.database, nil), // TODO addrbook: проинициализировать параметры
+		srvAuthenticator.New(dbConnector.New(clients.database), cfg.AdminToken),
 		errgrp,
 		tlsServerCfg,
 	)
+	// TODO addrbook: запустить разгребатор-отправлятор событий
 	log.Info("authenticator is running now")
 
 	errgrp.Wait()
@@ -101,9 +103,9 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	}()
 
 	handlerDb := func(ctx context.Context) error {
-		switch conn, err := cfg.Pgsql.Init(); err {
+		switch conn, err := cfg.Pgsql.Init(ctx); err {
 		case nil:
-			res.database = dbConnector.New(conn)
+			res.database = conn
 		default:
 			return err
 		}
@@ -131,10 +133,12 @@ type (
 
 		Pgsql initialize.PostgresConfig `json:"postgresql",yaml:"postgresql"`
 		Kafka initialize.KafkaConfig    `json:"kafka",yaml:"kafka"`
+
+		AdminToken string `json:"admin_token",yaml:"admin_token"`
 	}
 
 	clients struct {
-		database *dbConnector.Adapter
+		database *postgresql.DB
 		// TODO addrbook: добавить интерфейсы для писателя кафки и клиента постгреса
 		// msgequeue
 	}

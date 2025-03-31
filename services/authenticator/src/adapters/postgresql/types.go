@@ -1,19 +1,19 @@
 package postgresql
 
 import (
+	"context"
 	"database/sql"
+	"fmt"
 	"strings"
 	"time"
-
-	"authenticator/src/types"
 
 	"tools/errors"
 
 	"github.com/google/uuid"
 )
 
-// TODO addrbook: вынести в tools
-func getArgsValuesStrBynamedArgs(namedArds []sql.Named) (string, string) {
+// TODO addrbook: вынести в tools или выпилить
+/*func getArgsValuesStrBynamedArgs(namedArds []sql.Named) (string, string) {
 	const sep = ", "
 
 	args, values := make([]string, 0, len(namedArds)), make([]string, 0, len(namedArds))
@@ -38,22 +38,34 @@ func getScanArgs(argsMap map[string]interface{}, columns []string) ([]interface{
 	}
 
 	return res, nil
+}*/
+
+// TODO addrbook: вынести в tools
+func GetPlaceholdersString(num int) string {
+	res := make([]string, num)
+	for i := range res {
+		res[i] = fmt.Sprintf("$%d", i+1)
+	}
+	return strings.Join(res, ", ")
 }
 
-// TODO addrbook: описать интерфейсы в tools
-func (n notification) GetNamedArgs() []sql.Named {
-	return []sql.Named{{"id", n.id}, {"user_id", n.userID}, {"action", n.action}, {"ts", n.ts}}
+func GetNamesAndValuesFromArgsMap(args map[string]interface{}) (string, []interface{}) {
+	names := make([]string, 0, len(args))
+	values := make([]interface{}, 0, len(args))
+
+	for argName, argValue := range args {
+		names = append(names, argName)
+		values = append(values, argValue)
+	}
+
+	return strings.Join(names, ", "), values
 }
 
-func (n *notification) GetArgsToStore() map[string]interface{} {
+func (n notification) GetArgsMap() map[string]interface{} {
 	return map[string]interface{}{"id": &n.id, "user_id": &n.userID, "action": &n.action, "ts": &n.ts}
 }
 
-func (u user) GetNamedArgs() []sql.Named {
-	return []sql.Named{{"id", u.id}, {"login", u.login}, {"password", u.password}}
-}
-
-func (u *user) GetArgsToStore() map[string]interface{} {
+func (u *user) GetArgsMap() map[string]interface{} {
 	return map[string]interface{}{"id": &u.id, "login": &u.login, "password": &u.password}
 }
 
@@ -61,16 +73,25 @@ func newID() id {
 	return uuid.New()
 }
 
+func parseStrID(s string) (id, error) {
+	id, err := uuid.Parse(s)
+	if err != nil {
+		err = errors.Wrap(errors.ErrInvalidArgument, err.Error())
+	}
+
+	return id, err
+}
+
 type (
 	user struct {
-		id       types.UserID
+		id       id
 		login    string
 		password string
 	}
 
 	notification struct {
-		id     uuid.UUID
-		userID types.UserID
+		id     id
+		userID id
 		action uint8
 		ts     time.Time
 	}
@@ -81,6 +102,7 @@ type (
 
 	querier interface {
 		QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error)
+		QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row
 	}
 
 	id = uuid.UUID

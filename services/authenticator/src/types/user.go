@@ -5,7 +5,7 @@ import (
 )
 
 func UserIDFromString(s string) (res UserID, err error) {
-	err = res.UnmarshalText([]bytes(s))
+	err = res.UnmarshalText([]byte(s))
 	return
 }
 

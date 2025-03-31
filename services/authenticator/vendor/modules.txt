@@ -263,5 +263,6 @@ tools/log
 tools/observability/metrics
 tools/observability/tracing
 tools/tls
+tools/utils
 # api => ../api
 # tools => ../tools

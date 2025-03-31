@@ -38,9 +38,9 @@ func (a *userAction) FromUint(v uint8) (err error) {
 
 const (
 	userActionUnknown userAction = iota
-	UserActionCreated userAction
-	UserActionEdited  userAction
-	UserActionDeleted userAction
-	UserActionLogin   userAction
-	UserActionLogout  userAction
+	UserActionCreated userAction = iota
+	UserActionEdited  userAction = iota
+	UserActionDeleted userAction = iota
+	UserActionLogin   userAction = iota
+	UserActionLogout  userAction = iota
 )

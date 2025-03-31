@@ -2,8 +2,6 @@ package postgresql
 
 import (
 	"context"
-	"database/sql"
-	"fmt"
 
 	"authenticator/src/types"
 
@@ -16,7 +14,18 @@ func addToken(ctx context.Context, exec execer, token id, userID types.UserID) e
 	wasAdded, err := pg.HandleResult(exec.ExecContext(ctx, query, token, userID))
 
 	if err == nil && !wasAdded {
-		err = errors.Wrapf(errors.ErrInternalError, "user was not created")
+		err = errors.Wrapf(errors.ErrInternalError, "token was not created")
+	}
+
+	return err
+}
+
+func deleteToken(ctx context.Context, exec execer, token id) error {
+	const query = "delete from tokens where token = $1"
+	wasRemoved, err := pg.HandleResult(exec.ExecContext(ctx, query, token))
+
+	if err == nil && !wasRemoved {
+		err = errors.ErrNotFound
 	}
 
 	return err

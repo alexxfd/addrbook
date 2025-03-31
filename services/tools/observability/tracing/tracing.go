@@ -13,8 +13,6 @@ import (
 	"go.opentelemetry.io/otel/trace/noop"
 )
 
-// TODO: придумать теги всего трейса (хранить в контексте и по ним искать спаны): например, ID операции
-
 func AddTagsToSpan(ctx context.Context, attributes map[string]interface{}) {
 	trace.SpanFromContext(ctx).SetAttributes(mapToKeyValue(attributes)...)
 }

@@ -73,7 +73,7 @@ func (srv handlerImpl) UserCreate(
 		return nil, err
 	}
 
-	return &authenticator.UserCreateResponse{UserId: userID.Bytes()}, nil
+	return &authenticator.UserCreateResponse{UserId: userID[:]}, nil
 }
 
 func (srv handlerImpl) GetUsersLoginList(
@@ -93,7 +93,7 @@ func (srv handlerImpl) UserDelete(
 	req *authenticator.UserDeleteRequest,
 ) (*authenticator.UserDeleteResponse, error) {
 	var userID types.UserID
-	if err := userID.FromBytes(req.GetUserId()); err != nil {
+	if err := userID.UnmarshalBinary(req.GetUserId()); err != nil {
 		return nil, errors.Wrapf(errors.ErrInvalidArgument, "user ID parse failed (%s)", err.Error())
 	}
 
@@ -113,7 +113,7 @@ func (srv handlerImpl) GetUserIdByToken(
 		return nil, err
 	}
 
-	return &authenticator.GetUserIdByTokenResponse{UserId: userID.Bytes()}, nil
+	return &authenticator.GetUserIdByTokenResponse{UserId: userID[:]}, nil
 }
 
 type (

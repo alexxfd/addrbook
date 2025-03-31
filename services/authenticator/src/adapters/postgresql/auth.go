@@ -1,7 +1,8 @@
 package postgresql
 
 import (
-	"database/sql"
+	"context"
+	"time"
 
 	"authenticator/src/types"
 
@@ -19,62 +20,69 @@ func New(db *pg.DB) *Adapter {
 	return &Adapter{db: db}
 }
 
-func (a *Adapter) Login(ctx context.Context, login, password string) (token string, err error) {
+func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token string, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.Login", func(ctx context.Context) error {
-		return withTx(ctx, a.db, func(ctx context.Context) error {
-			// Поиск пользователя по логину и блокировка на чтение
-			user, err := getUserByLogin(ctx, a.db, login, querySuffixForShare)
+		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+			// Поиск пользователя по логину с блокировкой на чтение (чтобы никто не удалил запись)
+			userID, err := getUserIdByLoginAndPassword(ctx, tx, login, password, querySuffixForShare)
 			if err != nil {
-				if errors.Is(err, errors.ErrNotFound) {
-					return errors.ErrAccessDenied
-				}
-
-				return errors.Wrap(err, "user lookup error")
-			}
-
-			if user.password != password {
-				return errors.ErrAccessDenied
+				return errors.Wrap(err, "user lookup")
 			}
 
 			// Создание нового токена
 			token := newID()
-			if err = addToken(ctx, a.db, token, user.id); err != nil {
-				return
+			if err := addToken(ctx, tx, token, userID); err != nil {
+				return err
 			}
 
 			// Добавление уведомления в очередь на отправку
 			newNotification := notification{
-				id:      newID(),
-				user_id: newUser.id,
-				action:  types.UserActionCreated.ToInt(),
-				ts:      timeNow(),
+				id:     newID(),
+				userID: userID,
+				action: types.UserActionLogin.ToUint(),
+				ts:     timeNow(),
 			}
-			if err := addNotification(ctx, a.db, &newNotification); err != nil {
+
+			if err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
+
+			return nil
 		})
 	})
 
 	return
 }
 
-func (a *Adapter) UserCreate(ctx context.Context, login, password string) (id types.UserID, err error) {
+func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
+	return tracing.SpanWrap(ctx, "postgresql.Logout", func(ctx context.Context) error {
+		tokenUUID, err := parseStrID(token)
+		if err != nil {
+			tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"token": token})
+			return errors.Wrap(errors.ErrInvalidArgument, "invalid token")
+		}
+
+		return deleteToken(ctx, a.db, tokenUUID)
+	})
+}
+
+func (a *Adapter) CreateUser(ctx context.Context, login, password string) (id types.UserID, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.UserCreate", func(ctx context.Context) error {
-		return withTx(ctx, a.db, func(ctx context.Context) error {
+		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
 			// Создание пользователя
 			newUser := user{id: types.NewUserID(), login: login, password: password}
-			if err := addUser(ctx, a.db, &newUser); err != nil {
+			if err := addUser(ctx, tx, &newUser); err != nil {
 				return errors.Wrap(err, "user create")
 			}
 
 			// Добавление уведомления в очередь на отправку
 			newNotification := notification{
-				id:      newID(),
-				user_id: newUser.id,
-				action:  types.UserActionCreated.ToInt(),
-				ts:      timeNow(),
+				id:     newID(),
+				userID: newUser.id,
+				action: types.UserActionCreated.ToUint(),
+				ts:     timeNow(),
 			}
-			if err := addNotification(ctx, a.db, &newNotification); err != nil {
+			if err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
 
@@ -84,6 +92,15 @@ func (a *Adapter) UserCreate(ctx context.Context, login, password string) (id ty
 	})
 
 	return
+}
+
+func (a *Adapter) UsersLoginList(ctx context.Context) ([]string, error) {
+	var logins []string
+
+	err := tracing.SpanWrap(ctx, "postgresql.UsersLoginList", func(ctx context.Context) error {
+	})
+
+	return logins, err
 }
 
 // TODO addrbook: запилить функционал работы с пользаками и токенами (транзакционно, с двумя таблицами)
@@ -308,35 +325,6 @@ func TestSimplePostgres(t *testing.T) {
 	})
 }
 */
-
-func (adp Adapter) Close() error {
-	return adp.conn.Close()
-}
-
-// TODO addrbook: вынести в tools
-func withTx(ctx context.Context, db *pg.DB, handler func(context.Context) error) (err error) {
-	// TODO addrbook: ? инициализировать TxOptions (принимать на вход опции "уровень изоляции" и readOnly) ?
-	// TODO addrbook: ? AddEventToSpan ?
-	tx, err := db.BeginTx(ctx, nil)
-	if err != nil {
-		log.Errorf("transaction begin failed due to %s", err.Error())
-		return errors.Wrap(errors.ErrInternalError, "db error")
-	}
-
-	defer func() {
-		if err != nil {
-			if err := tx.Rollback(); err != nil {
-				log.Errorf("transaction rollback error: %s", err.Error())
-			}
-		}
-	}()
-
-	if err = handler(ctx); err == nil {
-		err = errors.Wrap(tx.Commit(), "transaction commit")
-	}
-
-	return
-}
 
 func timeNow() time.Time {
 	return time.Now().UTC()
