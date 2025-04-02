@@ -66,8 +66,8 @@ func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
 	})
 }
 
-func (a *Adapter) CreateUser(ctx context.Context, login, password string) (id types.UserID, err error) {
-	err = tracing.SpanWrap(ctx, "postgresql.UserCreate", func(ctx context.Context) error {
+func (a *Adapter) CreateUser(ctx context.Context, login, password string) error {
+	return tracing.SpanWrap(ctx, "postgresql.UserCreate", func(ctx context.Context) error {
 		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
 			// Создание пользователя
 			newUser := user{id: types.NewUserID(), login: login, password: password}
@@ -86,21 +86,24 @@ func (a *Adapter) CreateUser(ctx context.Context, login, password string) (id ty
 				return errors.Wrap(err, "notification create")
 			}
 
-			id = newUser.id
 			return nil
 		})
 	})
-
-	return
 }
 
 func (a *Adapter) UsersLoginList(ctx context.Context) ([]string, error) {
 	var logins []string
 
-	err := tracing.SpanWrap(ctx, "postgresql.UsersLoginList", func(ctx context.Context) error {
+	err := tracing.SpanWrap(ctx, "postgresql.UsersLoginList", func(ctx context.Context) (err error) {
+		logins, err = getUserLogins(ctx, a.db)
+		return err
 	})
 
 	return logins, err
+}
+
+func (a *Adapter) DeleteUser(ctx context.Context, login string) error {
+	return errors.ErrNotImplemented
 }
 
 // TODO addrbook: запилить функционал работы с пользаками и токенами (транзакционно, с двумя таблицами)
@@ -110,7 +113,7 @@ func (a *Adapter) UsersLoginList(ctx context.Context) ([]string, error) {
 // 4) Удалить токен
 // 5) Вернуть ID пользака по токену
 
-// TODO addrbook: убрать примеры
+// TODO addrbook: запилить тесты и убрать примеры
 /*
 package postgresql
 

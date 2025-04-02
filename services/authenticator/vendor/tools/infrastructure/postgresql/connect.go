@@ -44,7 +44,7 @@ func ConvertPgError(err error) error {
 	return err
 }
 
-func HandleResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
+func HandleExecResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
 	if err = ConvertPgError(errSrc); err != nil {
 		return
 	}

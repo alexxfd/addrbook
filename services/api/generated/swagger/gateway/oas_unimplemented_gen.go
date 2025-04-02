@@ -13,12 +13,12 @@ type UnimplementedHandler struct{}
 
 var _ Handler = UnimplementedHandler{}
 
-// AccessUsersUserIDDelete implements DELETE /access/users/{userID} operation.
+// AccessUsersLoginDelete implements DELETE /access/users/{login} operation.
 //
 // Delete user by login.
 //
-// DELETE /access/users/{userID}
-func (UnimplementedHandler) AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error {
+// DELETE /access/users/{login}
+func (UnimplementedHandler) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error {
 	return ht.ErrNotImplemented
 }
 
@@ -90,8 +90,8 @@ func (UnimplementedHandler) Logout(ctx context.Context, params LogoutParams) err
 // Create new user.
 //
 // POST /access/users
-func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (r *UserCreateCreated, _ error) {
-	return r, ht.ErrNotImplemented
+func (UnimplementedHandler) UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) error {
+	return ht.ErrNotImplemented
 }
 
 // UsersLoginList implements usersLoginList operation.

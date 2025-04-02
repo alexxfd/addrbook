@@ -14,7 +14,7 @@ func addNotification(ctx context.Context, exec execer, n *notification) error {
 	argsStr, values := GetNamesAndValuesFromArgsMap(n.GetArgsMap())
 	query := fmt.Sprintf(queryFormat, argsStr, GetPlaceholdersString(len(values)))
 
-	wasAdded, err := pg.HandleResult(exec.ExecContext(ctx, query, values...))
+	wasAdded, err := pg.HandleExecResult(exec.ExecContext(ctx, query, values...))
 
 	if err == nil && !wasAdded {
 		err = errors.Wrapf(errors.ErrInternalError, "notification was not created")

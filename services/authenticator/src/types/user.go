@@ -14,10 +14,5 @@ func NewUserID() UserID {
 }
 
 type (
-	UserDTO struct {
-		ID    UserID
-		Login string
-	}
-
 	UserID = uuid.UUID
 )

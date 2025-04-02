@@ -171,7 +171,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								break
 							}
 
-							// Param: "userID"
+							// Param: "login"
 							// Leaf parameter
 							args[0] = elem
 							elem = ""
@@ -180,7 +180,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								// Leaf node.
 								switch r.Method {
 								case "DELETE":
-									s.handleAccessUsersUserIDDeleteRequest([1]string{
+									s.handleAccessUsersLoginDeleteRequest([1]string{
 										args[0],
 									}, elemIsEscaped, w, r)
 								default:
@@ -500,7 +500,7 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								break
 							}
 
-							// Param: "userID"
+							// Param: "login"
 							// Leaf parameter
 							args[0] = elem
 							elem = ""
@@ -509,10 +509,10 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								// Leaf node.
 								switch method {
 								case "DELETE":
-									r.name = AccessUsersUserIDDeleteOperation
+									r.name = AccessUsersLoginDeleteOperation
 									r.summary = ""
 									r.operationID = ""
-									r.pathPattern = "/access/users/{userID}"
+									r.pathPattern = "/access/users/{login}"
 									r.args = args
 									r.count = 1
 									return r, true

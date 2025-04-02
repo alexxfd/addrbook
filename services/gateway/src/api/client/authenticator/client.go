@@ -51,9 +51,9 @@ func (impl Client) Logout(
 func (impl Client) UserDelete(
 	ctx context.Context,
 	token types.Token,
-	userID types.UserID,
+	login string,
 ) error {
-	req := authenticator.UserDeleteRequest{AuthToken: string(token), UserId: userID[:]}
+	req := authenticator.UserDeleteRequest{AuthToken: string(token), Login: login}
 	_, err := impl.client.UserDelete(ctx, &req)
 	return err
 }
@@ -62,19 +62,15 @@ func (impl Client) UserCreate(
 	ctx context.Context,
 	token types.Token,
 	login, password string,
-) (userID types.UserID, err error) {
+) error {
 	req := authenticator.UserCreateRequest{
 		AuthToken: string(token),
 		Login:     login,
 		Password:  password,
 	}
 
-	resp, err := impl.client.UserCreate(ctx, &req)
-	if err == nil {
-		userID, err = parseStringToUserID(resp.GetUserId())
-	}
-
-	return
+	_, err := impl.client.UserCreate(ctx, &req)
+	return err
 }
 
 func (impl Client) UsersLoginList(

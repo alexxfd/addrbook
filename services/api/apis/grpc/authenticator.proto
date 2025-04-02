@@ -34,9 +34,7 @@ message UserCreateRequest {
     string password = 3;
 }
 
-message UserCreateResponse {
-    bytes user_id = 1;
-}
+message UserCreateResponse {}
 
 message UsersLoginListRequest {
     string auth_token = 1;
@@ -48,7 +46,7 @@ message UsersLoginListResponse {
 
 message UserDeleteRequest {
     string auth_token = 1;
-    bytes user_id = 2;
+    string login = 2;
 }
 
 message UserDeleteResponse {}

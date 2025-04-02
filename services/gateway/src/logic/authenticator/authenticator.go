@@ -48,14 +48,14 @@ func (i impl) Logout(ctx context.Context) error {
 	})
 }
 
-func (i impl) UserDelete(ctx context.Context, userID types.UserID) error {
+func (i impl) UserDelete(ctx context.Context, login string) error {
 	return tracing.SpanWrap(ctx, "authenticator.UserDelete", func(ctx context.Context) error {
 		token, err := tokenFromContext(ctx)
 		if err != nil {
 			return err
 		}
 
-		if err := i.client.UserDelete(ctx, token, userID); err != nil {
+		if err := i.client.UserDelete(ctx, token, login); err != nil {
 			if errors.Cause(err) == errors.ErrNotFound {
 				// Пользователь не обнаружен
 				return nil
@@ -70,17 +70,14 @@ func (i impl) UserDelete(ctx context.Context, userID types.UserID) error {
 func (i impl) UserCreate(
 	ctx context.Context,
 	login, password string,
-) (types.UserID, error) {
-	var userID types.UserID
-	err := tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
+) error {
+	return tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
 		token, err := tokenFromContext(ctx)
 		if err == nil {
-			userID, err = i.client.UserCreate(ctx, token, login, password)
+			err = i.client.UserCreate(ctx, token, login, password)
 		}
 		return err
 	})
-
-	return userID, err
 }
 
 func (i impl) UsersLoginList(ctx context.Context) ([]string, error) {
@@ -111,8 +108,8 @@ type (
 	AuthenticatorClient interface {
 		Login(ctx context.Context, login, password string) (res types.Token, err error)
 		Logout(ctx context.Context, token types.Token) error
-		UserDelete(ctx context.Context, token types.Token, userID types.UserID) error
-		UserCreate(ctx context.Context, token types.Token, login, password string) (userID types.UserID, err error)
+		UserDelete(ctx context.Context, token types.Token, login string) error
+		UserCreate(ctx context.Context, token types.Token, login, password string) error
 		UsersLoginList(ctx context.Context, token types.Token) (res []string, err error)
 	}
 

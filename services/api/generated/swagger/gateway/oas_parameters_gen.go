@@ -16,17 +16,17 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-// AccessUsersUserIDDeleteParams is parameters of DELETE /access/users/{userID} operation.
-type AccessUsersUserIDDeleteParams struct {
+// AccessUsersLoginDeleteParams is parameters of DELETE /access/users/{login} operation.
+type AccessUsersLoginDeleteParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
 	// Authorization token.
 	XOperationID OptUUID
 	// ID of user to delete.
-	UserID uuid.UUID
+	Login string
 }
 
-func unpackAccessUsersUserIDDeleteParams(packed middleware.Parameters) (params AccessUsersUserIDDeleteParams) {
+func unpackAccessUsersLoginDeleteParams(packed middleware.Parameters) (params AccessUsersLoginDeleteParams) {
 	{
 		key := middleware.ParameterKey{
 			Name: "X-Authorization-Token",
@@ -47,15 +47,15 @@ func unpackAccessUsersUserIDDeleteParams(packed middleware.Parameters) (params A
 	}
 	{
 		key := middleware.ParameterKey{
-			Name: "userID",
+			Name: "login",
 			In:   "path",
 		}
-		params.UserID = packed[key].(uuid.UUID)
+		params.Login = packed[key].(string)
 	}
 	return params
 }
 
-func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AccessUsersUserIDDeleteParams, _ error) {
+func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *http.Request) (params AccessUsersLoginDeleteParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
 	// Decode header: X-Authorization-Token.
 	if err := func() error {
@@ -135,7 +135,7 @@ func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *ht
 			Err:  err,
 		}
 	}
-	// Decode path: userID.
+	// Decode path: login.
 	if err := func() error {
 		param := args[0]
 		if argsEscaped {
@@ -147,7 +147,7 @@ func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *ht
 		}
 		if len(param) > 0 {
 			d := uri.NewPathDecoder(uri.PathDecoderConfig{
-				Param:   "userID",
+				Param:   "login",
 				Value:   param,
 				Style:   uri.PathStyleSimple,
 				Explode: false,
@@ -159,12 +159,12 @@ func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *ht
 					return err
 				}
 
-				c, err := conv.ToUUID(val)
+				c, err := conv.ToString(val)
 				if err != nil {
 					return err
 				}
 
-				params.UserID = c
+				params.Login = c
 				return nil
 			}(); err != nil {
 				return err
@@ -175,7 +175,7 @@ func decodeAccessUsersUserIDDeleteParams(args [1]string, argsEscaped bool, r *ht
 		return nil
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
-			Name: "userID",
+			Name: "login",
 			In:   "path",
 			Err:  err,
 		}

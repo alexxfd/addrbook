@@ -53,14 +53,14 @@ func (impl *handlerImpl) Logout(ctx context.Context, params gateway.LogoutParams
 	return impl.authHandler.Logout(ctxWithToken(ctx, params.XAuthorizationToken))
 }
 
-func (impl *handlerImpl) AccessUsersUserIDDelete(
+func (impl *handlerImpl) AccessUsersLoginDelete(
 	ctx context.Context,
-	params gateway.AccessUsersUserIDDeleteParams,
+	params gateway.AccessUsersLoginDeleteParams,
 ) error {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
 	return impl.authHandler.UserDelete(
 		ctxWithToken(ctx, params.XAuthorizationToken),
-		params.UserID,
+		params.Login,
 	)
 }
 
@@ -68,19 +68,13 @@ func (impl *handlerImpl) UserCreate(
 	ctx context.Context,
 	req *gateway.UserCreateReq,
 	params gateway.UserCreateParams,
-) (*gateway.UserCreateCreated, error) {
+) error {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	userID, err := impl.authHandler.UserCreate(
+	return impl.authHandler.UserCreate(
 		ctxWithToken(ctx, params.XAuthorizationToken),
 		req.Login,
 		req.Password,
 	)
-
-	if err != nil {
-		return nil, err
-	}
-
-	return &gateway.UserCreateCreated{UserID: userID}, nil
 }
 
 func (impl *handlerImpl) UsersLoginList(ctx context.Context, params gateway.UsersLoginListParams) ([]string, error) {
@@ -157,8 +151,8 @@ type (
 	AuthHandler interface {
 		Login(ctx context.Context, login, password string) (types.Token, error)
 		Logout(ctx context.Context) error
-		UserDelete(ctx context.Context, userID types.UserID) error
-		UserCreate(ctx context.Context, login, password string) (userID types.UserID, err error)
+		UserDelete(ctx context.Context, login string) error
+		UserCreate(ctx context.Context, login, password string) error
 		UsersLoginList(ctx context.Context) ([]string, error)
 	}
 

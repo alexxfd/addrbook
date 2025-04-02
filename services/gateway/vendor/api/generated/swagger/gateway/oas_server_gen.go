@@ -8,12 +8,12 @@ import (
 
 // Handler handles operations described by OpenAPI v3 specification.
 type Handler interface {
-	// AccessUsersUserIDDelete implements DELETE /access/users/{userID} operation.
+	// AccessUsersLoginDelete implements DELETE /access/users/{login} operation.
 	//
 	// Delete user by login.
 	//
-	// DELETE /access/users/{userID}
-	AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error
+	// DELETE /access/users/{login}
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error
 	// AddrbookContactCreate implements addrbookContactCreate operation.
 	//
 	// Create contact.
@@ -61,7 +61,7 @@ type Handler interface {
 	// Create new user.
 	//
 	// POST /access/users
-	UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error)
+	UserCreate(ctx context.Context, req *UserCreateReq, params UserCreateParams) error
 	// UsersLoginList implements usersLoginList operation.
 	//
 	// Get users list.

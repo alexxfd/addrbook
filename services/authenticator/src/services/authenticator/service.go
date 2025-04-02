@@ -8,6 +8,7 @@ import (
 	"authenticator/src/types"
 
 	"tools/errors"
+	"tools/log"
 	"tools/observability/tracing"
 )
 
@@ -50,45 +51,40 @@ func (auth Authenticator) Logout(ctx context.Context, token string) error {
 	})
 }
 
-func (auth Authenticator) UserCreate(ctx context.Context, authToken, login, password string) (types.UserID, error) {
-	var id types.UserID
+func (auth Authenticator) UserCreate(ctx context.Context, authToken, login, password string) error {
+	return tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
+		if err := auth.validateAuthToken(authToken); err != nil {
+			return err
+		}
 
-	err := tracing.SpanWrap(ctx, "authenticator.UserCreate", func(ctx context.Context) error {
+		return auth.db.CreateUser(ctx, login, getHash(password))
+	})
+}
+
+func (auth Authenticator) UsersLoginList(ctx context.Context, authToken string) (logins []string, err error) {
+	err = tracing.SpanWrap(ctx, "authenticator.UserLoginList", func(ctx context.Context) error {
 		var err error
-
-		if err = auth.validateAuthToken(authToken); err != nil {
-			id, err = auth.db.UserCreate(ctx, login, getHash(password))
+		if err = auth.validateAuthToken(authToken); err == nil {
+			logins, err = auth.db.UsersLoginList(ctx)
 		}
 
 		return err
 	})
 
-	return id, err
-}
-
-func (auth Authenticator) UsersLoginList(ctx context.Context, authToken string) (logins []string, err error) {
-	err = tracing.SpanWrap(ctx, "authenticator.UserLoginList", func(ctx context.Context) error {
-		if err := auth.validateAuthToken(authToken); err != nil {
-			return err
-		}
-
-		return errors.ErrNotImplemented
-	})
 	return
 }
 
-func (auth Authenticator) UserDelete(ctx context.Context, authToken string, userID types.UserID) error {
+func (auth Authenticator) UserDelete(ctx context.Context, authToken string, login string) error {
 	return tracing.SpanWrap(ctx, "authenticator.UserDelete", func(ctx context.Context) error {
 		if err := auth.validateAuthToken(authToken); err != nil {
 			return err
 		}
 
-		err := auth.db.DeleteUser(ctx, userID)
+		err := auth.db.DeleteUser(ctx, login)
 
 		if errors.Is(err, errors.ErrNotFound) {
-			userIDStr := userID.String()
-			log.Warnf("unexisted user: %s", userIDStr)
-			tracing.AddEventToSpan(ctx, "unexisted user", map[string]interface{}{"user_id": userIDStr})
+			log.Warnf("unexisted user: %s", login)
+			tracing.AddEventToSpan(ctx, "unexisted user", map[string]interface{}{"login": login})
 			err = nil
 		}
 
@@ -127,8 +123,9 @@ type (
 	DatabaseAdapter interface {
 		CreateToken(ctx context.Context, login, password string) (token string, err error)
 		DeleteToken(ctx context.Context, token string) error
-		CreateUser(ctx context.Context, login, password string) (id types.UserID, err error)
-		DeleteUser(ctx context.Context, userID types.UserID) error
+		CreateUser(ctx context.Context, login, password string) error
+		DeleteUser(ctx context.Context, login string) error
 		UsersLoginList(ctx context.Context) (logins []string, err error)
+		UserIDByToken(ctx context.Context, token string) (id types.UserID, err error)
 	}
 )

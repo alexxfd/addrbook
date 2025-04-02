@@ -28,12 +28,12 @@ func trimTrailingSlashes(u *url.URL) {
 
 // Invoker invokes operations described by OpenAPI v3 specification.
 type Invoker interface {
-	// AccessUsersUserIDDelete invokes DELETE /access/users/{userID} operation.
+	// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
 	//
 	// Delete user by login.
 	//
-	// DELETE /access/users/{userID}
-	AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error
+	// DELETE /access/users/{login}
+	AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error
 	// AddrbookContactCreate invokes addrbookContactCreate operation.
 	//
 	// Create contact.
@@ -81,7 +81,7 @@ type Invoker interface {
 	// Create new user.
 	//
 	// POST /access/users
-	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error)
+	UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) error
 	// UsersLoginList invokes usersLoginList operation.
 	//
 	// Get users list.
@@ -137,20 +137,20 @@ func (c *Client) requestURL(ctx context.Context) *url.URL {
 	return u
 }
 
-// AccessUsersUserIDDelete invokes DELETE /access/users/{userID} operation.
+// AccessUsersLoginDelete invokes DELETE /access/users/{login} operation.
 //
 // Delete user by login.
 //
-// DELETE /access/users/{userID}
-func (c *Client) AccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) error {
-	_, err := c.sendAccessUsersUserIDDelete(ctx, params)
+// DELETE /access/users/{login}
+func (c *Client) AccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) error {
+	_, err := c.sendAccessUsersLoginDelete(ctx, params)
 	return err
 }
 
-func (c *Client) sendAccessUsersUserIDDelete(ctx context.Context, params AccessUsersUserIDDeleteParams) (res *AccessUsersUserIDDeleteNoContent, err error) {
+func (c *Client) sendAccessUsersLoginDelete(ctx context.Context, params AccessUsersLoginDeleteParams) (res *AccessUsersLoginDeleteNoContent, err error) {
 	otelAttrs := []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String("DELETE"),
-		semconv.HTTPRouteKey.String("/access/users/{userID}"),
+		semconv.HTTPRouteKey.String("/access/users/{login}"),
 	}
 
 	// Run stopwatch.
@@ -165,7 +165,7 @@ func (c *Client) sendAccessUsersUserIDDelete(ctx context.Context, params AccessU
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, AccessUsersUserIDDeleteOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, AccessUsersLoginDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -185,14 +185,14 @@ func (c *Client) sendAccessUsersUserIDDelete(ctx context.Context, params AccessU
 	var pathParts [2]string
 	pathParts[0] = "/access/users/"
 	{
-		// Encode "userID" parameter.
+		// Encode "login" parameter.
 		e := uri.NewPathEncoder(uri.PathEncoderConfig{
-			Param:   "userID",
+			Param:   "login",
 			Style:   uri.PathStyleSimple,
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.UUIDToString(params.UserID))
+			return e.EncodeValue(conv.StringToString(params.Login))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -249,7 +249,7 @@ func (c *Client) sendAccessUsersUserIDDelete(ctx context.Context, params AccessU
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeAccessUsersUserIDDeleteResponse(resp)
+	result, err := decodeAccessUsersLoginDeleteResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}
@@ -1038,9 +1038,9 @@ func (c *Client) sendLogout(ctx context.Context, params LogoutParams) (res *Logo
 // Create new user.
 //
 // POST /access/users
-func (c *Client) UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (*UserCreateCreated, error) {
-	res, err := c.sendUserCreate(ctx, request, params)
-	return res, err
+func (c *Client) UserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) error {
+	_, err := c.sendUserCreate(ctx, request, params)
+	return err
 }
 
 func (c *Client) sendUserCreate(ctx context.Context, request *UserCreateReq, params UserCreateParams) (res *UserCreateCreated, err error) {

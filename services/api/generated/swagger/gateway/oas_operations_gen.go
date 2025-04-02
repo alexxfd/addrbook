@@ -6,14 +6,14 @@ package gateway
 type OperationName = string
 
 const (
-	AccessUsersUserIDDeleteOperation OperationName = "AccessUsersUserIDDelete"
-	AddrbookContactCreateOperation   OperationName = "AddrbookContactCreate"
-	AddrbookContactDeleteOperation   OperationName = "AddrbookContactDelete"
-	AddrbookContactGetOperation      OperationName = "AddrbookContactGet"
-	AddrbookContactUpdateOperation   OperationName = "AddrbookContactUpdate"
-	EventsListOperation              OperationName = "EventsList"
-	LoginOperation                   OperationName = "Login"
-	LogoutOperation                  OperationName = "Logout"
-	UserCreateOperation              OperationName = "UserCreate"
-	UsersLoginListOperation          OperationName = "UsersLoginList"
+	AccessUsersLoginDeleteOperation OperationName = "AccessUsersLoginDelete"
+	AddrbookContactCreateOperation  OperationName = "AddrbookContactCreate"
+	AddrbookContactDeleteOperation  OperationName = "AddrbookContactDelete"
+	AddrbookContactGetOperation     OperationName = "AddrbookContactGet"
+	AddrbookContactUpdateOperation  OperationName = "AddrbookContactUpdate"
+	EventsListOperation             OperationName = "EventsList"
+	LoginOperation                  OperationName = "Login"
+	LogoutOperation                 OperationName = "Logout"
+	UserCreateOperation             OperationName = "UserCreate"
+	UsersLoginListOperation         OperationName = "UsersLoginList"
 )

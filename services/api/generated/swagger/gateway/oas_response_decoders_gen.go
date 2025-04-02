@@ -17,11 +17,11 @@ import (
 	"github.com/ogen-go/ogen/validate"
 )
 
-func decodeAccessUsersUserIDDeleteResponse(resp *http.Response) (res *AccessUsersUserIDDeleteNoContent, _ error) {
+func decodeAccessUsersLoginDeleteResponse(resp *http.Response) (res *AccessUsersLoginDeleteNoContent, _ error) {
 	switch resp.StatusCode {
 	case 204:
 		// Code 204.
-		return &AccessUsersUserIDDeleteNoContent{}, nil
+		return &AccessUsersLoginDeleteNoContent{}, nil
 	}
 	// Convenient error response.
 	defRes, err := func() (res *ErrorResponseStatusCode, err error) {
@@ -602,39 +602,7 @@ func decodeUserCreateResponse(resp *http.Response) (res *UserCreateCreated, _ er
 	switch resp.StatusCode {
 	case 201:
 		// Code 201.
-		ct, _, err := mime.ParseMediaType(resp.Header.Get("Content-Type"))
-		if err != nil {
-			return res, errors.Wrap(err, "parse media type")
-		}
-		switch {
-		case ct == "application/json":
-			buf, err := io.ReadAll(resp.Body)
-			if err != nil {
-				return res, err
-			}
-			d := jx.DecodeBytes(buf)
-
-			var response UserCreateCreated
-			if err := func() error {
-				if err := response.Decode(d); err != nil {
-					return err
-				}
-				if err := d.Skip(); err != io.EOF {
-					return errors.New("unexpected trailing data")
-				}
-				return nil
-			}(); err != nil {
-				err = &ogenerrors.DecodeBodyError{
-					ContentType: ct,
-					Body:        buf,
-					Err:         err,
-				}
-				return res, err
-			}
-			return &response, nil
-		default:
-			return res, validate.InvalidContentType(ct)
-		}
+		return &UserCreateCreated{}, nil
 	}
 	// Convenient error response.
 	defRes, err := func() (res *ErrorResponseStatusCode, err error) {

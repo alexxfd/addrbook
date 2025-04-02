@@ -45,6 +45,10 @@ func (s EventAction) Validate() error {
 		return nil
 	case "user_deleted":
 		return nil
+	case "user_logged_in":
+		return nil
+	case "user_logged_out":
+		return nil
 	case "contact_created":
 		return nil
 	case "contact_deleted":

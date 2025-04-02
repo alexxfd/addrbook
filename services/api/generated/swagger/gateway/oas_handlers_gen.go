@@ -30,21 +30,21 @@ func (c *codeRecorder) WriteHeader(status int) {
 	c.ResponseWriter.WriteHeader(status)
 }
 
-// handleAccessUsersUserIDDeleteRequest handles DELETE /access/users/{userID} operation.
+// handleAccessUsersLoginDeleteRequest handles DELETE /access/users/{login} operation.
 //
 // Delete user by login.
 //
-// DELETE /access/users/{userID}
-func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+// DELETE /access/users/{login}
+func (s *Server) handleAccessUsersLoginDeleteRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
 		semconv.HTTPRequestMethodKey.String("DELETE"),
-		semconv.HTTPRouteKey.String("/access/users/{userID}"),
+		semconv.HTTPRouteKey.String("/access/users/{login}"),
 	}
 
 	// Start a span for this request.
-	ctx, span := s.cfg.Tracer.Start(r.Context(), AccessUsersUserIDDeleteOperation,
+	ctx, span := s.cfg.Tracer.Start(r.Context(), AccessUsersLoginDeleteOperation,
 		trace.WithAttributes(otelAttrs...),
 		serverSpanKind,
 	)
@@ -99,11 +99,11 @@ func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscape
 		}
 		err          error
 		opErrContext = ogenerrors.OperationContext{
-			Name: AccessUsersUserIDDeleteOperation,
+			Name: AccessUsersLoginDeleteOperation,
 			ID:   "",
 		}
 	)
-	params, err := decodeAccessUsersUserIDDeleteParams(args, argsEscaped, r)
+	params, err := decodeAccessUsersLoginDeleteParams(args, argsEscaped, r)
 	if err != nil {
 		err = &ogenerrors.DecodeParamsError{
 			OperationContext: opErrContext,
@@ -114,11 +114,11 @@ func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscape
 		return
 	}
 
-	var response *AccessUsersUserIDDeleteNoContent
+	var response *AccessUsersLoginDeleteNoContent
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
-			OperationName:    AccessUsersUserIDDeleteOperation,
+			OperationName:    AccessUsersLoginDeleteOperation,
 			OperationSummary: "",
 			OperationID:      "",
 			Body:             nil,
@@ -132,17 +132,17 @@ func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscape
 					In:   "header",
 				}: params.XOperationID,
 				{
-					Name: "userID",
+					Name: "login",
 					In:   "path",
-				}: params.UserID,
+				}: params.Login,
 			},
 			Raw: r,
 		}
 
 		type (
 			Request  = struct{}
-			Params   = AccessUsersUserIDDeleteParams
-			Response = *AccessUsersUserIDDeleteNoContent
+			Params   = AccessUsersLoginDeleteParams
+			Response = *AccessUsersLoginDeleteNoContent
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -151,14 +151,14 @@ func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscape
 		](
 			m,
 			mreq,
-			unpackAccessUsersUserIDDeleteParams,
+			unpackAccessUsersLoginDeleteParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				err = s.h.AccessUsersUserIDDelete(ctx, params)
+				err = s.h.AccessUsersLoginDelete(ctx, params)
 				return response, err
 			},
 		)
 	} else {
-		err = s.h.AccessUsersUserIDDelete(ctx, params)
+		err = s.h.AccessUsersLoginDelete(ctx, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
@@ -177,7 +177,7 @@ func (s *Server) handleAccessUsersUserIDDeleteRequest(args [1]string, argsEscape
 		return
 	}
 
-	if err := encodeAccessUsersUserIDDeleteResponse(response, w, span); err != nil {
+	if err := encodeAccessUsersLoginDeleteResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)
@@ -1445,12 +1445,12 @@ func (s *Server) handleUserCreateRequest(args [0]string, argsEscaped bool, w htt
 			mreq,
 			unpackUserCreateParams,
 			func(ctx context.Context, request Request, params Params) (response Response, err error) {
-				response, err = s.h.UserCreate(ctx, request, params)
+				err = s.h.UserCreate(ctx, request, params)
 				return response, err
 			},
 		)
 	} else {
-		response, err = s.h.UserCreate(ctx, request, params)
+		err = s.h.UserCreate(ctx, request, params)
 	}
 	if err != nil {
 		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {

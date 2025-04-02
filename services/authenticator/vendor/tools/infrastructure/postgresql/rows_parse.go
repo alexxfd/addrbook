@@ -6,25 +6,21 @@ import (
 	"tools/errors"
 )
 
-func ScanRows[T GetArgsMapper](rows *sql.Rows, output *[]T) error {
+func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) error {
+	if errQuery != nil {
+		return errQuery
+	}
+	defer rows.Close()
+
 	columns, err := rows.Columns()
 	if err != nil {
 		return errors.Wrapf(errors.ErrInternalError, "retrieving sql table column names: %s", err.Error())
 	}
 
 	for rows.Next() {
-		var scannedValue T
-
-		argsToScan, err := getArgsToScan(columns, scannedValue.GetArgsMap())
-		if err != nil {
+		if err := handler(columns, rows); err != nil {
 			return err
 		}
-
-		if errScan := rows.Scan(argsToScan...); errScan != nil {
-			return errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
-		}
-
-		*output = append(*output, scannedValue)
 	}
 
 	// Check for errors from iterating over rows.
@@ -35,44 +31,24 @@ func ScanRows[T GetArgsMapper](rows *sql.Rows, output *[]T) error {
 	return nil
 }
 
-func ScanSingleRow(rows *sql.Rows, output ...interface{}) error {
-	argsToScan := output
-	if len(output) == 1 {
-		if m, ok := output[0].(GetArgsMapper); ok {
-			columns, err := rows.Columns()
-			if err != nil {
-				return errors.Wrapf(errors.ErrInternalError, "retrieving sql table column names: %s", err.Error())
-			}
+func HandleQueryResultWithScan[T GetArgsMapper](rows *sql.Rows, err error, output *[]T) error {
+	handler := func(columns []string, scanner RowScanner) error {
+		var scannedValue T
 
-			if argsToScan, err = getArgsToScan(columns, m.GetArgsMap()); err != nil {
-				return err
-			}
-		}
-	}
-
-	var handled bool
-	for rows.Next() {
-		if handled {
-			return ErrMultipleRows
+		argsToScan, err := getArgsToScan(columns, scannedValue.GetArgsMap())
+		if err != nil {
+			return err
 		}
 
-		if errScan := rows.Scan(argsToScan...); errScan != nil {
+		if errScan := scanner.Scan(argsToScan...); errScan != nil {
 			return errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
 		}
 
-		handled = true
+		*output = append(*output, scannedValue)
+		return nil
 	}
 
-	// Check for errors from iterating over rows.
-	if errRows := rows.Err(); errRows != nil {
-		return errors.Wrap(ConvertPgError(errRows), "db rows iteration error")
-	}
-
-	if !handled {
-		return errors.ErrNotFound
-	}
-
-	return nil
+	return HandleQueryResult(rows, err, handler)
 }
 
 func getArgsToScan(columns []string, argsMap map[string]interface{}) ([]interface{}, error) {
@@ -95,6 +71,9 @@ var (
 )
 
 type (
+	RowScanner interface {
+		Scan(dest ...interface{}) error
+	}
 	GetArgsMapper interface {
 		GetArgsMap() map[string]interface{}
 	}

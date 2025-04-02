@@ -7,7 +7,6 @@ import (
 	"authenticator/src/types"
 
 	"api/generated/grpc/authenticator"
-	"tools/errors"
 	"tools/infrastructure/grpc"
 	"tools/log"
 
@@ -68,12 +67,11 @@ func (srv handlerImpl) UserCreate(
 	ctx context.Context,
 	req *authenticator.UserCreateRequest,
 ) (*authenticator.UserCreateResponse, error) {
-	userID, err := srv.handler.UserCreate(ctx, req.GetAuthToken(), req.GetLogin(), req.GetPassword())
-	if err != nil {
+	if err := srv.handler.UserCreate(ctx, req.GetAuthToken(), req.GetLogin(), req.GetPassword()); err != nil {
 		return nil, err
 	}
 
-	return &authenticator.UserCreateResponse{UserId: userID[:]}, nil
+	return &authenticator.UserCreateResponse{}, nil
 }
 
 func (srv handlerImpl) GetUsersLoginList(
@@ -92,12 +90,7 @@ func (srv handlerImpl) UserDelete(
 	ctx context.Context,
 	req *authenticator.UserDeleteRequest,
 ) (*authenticator.UserDeleteResponse, error) {
-	var userID types.UserID
-	if err := userID.UnmarshalBinary(req.GetUserId()); err != nil {
-		return nil, errors.Wrapf(errors.ErrInvalidArgument, "user ID parse failed (%s)", err.Error())
-	}
-
-	if err := srv.handler.UserDelete(ctx, req.GetAuthToken(), userID); err != nil {
+	if err := srv.handler.UserDelete(ctx, req.GetAuthToken(), req.GetLogin()); err != nil {
 		return nil, err
 	}
 
@@ -120,9 +113,9 @@ type (
 	AuthHandler interface {
 		Login(ctx context.Context, login, password string) (token string, err error)
 		Logout(ctx context.Context, token string) error
-		UserCreate(ctx context.Context, authToken, login, password string) (types.UserID, error)
+		UserCreate(ctx context.Context, authToken, login, password string) error
 		UsersLoginList(ctx context.Context, authToken string) ([]string, error)
-		UserDelete(ctx context.Context, authToken string, userID types.UserID) error
+		UserDelete(ctx context.Context, authToken string, login string) error
 		UserIDByToken(ctx context.Context, token string) (types.UserID, error)
 	}
 

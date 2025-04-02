@@ -11,22 +11,6 @@ import (
 	_ "github.com/lib/pq"
 )
 
-func ConnectToDB(host string, opts ...ConnectorOption) (*DB, error) {
-	cfg := &config{
-		host: host,
-		port: defaultPort,
-
-		username: defaultUser,
-		password: defaultPass,
-	}
-
-	for _, opt := range opts {
-		opt(cfg)
-	}
-
-	return sql.Open(driverName, cfg.makeConnString())
-}
-
 func ConvertPgError(err error) error {
 	if err == nil {
 		return nil
@@ -58,6 +42,34 @@ func ConvertPgError(err error) error {
 	}
 
 	return err
+}
+
+func HandleExecResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
+	if err = ConvertPgError(errSrc); err != nil {
+		return
+	}
+
+	affected, err := res.RowsAffected()
+	wasAffected = affected > 0
+	err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+
+	return
+}
+
+func ConnectToDB(host string, opts ...ConnectorOption) (*DB, error) {
+	cfg := &config{
+		host: host,
+		port: defaultPort,
+
+		username: defaultUser,
+		password: defaultPass,
+	}
+
+	for _, opt := range opts {
+		opt(cfg)
+	}
+
+	return sql.Open(driverName, cfg.makeConnString())
 }
 
 func WithAuthentication(username, password string) ConnectorOption {
@@ -121,18 +133,6 @@ func (cfg *config) makeConnString() string {
 	}
 
 	return connStr
-}
-
-func handleResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
-	if err = ConvertPgError(errSrc); err != nil {
-		return
-	}
-
-	affected, err := res.RowsAffected()
-	wasAffected = affected > 0
-	err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
-
-	return
 }
 
 type (

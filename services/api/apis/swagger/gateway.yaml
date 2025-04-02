@@ -1,3 +1,4 @@
+# TODO addrbook: выпилить из API userID - вместо него будет логин (он уникален)
 openapi: "3.0.0"
 info:
   version: 1.0.0
@@ -76,17 +77,6 @@ paths:
       responses:
         '201':
           description: 'new user was successfully created'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - userID
-                properties:
-                  userID:
-                    type: string
-                    format: uuid
-                    description: "New user ID"
         default:
           description: "some error"
           content:
@@ -114,20 +104,19 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  /access/users/{userID}:
+  /access/users/{login}:
     delete:
       description: "Delete user by login"
       operationid: userDelete
       parameters:
         - $ref: '#/components/parameters/AuthorizationToken'
         - $ref: '#/components/parameters/OperationID'
-        - name: userID
+        - name: login
           in: path
           required: true
           description: "ID of user to delete"
           schema:
             type: string
-            format: uuid
       responses:
         '204':
           description: "user was successfully deleted"

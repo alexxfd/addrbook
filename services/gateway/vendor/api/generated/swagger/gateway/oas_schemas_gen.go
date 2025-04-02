@@ -13,8 +13,8 @@ func (s *ErrorResponseStatusCode) Error() string {
 	return fmt.Sprintf("code %d: %+v", s.StatusCode, s.Response)
 }
 
-// AccessUsersUserIDDeleteNoContent is response for AccessUsersUserIDDelete operation.
-type AccessUsersUserIDDeleteNoContent struct{}
+// AccessUsersLoginDeleteNoContent is response for AccessUsersLoginDelete operation.
+type AccessUsersLoginDeleteNoContent struct{}
 
 type AddrbookContactCreateCreated struct {
 	// New contact ID.
@@ -223,6 +223,8 @@ type EventAction string
 const (
 	EventActionUserCreated    EventAction = "user_created"
 	EventActionUserDeleted    EventAction = "user_deleted"
+	EventActionUserLoggedIn   EventAction = "user_logged_in"
+	EventActionUserLoggedOut  EventAction = "user_logged_out"
 	EventActionContactCreated EventAction = "contact_created"
 	EventActionContactDeleted EventAction = "contact_deleted"
 	EventActionContactUpdated EventAction = "contact_updated"
@@ -233,6 +235,8 @@ func (EventAction) AllValues() []EventAction {
 	return []EventAction{
 		EventActionUserCreated,
 		EventActionUserDeleted,
+		EventActionUserLoggedIn,
+		EventActionUserLoggedOut,
 		EventActionContactCreated,
 		EventActionContactDeleted,
 		EventActionContactUpdated,
@@ -245,6 +249,10 @@ func (s EventAction) MarshalText() ([]byte, error) {
 	case EventActionUserCreated:
 		return []byte(s), nil
 	case EventActionUserDeleted:
+		return []byte(s), nil
+	case EventActionUserLoggedIn:
+		return []byte(s), nil
+	case EventActionUserLoggedOut:
 		return []byte(s), nil
 	case EventActionContactCreated:
 		return []byte(s), nil
@@ -265,6 +273,12 @@ func (s *EventAction) UnmarshalText(data []byte) error {
 		return nil
 	case EventActionUserDeleted:
 		*s = EventActionUserDeleted
+		return nil
+	case EventActionUserLoggedIn:
+		*s = EventActionUserLoggedIn
+		return nil
+	case EventActionUserLoggedOut:
+		*s = EventActionUserLoggedOut
 		return nil
 	case EventActionContactCreated:
 		*s = EventActionContactCreated
@@ -461,20 +475,8 @@ func (o OptUint64) Or(d uint64) uint64 {
 	return d
 }
 
-type UserCreateCreated struct {
-	// New user ID.
-	UserID uuid.UUID `json:"userID"`
-}
-
-// GetUserID returns the value of UserID.
-func (s *UserCreateCreated) GetUserID() uuid.UUID {
-	return s.UserID
-}
-
-// SetUserID sets the value of UserID.
-func (s *UserCreateCreated) SetUserID(val uuid.UUID) {
-	s.UserID = val
-}
+// UserCreateCreated is response for UserCreate operation.
+type UserCreateCreated struct{}
 
 type UserCreateReq struct {
 	Login    string `json:"login"`
