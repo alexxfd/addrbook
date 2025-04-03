@@ -23,53 +23,33 @@ func addNotification(ctx context.Context, exec execer, n *notification) error {
 	return err
 }
 
-/*
-func getUserByLogin(ctx context.Context, q querier, login string, querySuffix string) (res user, err error) {
-	const query = "select * from users where login = $1 "
+func getAllNotifications(ctx context.Context, q querier, limit uint64, querySuffix string) (res []notification, err error) {
+	query := "select * from notifications "
 
-	rows, err := q.QueryContext(ctx, query+querySuffix, login)
-	if err != nil {
-		err = pg.ConvertPgError(err)
-		return
-	}
-	defer rows.Close()
-
-	var handled bool
-
-	// TODO addrbook: вынести разбор rows-ов в tools
-	columns, err := rows.Columns()
-	if err != nil {
-		err = errors.Wrapf(errors.ErrInternalError, "retrieving sql table column names: %s", err.Error())
-		return
+	if limit > 0 {
+		query += fmt.Sprintf("limit %d ", limit)
 	}
 
-	argsToScan, err := getScanArgs(res.GetArgsToStore(), columns)
-	for rows.Next() {
-		if handled {
-			err = errors.New(errors.ErrInternalError, "multiple users with same login")
-			return
-		}
+	rows, err := q.QueryContext(ctx, query+querySuffix)
+	err = pg.HandleQueryResultWithScan[notification](rows, err, &res)
+	return
+}
 
-		if errScan := rows.Scan(argsToScan...); errScan != nil {
-			err = errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
-			return
-		}
+func deleteNotification(ctx context.Context, exec execer, notificationID id) error {
+	const query = "delete from notifications where id=$1"
 
-		handled = true
-	}
-
-	// Check for errors from iterating over rows.
-	if errRows := rows.Err(); errRows != nil {
-		err = errors.Wrap(pg.ConvertPgError(errRows), "db rows iteration error")
-		return
-	}
-
-	if !handled {
+	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, notificationID))
+	if err == nil && !wasRemoved {
 		err = errors.ErrNotFound
 	}
 
-	return
+	return nil
 }
-*/
 
-// TODO addrbook: запилить методы сохранения, чтения и удаления событий
+func deleteAllNotifications(ctx context.Context, exec execer) error {
+	const query = "delete from notifications"
+
+	_, err := exec.ExecContext(ctx, query, notificationID)
+
+	return pg.ConvertPgError(err)
+}

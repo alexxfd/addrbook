@@ -24,7 +24,7 @@ const (
 	Authenticator_UserCreate_FullMethodName        = "/authenticator.Authenticator/UserCreate"
 	Authenticator_GetUsersLoginList_FullMethodName = "/authenticator.Authenticator/GetUsersLoginList"
 	Authenticator_UserDelete_FullMethodName        = "/authenticator.Authenticator/UserDelete"
-	Authenticator_GetUserIdByToken_FullMethodName  = "/authenticator.Authenticator/GetUserIdByToken"
+	Authenticator_GetLoginByToken_FullMethodName   = "/authenticator.Authenticator/GetLoginByToken"
 )
 
 // AuthenticatorClient is the client API for Authenticator service.
@@ -36,7 +36,7 @@ type AuthenticatorClient interface {
 	UserCreate(ctx context.Context, in *UserCreateRequest, opts ...grpc.CallOption) (*UserCreateResponse, error)
 	GetUsersLoginList(ctx context.Context, in *UsersLoginListRequest, opts ...grpc.CallOption) (*UsersLoginListResponse, error)
 	UserDelete(ctx context.Context, in *UserDeleteRequest, opts ...grpc.CallOption) (*UserDeleteResponse, error)
-	GetUserIdByToken(ctx context.Context, in *GetUserIdByTokenRequest, opts ...grpc.CallOption) (*GetUserIdByTokenResponse, error)
+	GetLoginByToken(ctx context.Context, in *GetLoginByTokenRequest, opts ...grpc.CallOption) (*GetLoginByTokenResponse, error)
 }
 
 type authenticatorClient struct {
@@ -97,10 +97,10 @@ func (c *authenticatorClient) UserDelete(ctx context.Context, in *UserDeleteRequ
 	return out, nil
 }
 
-func (c *authenticatorClient) GetUserIdByToken(ctx context.Context, in *GetUserIdByTokenRequest, opts ...grpc.CallOption) (*GetUserIdByTokenResponse, error) {
+func (c *authenticatorClient) GetLoginByToken(ctx context.Context, in *GetLoginByTokenRequest, opts ...grpc.CallOption) (*GetLoginByTokenResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetUserIdByTokenResponse)
-	err := c.cc.Invoke(ctx, Authenticator_GetUserIdByToken_FullMethodName, in, out, cOpts...)
+	out := new(GetLoginByTokenResponse)
+	err := c.cc.Invoke(ctx, Authenticator_GetLoginByToken_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -116,7 +116,7 @@ type AuthenticatorServer interface {
 	UserCreate(context.Context, *UserCreateRequest) (*UserCreateResponse, error)
 	GetUsersLoginList(context.Context, *UsersLoginListRequest) (*UsersLoginListResponse, error)
 	UserDelete(context.Context, *UserDeleteRequest) (*UserDeleteResponse, error)
-	GetUserIdByToken(context.Context, *GetUserIdByTokenRequest) (*GetUserIdByTokenResponse, error)
+	GetLoginByToken(context.Context, *GetLoginByTokenRequest) (*GetLoginByTokenResponse, error)
 	mustEmbedUnimplementedAuthenticatorServer()
 }
 
@@ -142,8 +142,8 @@ func (UnimplementedAuthenticatorServer) GetUsersLoginList(context.Context, *User
 func (UnimplementedAuthenticatorServer) UserDelete(context.Context, *UserDeleteRequest) (*UserDeleteResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UserDelete not implemented")
 }
-func (UnimplementedAuthenticatorServer) GetUserIdByToken(context.Context, *GetUserIdByTokenRequest) (*GetUserIdByTokenResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method GetUserIdByToken not implemented")
+func (UnimplementedAuthenticatorServer) GetLoginByToken(context.Context, *GetLoginByTokenRequest) (*GetLoginByTokenResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetLoginByToken not implemented")
 }
 func (UnimplementedAuthenticatorServer) mustEmbedUnimplementedAuthenticatorServer() {}
 func (UnimplementedAuthenticatorServer) testEmbeddedByValue()                       {}
@@ -256,20 +256,20 @@ func _Authenticator_UserDelete_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
-func _Authenticator_GetUserIdByToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetUserIdByTokenRequest)
+func _Authenticator_GetLoginByToken_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetLoginByTokenRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(AuthenticatorServer).GetUserIdByToken(ctx, in)
+		return srv.(AuthenticatorServer).GetLoginByToken(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: Authenticator_GetUserIdByToken_FullMethodName,
+		FullMethod: Authenticator_GetLoginByToken_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(AuthenticatorServer).GetUserIdByToken(ctx, req.(*GetUserIdByTokenRequest))
+		return srv.(AuthenticatorServer).GetLoginByToken(ctx, req.(*GetLoginByTokenRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -302,8 +302,8 @@ var Authenticator_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _Authenticator_UserDelete_Handler,
 		},
 		{
-			MethodName: "GetUserIdByToken",
-			Handler:    _Authenticator_GetUserIdByToken_Handler,
+			MethodName: "GetLoginByToken",
+			Handler:    _Authenticator_GetLoginByToken_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

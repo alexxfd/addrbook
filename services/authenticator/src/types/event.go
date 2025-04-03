@@ -8,8 +8,8 @@ import (
 
 type (
 	EventDTO struct {
-		// TODO addrbook: ? продумать уникальный ID события (UUID, либо монотонно возрастающий счётчик), либо Timestamp-а достаточно ?
-		UserID UserID
+		Id     UUID
+		Login  string
 		Action userAction
 		Ts     time.Time
 	}

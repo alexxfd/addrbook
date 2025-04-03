@@ -9,7 +9,7 @@ service Authenticator {
     rpc UserCreate(UserCreateRequest) returns (UserCreateResponse) {}
     rpc GetUsersLoginList(UsersLoginListRequest) returns (UsersLoginListResponse) {}
     rpc UserDelete(UserDeleteRequest) returns (UserDeleteResponse) {}
-    rpc GetUserIdByToken(GetUserIdByTokenRequest) returns (GetUserIdByTokenResponse) {}
+    rpc GetLoginByToken(GetLoginByTokenRequest) returns (GetLoginByTokenResponse) {}
 }
 
 message LoginRequest {
@@ -51,11 +51,11 @@ message UserDeleteRequest {
 
 message UserDeleteResponse {}
 
-message GetUserIdByTokenRequest {
+message GetLoginByTokenRequest {
     string user_token = 1;
 }
-message GetUserIdByTokenResponse {
-    bytes user_id = 1;
+message GetLoginByTokenResponse {
+    string login = 1;
 }
 
 // **********************************************************************************
@@ -72,4 +72,5 @@ message Event {
 
     uint64 event_id = 1;
     ActionsEnum action = 2;
+    string login = 3;
 }

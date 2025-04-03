@@ -24,24 +24,27 @@ func addUser(ctx context.Context, exec execer, u *user) error {
 	return err
 }
 
-func getUserIdByLoginAndPassword(ctx context.Context, q querier, login, password string, querySuffix string) (res id, err error) {
-	const query = "select user_id from users where login = $1 "
+func deleteUser(ctx context.Context, exec execer, login string) error {
+	query := "delete from users where login=$1"
 
-	var userPassword string
+	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, login))
 
-	err = pg.ConvertPgError(q.QueryRowContext(ctx, query+querySuffix, login).Scan(&res, &userPassword))
-	if err == nil && userPassword != password {
-		// Есть пользователь с таком логином, но другим паролем
-		res, err = id{}, errors.ErrNotFound
+	if err == nil && !wasRemoved {
+		err = errors.ErrNotFound
 	}
 
+	return err
+}
+
+func getUserPassword(ctx context.Context, q querier, login string, querySuffix string) (password string, err error) {
+	const query = "select password from users where login = $1 "
+	err = pg.ConvertPgError(q.QueryRowContext(ctx, query+querySuffix, login).Scan(&password))
 	return
 }
 
-func getUserLogins(ctx context.Context, q querier) ([]string, error) {
+func getUserLogins(ctx context.Context, q querier) (logins []string, err error) {
 	const query = "select id from users"
 
-	var logins []string
 	rows, err := q.QueryContext(ctx, query)
 
 	err = pg.HandleQueryResult(rows, err, func(_ []string, scan pg.RowScanner) error {

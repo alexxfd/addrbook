@@ -81,16 +81,12 @@ func (impl Client) UsersLoginList(
 	return resp.GetLogins(), err
 }
 
-func (impl Client) GetUserIdByToken(
+func (impl Client) GetLoginByToken(
 	ctx context.Context,
 	token types.Token,
-) (userID types.UserID, err error) {
-	resp, err := impl.client.GetUserIdByToken(ctx, &authenticator.GetUserIdByTokenRequest{UserToken: string(token)})
-	if err == nil {
-		userID, err = parseStringToUserID(resp.GetUserId())
-	}
-
-	return
+) (string, error) {
+	resp, err := impl.client.GetLoginByToken(ctx, &authenticator.GetLoginByTokenRequest{UserToken: string(token)})
+	return resp.GetLogin(), err
 }
 
 func (impl Client) Close() error {

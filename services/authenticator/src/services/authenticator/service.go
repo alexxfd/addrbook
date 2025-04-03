@@ -16,10 +16,6 @@ func New(db DatabaseAdapter, adminToken string) *Authenticator {
 	return &Authenticator{db: db, adminToken: adminToken}
 }
 
-// TODO addrbook: заиспользовать AddEventToSpan в составных операциях (если они будут)
-// TODO addrbook: реализовать методы
-// TODO addrbook: добавить отказоустойчивую (!!!) отправку сообщений в кафку: в events_log - все события, в addrbook - удаление пользака (? отдельной "темой" ?)
-// TODO addrbook: добавить "разгребатор" очереди на отправку в кафку (? запилить отдельный "сервис" логики ?)
 func (auth Authenticator) Login(ctx context.Context, login, password string) (string, error) {
 	var token string
 
@@ -92,11 +88,22 @@ func (auth Authenticator) UserDelete(ctx context.Context, authToken string, logi
 	})
 }
 
-func (auth Authenticator) UserIDByToken(ctx context.Context, token string) (id types.UserID, err error) {
-	err = tracing.SpanWrap(ctx, "authenticator.UserIDByToken", func(ctx context.Context) error {
-		return errors.ErrNotImplemented
+func (auth Authenticator) GetLoginByToken(ctx context.Context, token string) (string, error) {
+	var login string
+	err := tracing.SpanWrap(ctx, "authenticator.UserIDByToken", func(ctx context.Context) error {
+		var tokenUUID types.UUID
+
+		if err := tokenUUID.UnmarshalText([]byte(token)); err != nil {
+			tracing.AddErrorToSpan(ctx, errors.Wrap(err, "parse token"), map[string]interface{}{"token": token})
+			return errors.Wrap(errors.ErrInvalidArgument, "token")
+		}
+
+		var err error
+		login, err = auth.db.GetLoginByToken(ctx, tokenUUID)
+		return err
 	})
-	return
+
+	return login, err
 }
 
 func (auth Authenticator) validateAuthToken(token string) error {
@@ -126,6 +133,6 @@ type (
 		CreateUser(ctx context.Context, login, password string) error
 		DeleteUser(ctx context.Context, login string) error
 		UsersLoginList(ctx context.Context) (logins []string, err error)
-		UserIDByToken(ctx context.Context, token string) (id types.UserID, err error)
+		GetLoginByToken(ctx context.Context, token types.UUID) (login string, err error)
 	}
 )

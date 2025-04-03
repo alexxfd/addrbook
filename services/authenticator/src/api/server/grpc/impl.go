@@ -4,8 +4,6 @@ import (
 	"context"
 	"crypto/tls"
 
-	"authenticator/src/types"
-
 	"api/generated/grpc/authenticator"
 	"tools/infrastructure/grpc"
 	"tools/log"
@@ -97,16 +95,16 @@ func (srv handlerImpl) UserDelete(
 	return &authenticator.UserDeleteResponse{}, nil
 }
 
-func (srv handlerImpl) GetUserIdByToken(
+func (srv handlerImpl) GetLoginByToken(
 	ctx context.Context,
-	req *authenticator.GetUserIdByTokenRequest,
-) (*authenticator.GetUserIdByTokenResponse, error) {
-	userID, err := srv.handler.UserIDByToken(ctx, req.GetUserToken())
+	req *authenticator.GetLoginByTokenRequest,
+) (*authenticator.GetLoginByTokenResponse, error) {
+	login, err := srv.handler.GetLoginByToken(ctx, req.GetUserToken())
 	if err != nil {
 		return nil, err
 	}
 
-	return &authenticator.GetUserIdByTokenResponse{UserId: userID[:]}, nil
+	return &authenticator.GetLoginByTokenResponse{Login: login}, nil
 }
 
 type (
@@ -116,7 +114,7 @@ type (
 		UserCreate(ctx context.Context, authToken, login, password string) error
 		UsersLoginList(ctx context.Context, authToken string) ([]string, error)
 		UserDelete(ctx context.Context, authToken string, login string) error
-		UserIDByToken(ctx context.Context, token string) (types.UserID, error)
+		GetLoginByToken(ctx context.Context, token string) (login string, err error)
 	}
 
 	handlerImpl struct {

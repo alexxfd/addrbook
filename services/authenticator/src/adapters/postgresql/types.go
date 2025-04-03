@@ -62,11 +62,11 @@ func GetNamesAndValuesFromArgsMap(args map[string]interface{}) (string, []interf
 }
 
 func (n notification) GetArgsMap() map[string]interface{} {
-	return map[string]interface{}{"id": &n.id, "user_id": &n.userID, "action": &n.action, "ts": &n.ts}
+	return map[string]interface{}{"id": &n.id, "login": &n.login, "action": &n.action, "ts": &n.ts}
 }
 
 func (u *user) GetArgsMap() map[string]interface{} {
-	return map[string]interface{}{"id": &u.id, "login": &u.login, "password": &u.password}
+	return map[string]interface{}{"login": &u.login, "password": &u.password}
 }
 
 func newID() id {
@@ -84,14 +84,13 @@ func parseStrID(s string) (id, error) {
 
 type (
 	user struct {
-		id       id
 		login    string
 		password string
 	}
 
 	notification struct {
 		id     id
-		userID id
+		login  string
 		action uint8
 		ts     time.Time
 	}
