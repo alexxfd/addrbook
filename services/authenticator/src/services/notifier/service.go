@@ -58,7 +58,7 @@ type (
 	}
 
 	EventHandler interface {
-		HandleEvent(context.Context, func(context.Context, types.EventDTO) (isHandled bool)) (handled bool, err error)
+		HandleEvents(context.Context, func(context.Context, types.EventDTO) (isHandled bool)) (handled bool, err error)
 	}
 
 	// TODO addrbook: ? убрать отсюда очередь, а в RunNotificationsHandlerCycle передавать обработчик ?

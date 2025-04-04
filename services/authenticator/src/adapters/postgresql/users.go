@@ -62,4 +62,14 @@ func getUserLogins(ctx context.Context, q querier) (logins []string, err error) 
 	return logins, nil
 }
 
-// TODO addrbook: запилить функционал работы с таблицей пользаков
+func (u *user) GetArgsMap(excluded ...string) map[string]interface{} {
+	res := map[string]interface{}{"login": &u.login, "password": &u.password}
+	return filter(res, excluded...)
+}
+
+type (
+	user struct {
+		login    string
+		password string
+	}
+)

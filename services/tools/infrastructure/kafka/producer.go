@@ -21,6 +21,7 @@ func NewProducer(hosts []string) (*Producer, error) {
 	return &Producer{sp: sp}, nil
 }
 
+// TODO addrbook: заиспользовать SendMessages (учесть транзакции, иначе теоретически может отправить только часть сообщений)
 func (p *Producer) produce(
 	ctx context.Context,
 	topic string,

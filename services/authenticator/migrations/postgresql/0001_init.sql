@@ -16,7 +16,8 @@ CREATE UNIQUE INDEX udx_tokens_login ON tokens(login);
 
 -- Список сообщений для отправки в очередь (будут удаляться отсюда по мере их отправки)
 CREATE TABLE notifications (
-	id UUID PRIMARY KEY,
+	num SERIAL PRIMARY KEY,
+	id UUID NOT NULL,
 	login VARCHAR NOT NULL,
 	action SMALLINT NOT NULL,
 	ts TIMESTAMP NOT NULL

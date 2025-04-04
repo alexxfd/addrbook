@@ -75,6 +75,6 @@ type (
 		Scan(dest ...interface{}) error
 	}
 	GetArgsMapper interface {
-		GetArgsMap() map[string]interface{}
+		GetArgsMap(excludedCols ...string) map[string]interface{}
 	}
 )

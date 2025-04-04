@@ -3,6 +3,7 @@ package postgresql
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"tools/errors"
 	pg "tools/infrastructure/postgresql"
@@ -11,7 +12,7 @@ import (
 func addNotification(ctx context.Context, exec execer, n *notification) error {
 	const queryFormat = "insert into notifications (%s) values (%s)"
 
-	argsStr, values := GetNamesAndValuesFromArgsMap(n.GetArgsMap())
+	argsStr, values := GetNamesAndValuesFromArgsMap(n.GetArgsMap("num"))
 	query := fmt.Sprintf(queryFormat, argsStr, GetPlaceholdersString(len(values)))
 
 	wasAdded, err := pg.HandleExecResult(exec.ExecContext(ctx, query, values...))
@@ -23,22 +24,22 @@ func addNotification(ctx context.Context, exec execer, n *notification) error {
 	return err
 }
 
-func getAllNotifications(ctx context.Context, q querier, limit uint64, querySuffix string) (res []notification, err error) {
-	query := "select * from notifications "
+func getNotifications(ctx context.Context, q querier, limit uint64, querySuffix string) (res []notification, err error) {
+	query := "select * from notifications " + querySuffix
 
 	if limit > 0 {
 		query += fmt.Sprintf("limit %d ", limit)
 	}
 
-	rows, err := q.QueryContext(ctx, query+querySuffix)
+	rows, err := q.QueryContext(ctx, query)
 	err = pg.HandleQueryResultWithScan[notification](rows, err, &res)
 	return
 }
 
-func deleteNotification(ctx context.Context, exec execer, notificationID id) error {
-	const query = "delete from notifications where id=$1"
+func deleteNotificationByNumber(ctx context.Context, exec execer, maxNumber uint64) error {
+	const query = "delete from notifications where num<=$1"
 
-	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, notificationID))
+	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, maxNumber))
 	if err == nil && !wasRemoved {
 		err = errors.ErrNotFound
 	}
@@ -49,7 +50,22 @@ func deleteNotification(ctx context.Context, exec execer, notificationID id) err
 func deleteAllNotifications(ctx context.Context, exec execer) error {
 	const query = "delete from notifications"
 
-	_, err := exec.ExecContext(ctx, query, notificationID)
+	_, err := exec.ExecContext(ctx, query)
 
 	return pg.ConvertPgError(err)
 }
+
+func (n notification) GetArgsMap(excluded ...string) map[string]interface{} {
+	res := map[string]interface{}{"num": &n.num, "id": &n.id, "login": &n.login, "action": &n.action, "ts": &n.ts}
+	return filter(res, excluded...)
+}
+
+type (
+	notification struct {
+		num    uint64
+		id     id
+		login  string
+		action uint8
+		ts     time.Time
+	}
+)

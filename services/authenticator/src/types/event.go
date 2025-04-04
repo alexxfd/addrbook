@@ -8,6 +8,7 @@ import (
 
 type (
 	EventDTO struct {
+		Number uint64
 		Id     UUID
 		Login  string
 		Action userAction

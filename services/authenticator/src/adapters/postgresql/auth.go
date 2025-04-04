@@ -24,7 +24,7 @@ func (a *Adapter) CreateToken(ctx context.Context, login, password string) (toke
 	err = tracing.SpanWrap(ctx, "postgresql.CreateToken", func(ctx context.Context) error {
 		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
 			// Поиск пользователя по логину с блокировкой на чтение (чтобы никто не удалил запись) с проверкой пароля
-			userPass, err := getUserPassword(ctx, tx, login, querySuffixForShare)
+			userPass, err := getUserPassword(ctx, tx, login, "for share")
 			if err == nil && userPass != password {
 				// Указан неверный пароль
 				return errors.ErrAccessDenied
@@ -159,15 +159,73 @@ func (a *Adapter) GetLoginByToken(ctx context.Context, token types.UUID) (login 
 	return
 }
 
+// TODO addrbook: ? заиспользовать SendMessages + BeginTxn/CommitTxn()/AbortTxn() и тогда передавать в handler сразу всю пачку event-ов ?
+func (a *Adapter) HandleEvents(
+	ctx context.Context,
+	handler func(context.Context, *types.EventDTO) error,
+	limit uint64,
+) error {
+	return tracing.SpanWrap(ctx, "postgresql.HandleEvents", func(ctx context.Context) error {
+		var errHandle error
+
+		errTx := pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+			// Считывание событий с монопольной блокировкой
+			notifications, err := getNotifications(ctx, tx, limit, "for update skip locked")
+			if err != nil {
+				return errors.Wrap(err, "get events from DB")
+			}
+
+			var maxEventNumber uint64
+
+			// Обработка событий
+			for _, n := range notifications {
+				dto, err := notificationToDTO(&n)
+				if err != nil {
+					log.Errorf("invalid action code (%d), parse error: %s", err.Error())
+					tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"action": n.action})
+					errHandle = errors.Wrap(errors.ErrInternalError, "invalid action code")
+					break
+				}
+
+				if errHandle = errors.Wrap(handler(ctx, dto), "handler"); errHandle != nil {
+					break
+				}
+
+				if maxEventNumber < n.num {
+					maxEventNumber = n.num
+				}
+			}
+
+			// Удаляем обработанные события из БД
+			err = deleteNotificationByNumber(ctx, tx, maxEventNumber)
+			return errors.Wrap(err, "handled notifications remove")
+		})
+
+		if errTx == nil {
+			return errHandle
+		}
+
+		return errTx
+	})
+}
+
+func notificationToDTO(n *notification) (*types.EventDTO, error) {
+	if n == nil {
+		return nil, nil
+	}
+
+	dto := &types.EventDTO{Number: n.num, Id: n.id, Login: n.login, Ts: n.ts}
+
+	if err := dto.Action.FromUint(n.action); err != nil {
+		return nil, err
+	}
+
+	return dto, nil
+}
+
 func timeNow() time.Time {
 	return time.Now().UTC()
 }
-
-const (
-	querySuffixForShare = "for share"
-
-	querySuffixForNoKeyUpdate = "for no key update"
-)
 
 type (
 	Adapter struct {

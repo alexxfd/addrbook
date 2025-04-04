@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"fmt"
 	"strings"
-	"time"
 
 	"tools/errors"
 
@@ -61,12 +60,11 @@ func GetNamesAndValuesFromArgsMap(args map[string]interface{}) (string, []interf
 	return strings.Join(names, ", "), values
 }
 
-func (n notification) GetArgsMap() map[string]interface{} {
-	return map[string]interface{}{"id": &n.id, "login": &n.login, "action": &n.action, "ts": &n.ts}
-}
-
-func (u *user) GetArgsMap() map[string]interface{} {
-	return map[string]interface{}{"login": &u.login, "password": &u.password}
+func filter(m map[string]interface{}, excluded ...string) map[string]interface{} {
+	for _, name := range excluded {
+		delete(m, name)
+	}
+	return m
 }
 
 func newID() id {
@@ -83,18 +81,6 @@ func parseStrID(s string) (id, error) {
 }
 
 type (
-	user struct {
-		login    string
-		password string
-	}
-
-	notification struct {
-		id     id
-		login  string
-		action uint8
-		ts     time.Time
-	}
-
 	execer interface {
 		ExecContext(ctx context.Context, query string, args ...interface{}) (sql.Result, error)
 	}
