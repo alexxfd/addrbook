@@ -162,7 +162,7 @@ func (a *Adapter) GetLoginByToken(ctx context.Context, token types.UUID) (login 
 // TODO addrbook: ? заиспользовать SendMessages + BeginTxn/CommitTxn()/AbortTxn() и тогда передавать в handler сразу всю пачку event-ов ?
 func (a *Adapter) HandleEvents(
 	ctx context.Context,
-	handler func(context.Context, *types.EventDTO) error,
+	handler func(context.Context, types.EventDTO) error,
 	limit uint64,
 ) error {
 	return tracing.SpanWrap(ctx, "postgresql.HandleEvents", func(ctx context.Context) error {
@@ -179,25 +179,23 @@ func (a *Adapter) HandleEvents(
 
 			// Обработка событий
 			for _, n := range notifications {
-				dto, err := notificationToDTO(&n)
-				if err != nil {
-					log.Errorf("invalid action code (%d), parse error: %s", err.Error())
-					tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"action": n.action})
-					errHandle = errors.Wrap(errors.ErrInternalError, "invalid action code")
-					break
-				}
-
-				if errHandle = errors.Wrap(handler(ctx, dto), "handler"); errHandle != nil {
+				if errHandle = errors.Wrap(handler(ctx, notificationToDTO(&n)), "handler"); errHandle != nil {
 					break
 				}
 
 				if maxEventNumber < n.num {
 					maxEventNumber = n.num
 				}
+
+				if maxEventNumber > n.num {
+					panic("invalid nutifications numeric")
+				}
+
+				maxEventNumber = n.num
 			}
 
 			// Удаляем обработанные события из БД
-			err = deleteNotificationByNumber(ctx, tx, maxEventNumber)
+			err = deleteNotificationByMaxNumber(ctx, tx, maxEventNumber)
 			return errors.Wrap(err, "handled notifications remove")
 		})
 
@@ -209,18 +207,18 @@ func (a *Adapter) HandleEvents(
 	})
 }
 
-func notificationToDTO(n *notification) (*types.EventDTO, error) {
+func notificationToDTO(n *notification) *types.EventDTO {
 	if n == nil {
-		return nil, nil
+		return nil
 	}
 
 	dto := &types.EventDTO{Number: n.num, Id: n.id, Login: n.login, Ts: n.ts}
 
 	if err := dto.Action.FromUint(n.action); err != nil {
-		return nil, err
+		panic(err)
 	}
 
-	return dto, nil
+	return dto
 }
 
 func timeNow() time.Time {

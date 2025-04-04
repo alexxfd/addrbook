@@ -36,7 +36,7 @@ func getNotifications(ctx context.Context, q querier, limit uint64, querySuffix 
 	return
 }
 
-func deleteNotificationByNumber(ctx context.Context, exec execer, maxNumber uint64) error {
+func deleteNotificationByMaxNumber(ctx context.Context, exec execer, maxNumber uint64) error {
 	const query = "delete from notifications where num<=$1"
 
 	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, maxNumber))

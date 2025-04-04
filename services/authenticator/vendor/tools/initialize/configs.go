@@ -60,12 +60,6 @@ type (
 		Tls *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
 	}
 
-	KafkaConfig struct {
-		Hosts []string `json:"hosts" yaml:"hosts"`
-
-		ConsumerGroup string `json:"consumer_group" yaml:"consumer_group"`
-	}
-
 	decoder interface {
 		Decode(v interface{}) error
 	}

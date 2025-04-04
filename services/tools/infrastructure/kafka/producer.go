@@ -21,7 +21,7 @@ func NewProducer(hosts []string) (*Producer, error) {
 	return &Producer{sp: sp}, nil
 }
 
-// TODO addrbook: заиспользовать SendMessages (учесть транзакции, иначе теоретически может отправить только часть сообщений)
+// TODO addrbook: ? заиспользовать SendMessages (сообщения могут отправляться не по порядку, т.к. SyncProducer - это обёртка над AsyncProducer-ом) ?
 func (p *Producer) produce(
 	ctx context.Context,
 	topic string,

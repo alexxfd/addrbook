@@ -8,7 +8,7 @@ import (
 
 // TODO addrbook: запилить инициализацию кафки, grpc и прочего, что повторяется в разных сервисах (? или вынести в tools ?)
 
-func (cfg *TlsServerConfig) TlsConfig() *nativeTLS.Config {
+func (cfg TlsServerConfig) TlsConfig() *nativeTLS.Config {
 	if cfg == nil {
 		return nil
 	}
@@ -26,7 +26,7 @@ func (cfg *TlsServerConfig) TlsConfig() *nativeTLS.Config {
 	return tls.MakeServerTlsConfig(cfg.CaCertPath, cfg.CertPath, cfg.KeyPath, opts...)
 }
 
-func (cfg *TlsClientConfig) TlsConfig() *nativeTLS.Config {
+func (cfg TlsClientConfig) TlsConfig() *nativeTLS.Config {
 	if cfg == nil {
 		return nil
 	}

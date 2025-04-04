@@ -9,8 +9,8 @@ import (
 
 	apiAuthGrpc "authenticator/src/api/server/grpc"
 	srvAuthenticator "authenticator/src/services/authenticator"
-	// mqConnector "tools/infrastructure/kafka"
 	dbConnector "authenticator/src/adapters/postgresql"
+	mqConnector "tools/infrastructure/kafka"
 
 	"tools/infrastructure/postgresql"
 	"tools/initialize"
@@ -103,8 +103,12 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	}()
 
 	handlerDb := func(ctx context.Context) error {
-		switch conn, err := cfg.Pgsql.Init(ctx); err {
+		switch conn, err := cfg.Pgsql.Init(); err {
 		case nil:
+			if err := conn.Ping(ctx); err != nil {
+				return err
+			}
+
 			res.database = conn
 		default:
 			return err
@@ -113,16 +117,34 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 		return nil
 	}
 
+	handlerMq := func(ctx context.Context) error {
+		panic("TODO addrbook: implement")
+		switch p, err := cfg.Kafka.InitProducer(ctx); err {
+		case nil:
+			res.msgqueue = p
+		default:
+			return err
+		}
+
+		return nil
+	}
+
 	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerDb) })
+	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerMq) })
 
 	return res
 }
 
 func (c clients) Close() {
-	// TODO addrbook: добавить закрытие клиентов
 	if c.database != nil {
 		if err := c.database.Close(); err != nil {
-			log.Errorf("database client close error: %s", err.Error())
+			log.Errorf("database client closing error: %s", err.Error())
+		}
+	}
+
+	if c.msgqueue != nil {
+		if err := c.msgqueue.Close(); err != nil {
+			log.Errorf("message queue client closing error: %s", err.Error())
 		}
 	}
 }
@@ -139,8 +161,7 @@ type (
 
 	clients struct {
 		database *postgresql.DB
-		// TODO addrbook: добавить интерфейсы для писателя кафки и клиента постгреса
-		// msgequeue
+		msgqueue *mqConnector.Producer
 	}
 )
 

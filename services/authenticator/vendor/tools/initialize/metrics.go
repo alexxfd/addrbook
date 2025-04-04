@@ -11,7 +11,7 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-func (cfg *MetricsConfig) Init(
+func (cfg MetricsConfig) Init(
 	ctx context.Context,
 	namespace, serviceName string,
 	errgrp *errgroup.Group,
