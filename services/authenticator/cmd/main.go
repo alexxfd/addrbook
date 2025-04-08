@@ -7,9 +7,9 @@ import (
 	"syscall"
 	"time"
 
+	dbConnector "authenticator/src/adapters/postgresql"
 	apiAuthGrpc "authenticator/src/api/server/grpc"
 	srvAuthenticator "authenticator/src/services/authenticator"
-	dbConnector "authenticator/src/adapters/postgresql"
 	mqConnector "tools/infrastructure/kafka"
 
 	"tools/infrastructure/postgresql"
