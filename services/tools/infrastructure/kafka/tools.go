@@ -7,13 +7,14 @@ import (
 	"tools/observability/tracing"
 )
 
-// TODO addrbook: запилить настройку ProducerMessage.Metadata (callback)
 func PrepareProducerMessage(
+	ctx context.Context,
 	topic string,
 	key []byte,
 	headers map[string][]byte,
 	data []byte,
-) *sarama.ProducerMessage {
+	callback MessageProduceHandler,
+) *ProducerMessage {
 	msg := &sarama.ProducerMessage{
 		Topic: topic,
 		Value: sarama.ByteEncoder(data),
@@ -23,22 +24,42 @@ func PrepareProducerMessage(
 		msg.Key = sarama.ByteEncoder(key)
 	}
 
-	if ln := len(headers); ln > 0 {
-		msg.Headers = make([]sarama.RecordHeader, 0, ln)
-		for key, value := range headers {
-			msg.Headers = append(msg.Headers, sarama.RecordHeader{Key: []byte(key), Value: value})
-		}
+	msg.Headers = make([]sarama.RecordHeader, 0, len(headers) + 1)
+	if header := getOperationIdHeader(ctx); header != nil {
+		msg.Headers = append(msg.Headers, *header)
+	}
+	for key, value := range headers {
+		msg.Headers = append(msg.Headers, sarama.RecordHeader{Key: []byte(key), Value: value})
+	}
+
+	if callback != nil {
+		msg.Metadata = callback
 	}
 
 	return msg
 }
 
-func ProducerMessageWithCallback(msg *sarama.ProducerMessage, h MessageProduceHandler) *sarama.ProducerMessage {
+func producerMessageWithCallback(msg *sarama.ProducerMessage, h MessageProduceHandler) *sarama.ProducerMessage {
 	if msg != nil {
-		msh.Metadata = h
+		msg.Metadata = h
 	}
 
 	return msg
+}
+
+func producerMessagesWithTraceInfo(
+	ctx context.Context,
+	msg ...*sarama.ProducerMessage,
+) []*sarama.ProducerMessage {
+	if header := getOperationIdHeader(ctx); header != nil {
+		for _, msg := range msgs {
+			if msg != nil {
+				msg.Headers = append(msg.Headers, *header)
+			}
+		}
+	}
+
+	return msgs
 }
 
 func getOperationIdHeader(ctx context.Context) *sarama.RecordHeader {
@@ -50,24 +71,6 @@ func getOperationIdHeader(ctx context.Context) *sarama.RecordHeader {
 	}
 
 	return nil
-}
-
-func producerMessageWithTraceInfo(
-	ctx context.Context,
-	msg sarama.ProducerMessage,
-) *sarama.ProducerMessage {
-	if msg != nil {
-		if id, ok := tracing.OperationIDFromContext(ctx); ok {
-			header := sarama.RecordHeader{
-				Key: []byte(headerKeyOperationID),
-				Value: id.Bytes(),
-			}
-
-			msg.Headers = append(msg.Headers, header)
-		}
-	}
-
-	return msg
 }
 
 func traceInfoFromConsumerMessage(
@@ -95,7 +98,9 @@ func traceInfoFromConsumerMessage(
 // TODO addrbook: запилить формирование ProducerMessage.Metadata (callback для отправки в канал и не только)
 
 type (
-	MessageProduceHandler func(*sarama.ProducerMessage, error)
+	ProducerMessage = sarama.ProducerMessage
+
+	MessageProduceHandler func(*ProducerMessage, error)
 )
 
 const (

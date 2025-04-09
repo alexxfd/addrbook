@@ -31,7 +31,7 @@ func NewAsyncProducer(hosts []string) (*AsyncProducer, error) {
 func (p *AsyncProducer) Produce(
 	ctx context.Context,
 	msgs ...*sarama.ProducerMessage,
-) error {
+) (sendCount uint64, err error) {
 	err = tracing.SpanWrap(ctx, "kafka.produce", func(ctx context.Context) error {
 		// TODO addrbook: ? выставлять ?
 		// tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
@@ -48,14 +48,15 @@ func (p *AsyncProducer) Produce(
 		input := p.ap.Input()
 
 		for msg := range msgs {
+			if idHeader != nil {
+				msg.Headers = append(msg.Headers, *idHeader)
+			}
+
 			select {
 			case <-ctx.Done():
 				return ctx.Err()
-			default:
-				if idHeader != nil {
-					msg.Headers = append(msg.Headers, *idHeader)
-				}
-				input <- msg
+			case input <- msg:
+				sendCount++
 			}
 		}
 
@@ -104,7 +105,7 @@ func (p *AsyncProducer) ProduceSync(
 		select {
 		case <-ctx.Done():
 			return errors.Wrap(ctx.Err(), "message produce")
-		case p.ap.Input() <- ProducerMessageWithCallback(msg, handler):
+		case p.ap.Input() <- producerMessageWithCallback(msg, handler):
 		}
 
 		select {
