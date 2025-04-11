@@ -1,5 +1,6 @@
 service:
   tls:
+    enabled: true
     ca_cert_path: '/etc/service/rootCA.pem'
     cert_path: '/etc/service/server.crt'
     key_path: '/etc/service/server.key'

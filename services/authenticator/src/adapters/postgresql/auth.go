@@ -2,17 +2,18 @@ package postgresql
 
 import (
 	"context"
+	"sync"
 	"time"
 
 	"authenticator/src/types"
 
 	"tools/errors"
-	pg "tools/infrastructure/postgresql"
+	"tools/infrastructure/postgresql"
 	"tools/log"
 	"tools/observability/tracing"
 )
 
-func New(db *pg.DB) *Adapter {
+func New(db *postgresql.DB) *Adapter {
 	if db != nil {
 		log.Fatal("postgresql connection cannot be nil")
 	}
@@ -22,7 +23,7 @@ func New(db *pg.DB) *Adapter {
 
 func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token string, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.CreateToken", func(ctx context.Context) error {
-		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Поиск пользователя по логину с блокировкой на чтение (чтобы никто не удалил запись) с проверкой пароля
 			userPass, err := getUserPassword(ctx, tx, login, "for share")
 			if err == nil && userPass != password {
@@ -67,7 +68,7 @@ func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
 			return errors.Wrap(errors.ErrInvalidArgument, "invalid token")
 		}
 
-		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Удаление токена из БД
 			login, err := deleteTokenAndGetLogin(ctx, tx, tokenUUID)
 			if err != nil {
@@ -93,7 +94,7 @@ func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
 
 func (a *Adapter) CreateUser(ctx context.Context, login, password string) error {
 	return tracing.SpanWrap(ctx, "postgresql.UserCreate", func(ctx context.Context) error {
-		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Создание пользователя
 			newUser := user{login: login, password: password}
 			if err := addUser(ctx, tx, &newUser); err != nil {
@@ -130,7 +131,7 @@ func (a *Adapter) UsersLoginList(ctx context.Context) ([]string, error) {
 
 func (a *Adapter) DeleteUser(ctx context.Context, login string) error {
 	return tracing.SpanWrap(ctx, "postgresql.DeleteUser", func(ctx context.Context) error {
-		return pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Удаление пользователя
 			return errors.ErrNotImplemented
 
@@ -159,51 +160,46 @@ func (a *Adapter) GetLoginByToken(ctx context.Context, token types.UUID) (login 
 	return
 }
 
-// TODO addrbook: ? заиспользовать SendMessages + BeginTxn/CommitTxn()/AbortTxn() и тогда передавать в handler сразу всю пачку event-ов ?
 func (a *Adapter) HandleEvents(
 	ctx context.Context,
-	handler func(context.Context, types.EventDTO) error,
+	handler func(context.Context, types.EventDTO) (handled bool),
 	limit uint64,
 ) error {
 	return tracing.SpanWrap(ctx, "postgresql.HandleEvents", func(ctx context.Context) error {
-		var errHandle error
-
-		errTx := pg.WithTx(ctx, a.db, func(ctx context.Context, tx *pg.Tx) error {
+		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Считывание событий с монопольной блокировкой
 			notifications, err := getNotifications(ctx, tx, limit, "for update skip locked")
 			if err != nil {
 				return errors.Wrap(err, "get events from DB")
 			}
 
-			var maxEventNumber uint64
-
 			// Обработка событий
-			for _, n := range notifications {
-				if errHandle = errors.Wrap(handler(ctx, notificationToDTO(&n)), "handler"); errHandle != nil {
-					break
-				}
+			var (
+				wg sync.WaitGroup
+				m  sync.Mutex
+			)
+			producedEventsNumber := make([]uint64, 0, len(notifications))
 
-				if maxEventNumber < n.num {
-					maxEventNumber = n.num
-				}
+			for i := range notifications {
+				wg.Add(1)
+				go func(pos int) {
+					defer wg.Done()
 
-				if maxEventNumber > n.num {
-					panic("invalid nutifications numeric")
-				}
-
-				maxEventNumber = n.num
+					curNotification := &notifications[pos]
+					if handler(ctx, notificationToDTO(curNotification)) {
+						m.Lock()
+						defer m.Unlock()
+						producedEventsNumber = append(producedEventsNumber, curNotification.num)
+					}
+				}(i)
 			}
 
+			wg.Wait()
+
 			// Удаляем обработанные события из БД
-			err = deleteNotificationByMaxNumber(ctx, tx, maxEventNumber)
+			err = deleteNotificationsByNumber(ctx, tx, producedEventsNumber)
 			return errors.Wrap(err, "handled notifications remove")
 		})
-
-		if errTx == nil {
-			return errHandle
-		}
-
-		return errTx
 	})
 }
 
@@ -227,6 +223,6 @@ func timeNow() time.Time {
 
 type (
 	Adapter struct {
-		db *pg.DB
+		db *postgresql.DB
 	}
 )

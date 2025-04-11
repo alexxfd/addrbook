@@ -2,37 +2,43 @@ package kafka
 
 import (
 	"context"
-	"encoding"
 	"time"
 
-	"test_service/src/log"
-	"test_service/src/observability/metrics"
-	"test_service/src/observability/tracing"
+	"tools/errors"
+	"tools/log"
+	"tools/observability/metrics"
+	"tools/observability/tracing"
 
 	"github.com/IBM/sarama"
-	"github.com/go-faster/errors"
 )
 
-func NewConsumer(hosts []string, groupID string, opts ...ConsumerOption) (*Consumer, error) {
-	cfg := consumerConfig{retryOnFailureInterval: defaultRetryInterval}
+func NewConsumerGroup(hosts []string, groupID string, opts ...Option) (*ConsumerGroup, error) {
+	cfg := sarama.NewConfig()
 	for _, opt := range opts {
-		opt(&cfg)
+		opt(cfg)
 	}
 
-	// TODO: ? проинициализировать sarama.Config и передать вместо nil-а (https://pkg.go.dev/github.com/Shopify/sarama#Config) ?
-	cg, err := sarama.NewConsumerGroup(hosts, groupID, nil)
+	cg, err := sarama.NewConsumerGroup(hosts, groupID, cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	return &Consumer{cg: cg, retryOnFailureInterval: cfg.retryOnFailureInterval}, nil
+	return &ConsumerGroup{cg: cg, retryOnFailureInterval: defaultRetryInterval}, nil
 }
 
-func (c *Consumer) consumeSync(ctx context.Context, topic string, h consumerHandlerFunc) {
-	topics := []string{topic}
+func (c *ConsumerGroup) Consume(ctx context.Context, topicHandlers map[string]ConsumerTopicHandlerFunc) error {
+	topicsNum := len(topicHandlers)
+	if topicsNum == 0 {
+		return errors.Wrap(errors.ErrInvalidArgument, "no one topic was set")
+	}
+
+	topics := make([]string, 0, topicsNum)
+	for topicName := range topicHandlers {
+		topics = append(topics, topicName)
+	}
+
 	handler := &cgHandler{
-		topic:      topic,
-		msgHandler: h,
+		topicHandlers: topicHandlers,
 
 		retryOnFailureInterval: c.retryOnFailureInterval,
 	}
@@ -43,18 +49,21 @@ func (c *Consumer) consumeSync(ctx context.Context, topic string, h consumerHand
 		// recreated to get the new claims
 		if err := c.cg.Consume(ctx, topics, handler); err != nil {
 			switch err {
-			case context.Canceled, context.DeadlineExceeded, sarama.ErrClosedConsumerGroup:
-				log.Info("kafka Consumer was stopped")
+			case context.Canceled, context.DeadlineExceeded, sarama.ErrClosedConsumerGroup, sarama.ErrClosedClient:
+				log.Info("kafka Consume was stopped")
+				return nil
 			default:
-				log.Errorf("kafka Consumer returns error: %w", err)
+				log.Errorf("kafka Consume returns error: %w", err)
 			}
 
-			break
+			return errors.Wrap(errors.ErrInternalError, err.Error())
 		}
 	}
+
+	return nil
 }
 
-func (c *Consumer) Close() error {
+func (c *ConsumerGroup) Close() error {
 	return c.cg.Close()
 }
 
@@ -72,122 +81,113 @@ func (h cgHandler) ConsumeClaim(
 	sess sarama.ConsumerGroupSession,
 	claim sarama.ConsumerGroupClaim,
 ) error {
-	return tracing.SpanWrap(sess.Context(), "kafka.consume", func(ctx context.Context) error {
-		tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": claim.Topic()})
-		metrics.HandleKafkaMessage(true, claim.Topic())
+	const metadata = ""
+	topic := claim.Topic()
 
-		// TODO: обернуть в span (? выцепить теги из заголовков ?); ? записать в события partition, offset,... ?
-		const metadata = ""
+	msgHandler, ok := h.topicHandlers[topic]
+	if !ok {
+		log.Errorf("unexpected topic %s", topic)
+		return errors.Wrapf(errors.ErrInternalError, "unexpected topic %s", topic)
+	}
 
-		var (
-			lastOffset int64
-			setOffset  bool
-		)
+	var (
+		lastOffset int64
+		setOffset  bool
+	)
 
-		defer func() {
-			if setOffset {
-				sess.MarkOffset(claim.Topic(), claim.Partition(), lastOffset+1, metadata)
-			}
-		}()
-
-		if topic := claim.Topic(); topic != h.topic {
-			return errors.Errorf("invalid topic: expected %s, actual %s", topicSimpleEvent, topic)
+	defer func() {
+		if setOffset {
+			sess.MarkOffset(topic, claim.Partition(), lastOffset+1, metadata)
 		}
+	}()
 
-		for msg := range claim.Messages() {
+	for msg := range claim.Messages() {
+		err := tracing.SpanWrap(sess.Context(), "kafka.consume", func(ctx context.Context) error {
+			tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
 			tracing.AddEventToSpan(
 				ctx,
 				"event_consumed",
 				map[string]interface{}{
 					"key":       msg.Key,
 					"partition": msg.Partition,
-					"offsrt":    msg.Offset,
+					"offset":    msg.Offset,
 				},
 			)
 
-			info := consumedMessageInfo{
-				key:       msg.Key,
-				partition: msg.Partition,
-				offset:    msg.Offset,
-			}
-			if ln := len(msg.Headers); ln > 0 {
-				info.headers = make(map[string][]byte, ln)
-				for _, h := range msg.Headers {
-					if h != nil {
-						info.headers[string(h.Key)] = h.Value
-					}
-				}
-			}
-
-			for !h.msgHandler(ctx, msg.Value, &info) {
-				if err := ctx.Err(); err != nil {
+			for !msgHandler(ctx, msg.Value, infoFromMessage(msg)) {
+				switch err := ctx.Err(); err {
+				case nil:
+					metrics.HandleKafkaMessage(true, topic, errNotHandled)
+					time.Sleep(h.retryOnFailureInterval)
+				default:
+					metrics.HandleKafkaMessage(true, topic, err)
 					return err
 				}
-				time.Sleep(h.retryOnFailureInterval)
 			}
 
+			metrics.HandleKafkaMessage(true, topic, nil)
 			lastOffset = msg.Offset
 			setOffset = true
-		}
 
+			return nil
+		}, tracing.WithSpanKind(tracing.SpanKindConsumer), tracing.WithNewRoot())
+
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func infoFromMessage(msg *sarama.ConsumerMessage) *ConsumedMessageInfo {
+	if msg == nil {
 		return nil
-	}, tracing.WithSpanKind(tracing.SpanKindConsumer), tracing.WithSpanRoot())
-}
-
-func WithConsumerRetryOnFailureInterval(interval time.Duration) ConsumerOption {
-	return func(cfg *consumerConfig) {
-		cfg.retryOnFailureInterval = interval
 	}
-}
 
-func makeConsumerHandlerFunc[T any](h func(context.Context, *T) bool) consumerHandlerFunc {
-	return func(ctx context.Context, b []byte, _ *consumedMessageInfo) bool {
-		var data T
-		var ptr interface{} = &data
+	info := &ConsumedMessageInfo{
+		Key:       msg.Key,
+		Partition: msg.Partition,
+		Offset:    msg.Offset,
+	}
 
-		if um, ok := ptr.(encoding.BinaryUnmarshaler); ok {
-			if err := um.UnmarshalBinary(b); err != nil {
-				log.Errorf("unable to parse kafka message due to: %s", err.Error())
-				return true
+	if ln := len(msg.Headers); ln > 0 {
+		info.Headers = make(map[string][]byte, ln)
+		for _, h := range msg.Headers {
+			if h != nil {
+				info.Headers[string(h.Key)] = h.Value
 			}
-		} else {
-			log.Errorf("internal error: type %T does not support UnmarshalBinary method", data)
-			return true
 		}
-
-		return h(ctx, &data)
 	}
+
+	return info
 }
 
 type (
-	Consumer struct {
+	ConsumerGroup struct {
 		cg sarama.ConsumerGroup
 
 		retryOnFailureInterval time.Duration
 	}
 
-	ConsumerOption func(cfg *consumerConfig)
+	ConsumedMessageInfo struct {
+		Key       []byte
+		Headers   map[string][]byte
+		Partition int32
+		Offset    int64
+	}
+
+	ConsumerTopicHandlerFunc func(ctx context.Context, data []byte, info *ConsumedMessageInfo) (isHandled bool)
 
 	cgHandler struct {
-		topic string
-
-		msgHandler consumerHandlerFunc
+		topicHandlers map[string]ConsumerTopicHandlerFunc
 
 		retryOnFailureInterval time.Duration
 	}
+)
 
-	consumerConfig struct {
-		retryOnFailureInterval time.Duration
-	}
-
-	consumedMessageInfo struct {
-		key       []byte
-		headers   map[string][]byte
-		partition int32
-		offset    int64
-	}
-
-	consumerHandlerFunc func(ctx context.Context, data []byte, info *consumedMessageInfo) (isHandled bool)
+var (
+	errNotHandled = errors.New("message was not handled")
 )
 
 const (

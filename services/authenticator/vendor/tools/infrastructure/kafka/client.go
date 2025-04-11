@@ -18,6 +18,8 @@ func NewClient(addrs []string, opts ...ClientOpt) (Client, error) {
 	return sarama.NewClient(addrs, cfg)
 }
 
+// TODO addrbook: допилить опции (как минимум, TLS и аутентификацию)
+
 type (
 	Client = sarama.Client
 

@@ -9,8 +9,8 @@ func HandleIncomingHttpRequest(method, path string, respCode int, duration time.
 	worker.HandleIncomingHttpRequest(method, path, respCode, duration)
 }
 
-func HandleKafkaMessage(isConsumed bool, topic string) {
-	worker.HandleKafkaMessage(isConsumed, topic)
+func HandleKafkaMessage(isConsumed bool, topic string, err error) {
+	worker.HandleKafkaMessage(isConsumed, topic, err)
 }
 
 func HandleIncomingGrpcRequest(method string, respCode int, duration time.Duration) {
@@ -32,6 +32,7 @@ type (
 
 		HandleIncomingHttpRequest(method, path string, respCode int, duration time.Duration)
 		HandleIncomingGrpcRequest(method string, respCode int, duration time.Duration)
-		HandleKafkaMessage(isConsumed bool, topic string)
+		HandleKafkaMessage(isConsumed bool, topic string, err error)
+		// TODO addrbook: ? добавить метрику неудачных отправок сообщений ?
 	}
 )

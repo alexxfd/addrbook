@@ -3,6 +3,8 @@ syntax = "proto3";
 package authenticator;
 option go_package = "test_service/src/generated/grpc/authenticator";
 
+import "google/protobuf/timestamp.proto";
+
 service Authenticator {
     rpc Login(LoginRequest) returns (LoginResponse) {}
     rpc Logout(LogoutRequest) returns (LogoutResponse) {}
@@ -70,7 +72,9 @@ message Event {
         UserLoggedOut = 4;
     }
 
-    uint64 event_id = 1;
-    ActionsEnum action = 2;
+    uint64 number = 1;
+    bytes  event_id = 2;
     string login = 3;
+    ActionsEnum action = 4;
+    google.protobuf.Timestamp ts = 5;
 }

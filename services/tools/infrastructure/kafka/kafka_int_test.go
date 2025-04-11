@@ -4,6 +4,46 @@
 package kafka
 
 import (
+	"io"
+	"os"
+	"time"
+
+	"testing"
+
+	"github.com/stretchr/testify/require"
+)
+
+func TestKafka(t *testing.T) {
+	host, set := os.LookupEnv(kafkaHostEnvironment)
+	if !set {
+		t.Skipf("environment variable with kafka host (%s) is not set", kafkaHostEnvironment)
+	}
+
+	r := require.New(t)
+
+	closeTest := func(c io.Closer, msg string) {
+		r.NoError(c.Close(), msg)
+	}
+
+	var opts []Option
+	producer, err := NewProducer([]string{host}, opts...)
+	r.NoError(err)
+	defer closeTest(producer, "producer close")
+
+	consumer, err := NewConsumerGroup([]string{host}, "TEST_CONSUMER_GROUP", opts...)
+	r.NoError(err)
+	defer closeTest(consumer, "consumer close")
+
+	r.FailNow("TODO addrbook: implement")
+}
+
+const (
+	kafkaHostEnvironment   = "INT_TEST_KAFKA_HOST"
+	retryOnFailureInterval = 100 * time.Millisecond
+)
+
+// TODO addrbook: выпилить пример
+/*import (
 	"context"
 	"encoding/json"
 	"io"
@@ -124,4 +164,4 @@ const (
 	retryOnFailureInterval = 100 * time.Millisecond
 
 	simpleEventConsumerGroupID = "INT_TEST_SIMPLE_CG"
-)
+)*/

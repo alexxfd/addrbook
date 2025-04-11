@@ -5,21 +5,22 @@ import (
 	"encoding"
 	"time"
 
-	"test_service/src/log"
-	"test_service/src/observability/metrics"
-	"test_service/src/observability/tracing"
+	"tools/errors"
+	"tools/log"
+	"tools/observability/metrics"
+	"tools/observability/tracing"
 
 	"github.com/IBM/sarama"
-	"github.com/go-faster/errors"
 )
 
+// TODO addrbook: ? сделать [только] создание из клиента ?
 func NewConsumer(hosts []string, groupID string, opts ...ConsumerOption) (*Consumer, error) {
 	cfg := consumerConfig{retryOnFailureInterval: defaultRetryInterval}
 	for _, opt := range opts {
 		opt(&cfg)
 	}
 
-	// TODO: ? проинициализировать sarama.Config и передать вместо nil-а (https://pkg.go.dev/github.com/Shopify/sarama#Config) ?
+	// TODO: проинициализировать sarama.Config и передать вместо nil-а (https://pkg.go.dev/github.com/Shopify/sarama#Config)
 	cg, err := sarama.NewConsumerGroup(hosts, groupID, nil)
 	if err != nil {
 		return nil, err
@@ -28,11 +29,19 @@ func NewConsumer(hosts []string, groupID string, opts ...ConsumerOption) (*Consu
 	return &Consumer{cg: cg, retryOnFailureInterval: cfg.retryOnFailureInterval}, nil
 }
 
-func (c *Consumer) consumeSync(ctx context.Context, topic string, h consumerHandlerFunc) {
-	topics := []string{topic}
+func (c *Consumer) Consume(ctx context.Context, topicHandlers map[string]ConsumerTopicHandlerFunc) error {
+	topicsNum := len(topicHandlers)
+	if topicsNum == 0 {
+		return errors.Wrap(errors.ErrInvalidArgument, "no one topic was set")
+	}
+
+	topics := make([]string, 0, topicsNum)
+	for topicName := range topicHandlers {
+		topics = append(topics, topicName)
+	}
+
 	handler := &cgHandler{
-		topic:      topic,
-		msgHandler: h,
+		topicHandlers: topicHandlers,
 
 		retryOnFailureInterval: c.retryOnFailureInterval,
 	}
@@ -43,15 +52,18 @@ func (c *Consumer) consumeSync(ctx context.Context, topic string, h consumerHand
 		// recreated to get the new claims
 		if err := c.cg.Consume(ctx, topics, handler); err != nil {
 			switch err {
-			case context.Canceled, context.DeadlineExceeded, sarama.ErrClosedConsumerGroup:
+			case context.Canceled, context.DeadlineExceeded, sarama.ErrClosedConsumerGroup, sarama.ErrClosedClient:
 				log.Info("kafka Consumer was stopped")
+				return nil
 			default:
 				log.Errorf("kafka Consumer returns error: %w", err)
 			}
 
-			break
+			return errors.Wrap(errors.ErrInternalError, err.Error())
 		}
 	}
+
+	return nil
 }
 
 func (c *Consumer) Close() error {
@@ -72,12 +84,13 @@ func (h cgHandler) ConsumeClaim(
 	sess sarama.ConsumerGroupSession,
 	claim sarama.ConsumerGroupClaim,
 ) error {
+	// TODO addrbook: ? не получится ли слишком длинный спан ? - создавать спан на каждое сообщение
 	return tracing.SpanWrap(sess.Context(), "kafka.consume", func(ctx context.Context) error {
-		tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": claim.Topic()})
-		metrics.HandleKafkaMessage(true, claim.Topic())
-
-		// TODO: обернуть в span (? выцепить теги из заголовков ?); ? записать в события partition, offset,... ?
 		const metadata = ""
+		topic := claim.Topic()
+
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
+		metrics.HandleKafkaMessage(true, topic)
 
 		var (
 			lastOffset int64
@@ -86,13 +99,9 @@ func (h cgHandler) ConsumeClaim(
 
 		defer func() {
 			if setOffset {
-				sess.MarkOffset(claim.Topic(), claim.Partition(), lastOffset+1, metadata)
+				sess.MarkOffset(topic, claim.Partition(), lastOffset+1, metadata)
 			}
 		}()
-
-		if topic := claim.Topic(); topic != h.topic {
-			return errors.Errorf("invalid topic: expected %s, actual %s", topicSimpleEvent, topic)
-		}
 
 		for msg := range claim.Messages() {
 			tracing.AddEventToSpan(
@@ -101,17 +110,23 @@ func (h cgHandler) ConsumeClaim(
 				map[string]interface{}{
 					"key":       msg.Key,
 					"partition": msg.Partition,
-					"offsrt":    msg.Offset,
+					"offset":    msg.Offset,
 				},
 			)
 
-			info := consumedMessageInfo{
-				key:       msg.Key,
-				partition: msg.Partition,
-				offset:    msg.Offset,
+			msgHandler, ok := h.topicHandlers[topic]
+			if !ok {
+				log.Errorf("no handler for topic %s", topic)
+				return errors.Wrapf(errors.ErrInternalError, "no handler for topic %s", topic)
+			}
+
+			info := ConsumedMessageInfo{
+				Key:       msg.Key,
+				Partition: msg.Partition,
+				Offset:    msg.Offset,
 			}
 			if ln := len(msg.Headers); ln > 0 {
-				info.headers = make(map[string][]byte, ln)
+				info.Headers = make(map[string][]byte, ln)
 				for _, h := range msg.Headers {
 					if h != nil {
 						info.headers[string(h.Key)] = h.Value
@@ -119,11 +134,13 @@ func (h cgHandler) ConsumeClaim(
 				}
 			}
 
-			for !h.msgHandler(ctx, msg.Value, &info) {
-				if err := ctx.Err(); err != nil {
+			for !msgHandler(ctx, msg.Value, &info) {
+				switch err := ctx.Err(); err {
+				case nil:
+					time.Sleep(h.retryOnFailureInterval)
+				default:
 					return err
 				}
-				time.Sleep(h.retryOnFailureInterval)
 			}
 
 			lastOffset = msg.Offset
@@ -131,7 +148,7 @@ func (h cgHandler) ConsumeClaim(
 		}
 
 		return nil
-	}, tracing.WithSpanKind(tracing.SpanKindConsumer), tracing.WithSpanRoot())
+	}, tracing.WithSpanKind(tracing.SpanKindConsumer), tracing.WithNewRoot())
 }
 
 func WithConsumerRetryOnFailureInterval(interval time.Duration) ConsumerOption {
@@ -140,8 +157,9 @@ func WithConsumerRetryOnFailureInterval(interval time.Duration) ConsumerOption {
 	}
 }
 
-func makeConsumerHandlerFunc[T any](h func(context.Context, *T) bool) consumerHandlerFunc {
-	return func(ctx context.Context, b []byte, _ *consumedMessageInfo) bool {
+// TODO addrbook: ? выпилить или причесать и заиспользовать ?
+func makeConsumerHandlerFunc[T any](h func(context.Context, *T) bool) ConsumerTopicHandlerFunc {
+	return func(ctx context.Context, b []byte, _ *ConsumedMessageInfo) bool {
 		var data T
 		var ptr interface{} = &data
 
@@ -168,26 +186,24 @@ type (
 
 	ConsumerOption func(cfg *consumerConfig)
 
-	cgHandler struct {
-		topic string
-
-		msgHandler consumerHandlerFunc
-
-		retryOnFailureInterval time.Duration
-	}
-
 	consumerConfig struct {
 		retryOnFailureInterval time.Duration
 	}
 
-	consumedMessageInfo struct {
-		key       []byte
-		headers   map[string][]byte
-		partition int32
-		offset    int64
+	ConsumedMessageInfo struct {
+		Key       []byte
+		Headers   map[string][]byte
+		Partition int32
+		Offset    int64
 	}
 
-	consumerHandlerFunc func(ctx context.Context, data []byte, info *consumedMessageInfo) (isHandled bool)
+	ConsumerTopicHandlerFunc func(ctx context.Context, data []byte, info *ConsumedMessageInfo) (isHandled bool)
+
+	cgHandler struct {
+		topicHandlers map[string]ConsumerTopicHandlerFunc
+
+		retryOnFailureInterval time.Duration
+	}
 )
 
 const (

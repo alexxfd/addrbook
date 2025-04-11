@@ -1,0 +1,54 @@
+services:
+  postgres:
+    container_name: int-tests-postgres
+    image: postgres:17.2-alpine3.21
+    # command: -c ssl=on -c ssl_cert_file=/var/pg_certs/server.crt -c ssl_key_file=/var/pg_certs/server.key
+    ports:
+      # Для работы интеграционных тестов
+      - 45432:5432
+    # volumes:
+    #   - type: bind
+    #     source: ./local/ssl
+    #     target: /etc/postgres/ssl
+    #   - type: bind
+    #     source: ./local/ssl/cadb.pem
+    #     target: /var/pg_certs/server.crt
+    #   - type: bind
+    #     source: ./local/ssl/cadb.key
+    #     target: /var/pg_certs/server.key
+    environment:
+      - POSTGRES_USER=user
+      - POSTGRES_PASSWORD=secret
+    networks:
+      int-tests:
+        ipv4_address: 10.6.0.10
+  kafka:
+    image: apache/kafka:3.7.2
+    container_name: int-tests-kafka
+    ports:
+      # Для работы интеграционных тестов
+      - 49094:9094
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://kafka:9092,CONTROLLER://localhost:9093,INT_TESTS://10.6.0.11:9094
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092,INT_TESTS://localhost:49094
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,INT_TESTS:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@localhost:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_NUM_PARTITIONS: 3
+    networks:
+      int-tests:
+        ipv4_address: 10.6.0.11
+
+networks:
+  int-tests:
+    driver: bridge
+    ipam:
+     config:
+       - subnet: 10.6.0.0/16
+         gateway: 10.6.0.1

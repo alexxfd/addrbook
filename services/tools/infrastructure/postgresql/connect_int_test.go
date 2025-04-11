@@ -4,9 +4,9 @@
 package postgresql
 
 import (
-	"context"
-	"os"
-	"strconv"
+	// "context"
+	// "os"
+	// "strconv"
 
 	"testing"
 
@@ -14,10 +14,11 @@ import (
 )
 
 func TestConnect(t *testing.T) {
-	t.Fatal("TODO addrbook: запилить")
+	r := require.New(t)
+	r.FailNow("TODO addrbook: запилить или убрать")
 }
 
-func connectToDb(ctx context.Context, t *testing.T) *Connector {
+/*func connectToDb(ctx context.Context, t *testing.T) *Connector {
 	host, set := os.LookupEnv(pgHostEnvironment)
 	if !set {
 		t.Skipf("environment variable with postgresql host (%s) is not set", pgHostEnvironment)
@@ -43,7 +44,7 @@ func connectToDb(ctx context.Context, t *testing.T) *Connector {
 	r.NoError(err, "connect to postgresql")
 	r.NoError(db.PingContext(ctx), "ping postgresql connection")
 	return db
-}
+}*/
 
 const (
 	pgHostEnvironment     = "INT_TEST_PG_HOST"

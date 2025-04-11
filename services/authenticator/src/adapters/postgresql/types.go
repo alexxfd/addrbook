@@ -11,34 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// TODO addrbook: вынести в tools или выпилить
-/*func getArgsValuesStrBynamedArgs(namedArds []sql.Named) (string, string) {
-	const sep = ", "
-
-	args, values := make([]string, 0, len(namedArds)), make([]string, 0, len(namedArds))
-	for _, arg := range namedArgs {
-		args = append(args, arg.Name)
-		values = append(values, "@"+arg.Name)
-	}
-
-	return strings.Join(args, sep), strings.Join(values, sep)
-}
-
-func getScanArgs(argsMap map[string]interface{}, columns []string) ([]interface{}, error) {
-	res := make([]interface{}, 0, len(argsMap))
-
-	for _, colName := range columns {
-		arg, ok := argsMap[colName]
-		if !ok {
-			return nil, errors.Newf("unable to handle column %s: no corresponding field", colName)
-		}
-
-		res = append(res, arg)
-	}
-
-	return res, nil
-}*/
-
 // TODO addrbook: вынести в tools
 func GetPlaceholdersString(num int) string {
 	res := make([]string, num)

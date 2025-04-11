@@ -2,96 +2,174 @@ package kafka
 
 import (
 	"context"
-	"encoding"
+	"sync"
 
-	"test_service/src/observability/metrics"
-	"test_service/src/observability/tracing"
+	"tools/observability/metrics"
+	"tools/observability/tracing"
 
 	"github.com/IBM/sarama"
 	"github.com/go-faster/errors"
 )
 
+// TODO addrbook: ? сделать [только] создание из клиента ?
 func NewAsyncProducer(hosts []string) (*AsyncProducer, error) {
-	// TODO: проинициализировать sarama.Config и передать вместо nil-а (https://pkg.go.dev/github.com/Shopify/sarama#Config)
-	ap, err := sarama.NewAsyncProducer(hosts, nil)
+	var cfg sarama.Config
+	// TODO: проинициализировать sarama.Config (https://pkg.go.dev/github.com/Shopify/sarama#Config)
+	producer, err := sarama.NewAsyncProducer(hosts, &cfg)
 	if err != nil {
 		return nil, err
 	}
 
-	// TODO addrbook: убедиться, что в конфиге включены Producer.Return.Successes и Producer.Return.Errors
-	go p.successesCycle()
-	go p.errorssCycle()
+	cfg.Producer.Return.Successes, cfg.Producer.Return.Errors = true, true
 
-	return &AsyncProducer{ap: ap}, nil
+	res := &AsyncProducer{producer: producer}
+	res.wg.Add(1)
+	go res.resultCycle()
+
+	return res, nil
 }
 
-func (p *AsyncProducer) successesCycle() {
-	successCh := p.ap.Successes()
-	for successMsg := range successCh {
-		// TODO addrbook: обработать successMsg (*sarama.ProducerMessage)
-	}
-}
-
-func (p *AsyncProducer) errorsCycle() {
-	errCh := p.ap.Successes()
-	for err := range errCh {
-		// TODO addrbook: обработать err (*sarama.ProducerError)
-	}
-}
-
-func (p *AsyncProducer) produce(
+// Асинхронная отправка сообщений. Возвращает ошибку только, если контекст был отменён
+// Для получения обратной связи необходимо указать callback
+func (p *AsyncProducer) ProduceAsync(
 	ctx context.Context,
 	topic string,
 	key []byte,
 	headers map[string][]byte,
-	event encoding.BinaryMarshaler,
-) (partition int32, offset int64, e error) {
-	e = tracing.SpanWrap(ctx, "kafka.produce", func(ctx context.Context) error {
+	data []byte,
+	callback MessageProduceHandler,
+) error {
+	return tracing.SpanWrap(ctx, "kafka.produce_async", func(ctx context.Context) error {
+		// TODO addrbook: накручивать метрики при отправке (? обязательно выставлять обработчик ?)
 		tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
 		metrics.HandleKafkaMessage(false, topic)
 
-		eventData, err := event.MarshalBinary()
-		if err != nil {
-			return errors.Wrap(err, "simple event serialize")
-		}
+		return p.produceAsync(ctx, topic, key, headers, data, callback)
+	}, tracing.WithSpanKind(tracing.SpanKindProducer))
+}
 
-		msg := &sarama.ProducerMessage{Topic: topic, Value: sarama.ByteEncoder(eventData)}
+func (p *AsyncProducer) ProduceSync(
+	ctx context.Context,
+	topic string,
+	key []byte,
+	headers map[string][]byte,
+	data []byte,
+) (partition int32, offset int64, err error) {
+	err = tracing.SpanWrap(ctx, "kafka.produce_sync", func(ctx context.Context) (errProduce error) {
+		tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
+		metrics.HandleKafkaMessage(false, topic)
 
-		if key != nil {
-			msg.Key = sarama.ByteEncoder(key)
-		}
-
-		// TODO: прокинуть теги спана через заголовки
-		if ln := len(headers); ln > 0 {
-			msg.Headers = make([]sarama.RecordHeader, 0, ln)
-			for key, value := range headers {
-				msg.Headers = append(msg.Headers, sarama.RecordHeader{Key: []byte(key), Value: value})
+		defer func() {
+			if errProduce == nil {
+				attrs := map[string]interface{}{
+					"partition": partition,
+					"offset":    offset,
+				}
+				tracing.AddEventToSpan(ctx, "message produced", attrs)
 			}
+		} ()
+
+		resCh := make(chan result, 1)
+		callback := func(msg *sarama.ProducerMessage, err error) {
+			defer close(resCh)
+			
+			res := result{err: err}
+			if msg != nil {
+				res.partition, res.offset = msg.Partition, msg.Offset
+			}
+
+			resCh <- res
 		}
 
-		partition, offset, err = p.sp.SendMessage(msg)
-		if err != nil {
-			return errors.Wrap(err, "send kafka message")
+		// Отправка сообщения
+		if err := p.produceAsync(ctx, topic, key, headers, data, callback); err != nil {
+			return errors.Wrap(err, "message produce")
 		}
 
-		attrs := map[string]interface{}{
-			"partition": partition,
-			"offset":    offset,
+		// Чтение результата
+		select {
+			case <-ctx.Done():
+				return errors.Wrap(ctx.Err(), "get message produce result")
+			case res := <- resCh:
+				partition, offset, errProduce = res.partition, res.offset, res.err
 		}
-		tracing.AddEventToSpan(ctx, "message produced", attrs)
 
-		return nil
+		return
 	}, tracing.WithSpanKind(tracing.SpanKindProducer))
 
 	return
 }
 
+func (p *AsyncProducer) produceAsync(
+	ctx context.Context,
+	topic string,
+	key []byte,
+	headers map[string][]byte,
+	data []byte,
+	callback MessageProduceHandler,
+) error {
+	msg := prepareProducerMessage(ctx, topic, key, headers, data, callback)
+
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case p.producer.Input() <- msg:
+	}
+
+	return nil
+}
+
+func (p *AsyncProducer) resultCycle() {
+	defer p.wg.Done()
+
+	var (
+		msg *sarama.ProducerMessage
+		err error
+	)
+
+	successCh := p.producer.Successes()
+	errorsCh := p.producer.Errors()
+	for {
+		select {
+		case m, ok := <- successCh:
+			if !ok {
+				return
+			}
+			msg = m
+		case res, ok := <- errorsCh:
+			if !ok {
+				return
+			}
+			msg, err = res.Msg, res.Err
+		}
+
+		p.handleProduced(msg, err)
+	}
+}
+
 func (p *AsyncProducer) Close() error {
-	return p.ap.Close()
+	defer p.wg.Wait()
+	return p.producer.Close()
+}
+
+func (p *AsyncProducer) handleProduced(msg *sarama.ProducerMessage, err error) {
+	if msg != nil {
+		if handler, _ := msg.Metadata.(MessageProduceHandler); handler != nil {
+			handler(msg, err)
+		}
+	}
 }
 
 type (
 	AsyncProducer struct {
-		ap sarama.AsyncProducer
+		producer sarama.AsyncProducer
+
+		wg sync.WaitGroup
+	}
+
+	result struct {
+		partition int32
+		offset int64
+		err error
 	}
 )

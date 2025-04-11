@@ -7,7 +7,7 @@ import (
 	"tools/observability/tracing"
 )
 
-func (cfg JaegerConfig) Init(ctx context.Context, serviceName string) {
+func (cfg *JaegerConfig) Init(ctx context.Context, serviceName string) {
 	if cfg != nil && cfg.Enabled {
 		if err := tracing.InitTracerProvider(ctx, cfg.Host, serviceName); err != nil {
 			log.Fatalf("tracer initializing error: %w", err)

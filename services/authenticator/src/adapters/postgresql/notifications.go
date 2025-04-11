@@ -3,6 +3,8 @@ package postgresql
 import (
 	"context"
 	"fmt"
+	"strconv"
+	"strings"
 	"time"
 
 	"tools/errors"
@@ -36,6 +38,27 @@ func getNotifications(ctx context.Context, q querier, limit uint64, querySuffix 
 	return
 }
 
+func deleteNotificationsByNumber(ctx context.Context, exec execer, numbers []uint64) error {
+	const queryFormat = "delete from notifications where num in (%s)"
+
+	if len(numbers) == 0 {
+		return nil
+	}
+
+	strNumbers := make([]string, 0, len(numbers))
+	for _, num := range number {
+		strNumbers = append(strNumbers, strconv.FormatUint(num, 10))
+	}
+
+	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, fmt.Sprintf(queryFormat, strings.Join(strNumbers, ", "))))
+	if err == nil && !wasRemoved {
+		err = errors.ErrNotFound
+	}
+
+	return nil
+}
+
+// TODO addrbook: ? выпилить ?
 func deleteNotificationByMaxNumber(ctx context.Context, exec execer, maxNumber uint64) error {
 	const query = "delete from notifications where num<=$1"
 

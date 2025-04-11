@@ -43,6 +43,16 @@ func (id *OperationID) FromString(s string) error {
 	return nil
 }
 
+func (id *OperationID) FromBytes(b []byte) error {
+	val, err := uuid.ParseBytes(b)
+	if err != nil {
+		return err
+	}
+
+	*id = OperationID(val)
+	return nil
+}
+
 var (
 	operationIdKey struct{}
 )

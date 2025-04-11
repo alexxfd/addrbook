@@ -33,5 +33,6 @@ type (
 		HandleIncomingHttpRequest(method, path string, respCode int, duration time.Duration)
 		HandleIncomingGrpcRequest(method string, respCode int, duration time.Duration)
 		HandleKafkaMessage(isConsumed bool, topic string)
+		// TODO addrbook: ? добавить метрику неудачных отправок сообщений ?
 	}
 )

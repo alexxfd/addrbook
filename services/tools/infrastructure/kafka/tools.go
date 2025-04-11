@@ -5,9 +5,11 @@ import (
 
 	"tools/log"
 	"tools/observability/tracing"
+
+	"github.com/IBM/sarama"
 )
 
-func PrepareProducerMessage(
+func prepareProducerMessage(
 	ctx context.Context,
 	topic string,
 	key []byte,
@@ -24,7 +26,7 @@ func PrepareProducerMessage(
 		msg.Key = sarama.ByteEncoder(key)
 	}
 
-	msg.Headers = make([]sarama.RecordHeader, 0, len(headers) + 1)
+	msg.Headers = make([]sarama.RecordHeader, 0, len(headers)+1)
 	if header := getOperationIdHeader(ctx); header != nil {
 		msg.Headers = append(msg.Headers, *header)
 	}
@@ -39,33 +41,10 @@ func PrepareProducerMessage(
 	return msg
 }
 
-func producerMessageWithCallback(msg *sarama.ProducerMessage, h MessageProduceHandler) *sarama.ProducerMessage {
-	if msg != nil {
-		msg.Metadata = h
-	}
-
-	return msg
-}
-
-func producerMessagesWithTraceInfo(
-	ctx context.Context,
-	msg ...*sarama.ProducerMessage,
-) []*sarama.ProducerMessage {
-	if header := getOperationIdHeader(ctx); header != nil {
-		for _, msg := range msgs {
-			if msg != nil {
-				msg.Headers = append(msg.Headers, *header)
-			}
-		}
-	}
-
-	return msgs
-}
-
 func getOperationIdHeader(ctx context.Context) *sarama.RecordHeader {
 	if id, ok := tracing.OperationIDFromContext(ctx); ok {
 		return &sarama.RecordHeader{
-			Key: []byte(headerKeyOperationID),
+			Key:   []byte(headerKeyOperationID),
 			Value: id.Bytes(),
 		}
 	}
@@ -100,6 +79,7 @@ func traceInfoFromConsumerMessage(
 type (
 	ProducerMessage = sarama.ProducerMessage
 
+	// TODO addrbook: ? или заменить ProducerMessage на структуру с offset-ом, partition-ом и прочим ?
 	MessageProduceHandler func(*ProducerMessage, error)
 )
 
