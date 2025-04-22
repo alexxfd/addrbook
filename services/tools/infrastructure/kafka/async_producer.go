@@ -131,6 +131,7 @@ func (p *Producer) resultCycle() {
 
 	successCh := p.producer.Successes()
 	errorsCh := p.producer.Errors()
+
 	for {
 		select {
 		case m, ok := <-successCh:

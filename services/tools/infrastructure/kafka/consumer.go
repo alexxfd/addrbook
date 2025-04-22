@@ -82,6 +82,7 @@ func (h cgHandler) ConsumeClaim(
 	claim sarama.ConsumerGroupClaim,
 ) error {
 	const metadata = ""
+
 	topic := claim.Topic()
 
 	msgHandler, ok := h.topicHandlers[topic]
@@ -90,54 +91,83 @@ func (h cgHandler) ConsumeClaim(
 		return errors.Wrapf(errors.ErrInternalError, "unexpected topic %s", topic)
 	}
 
-	var (
-		lastOffset int64
-		setOffset  bool
-	)
+	var lastOffset int64 = -1
 
-	defer func() {
-		if setOffset {
-			sess.MarkOffset(topic, claim.Partition(), lastOffset+1, metadata)
-		}
-	}()
+	for {
+		var (
+			msg *sarama.ConsumerMessage
+			ok  bool
+		)
 
-	for msg := range claim.Messages() {
-		err := tracing.SpanWrap(sess.Context(), "kafka.consume", func(ctx context.Context) error {
-			tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": topic})
-			tracing.AddEventToSpan(
-				ctx,
-				"event_consumed",
-				map[string]interface{}{
-					"key":       msg.Key,
-					"partition": msg.Partition,
-					"offset":    msg.Offset,
-				},
-			)
-
-			for !msgHandler(ctx, msg.Value, infoFromMessage(msg)) {
-				switch err := ctx.Err(); err {
-				case nil:
-					metrics.HandleKafkaMessage(true, topic, errNotHandled)
-					time.Sleep(h.retryOnFailureInterval)
-				default:
-					metrics.HandleKafkaMessage(true, topic, err)
-					return err
-				}
+		// Если в claim-е есть сообщение - обрабатываем
+		// Если нет - сдвигаем offset (если нужно) и ждём, когда появится сообщение
+		select {
+		case msg, ok = <-claim.Messages():
+		default:
+			if lastOffset > 0 {
+				sess.MarkOffset(topic, claim.Partition(), lastOffset+1, metadata)
+				lastOffset = -1
 			}
 
-			metrics.HandleKafkaMessage(true, topic, nil)
-			lastOffset = msg.Offset
-			setOffset = true
+			msg, ok = <-claim.Messages()
+		}
 
-			return nil
-		}, tracing.WithSpanKind(tracing.SpanKindConsumer), tracing.WithNewRoot())
+		if !ok {
+			// Канал с сообщениями закрыт
+			if lastOffset > 0 {
+				sess.MarkOffset(topic, claim.Partition(), lastOffset+1, metadata)
+				lastOffset = -1
+			}
+			break
+		}
 
+		err := tracing.SpanWrap(
+			sess.Context(),
+			"kafka.consume",
+			func(ctx context.Context) (err error) {
+				lastOffset, err = h.handleMessage(ctx, msg, msgHandler)
+				return
+			},
+			tracing.WithSpanKind(tracing.SpanKindConsumer),
+			tracing.WithNewRoot(),
+		)
 		if err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+func (h cgHandler) handleMessage(
+	ctx context.Context,
+	msg *sarama.ConsumerMessage,
+	msgHandler ConsumerTopicHandlerFunc,
+) (int64, error) {
+	tracing.AddTagsToSpan(ctx, map[string]interface{}{"event.topic": msg.Topic})
+	tracing.AddEventToSpan(
+		ctx,
+		"event_consumed",
+		map[string]interface{}{
+			"key":       msg.Key,
+			"partition": msg.Partition,
+			"offset":    msg.Offset,
+		},
+	)
+
+	for !msgHandler(ctx, msg.Value, infoFromMessage(msg)) {
+		switch err := ctx.Err(); err {
+		case nil:
+			metrics.HandleKafkaMessage(true, msg.Topic, errNotHandled)
+			time.Sleep(h.retryOnFailureInterval)
+		default:
+			metrics.HandleKafkaMessage(true, msg.Topic, err)
+			return -1, err
+		}
+	}
+
+	metrics.HandleKafkaMessage(true, msg.Topic, nil)
+	return msg.Offset, nil
 }
 
 func infoFromMessage(msg *sarama.ConsumerMessage) *ConsumedMessageInfo {
