@@ -2,23 +2,14 @@ services:
   postgres:
     container_name: int-tests-postgres
     image: postgres:17.2-alpine3.21
-    # command: -c ssl=on -c ssl_cert_file=/var/pg_certs/server.crt -c ssl_key_file=/var/pg_certs/server.key
     ports:
       # Для работы интеграционных тестов
       - 45432:5432
-    # volumes:
-    #   - type: bind
-    #     source: ./local/ssl
-    #     target: /etc/postgres/ssl
-    #   - type: bind
-    #     source: ./local/ssl/cadb.pem
-    #     target: /var/pg_certs/server.crt
-    #   - type: bind
-    #     source: ./local/ssl/cadb.key
-    #     target: /var/pg_certs/server.key
+    volumes:
+      - ./local/init/postgresql/init_for_tests.sql:/docker-entrypoint-initdb.d/init.sql
     environment:
-      - POSTGRES_USER=user
-      - POSTGRES_PASSWORD=secret
+      - POSTGRES_USER=tester
+      - POSTGRES_PASSWORD=megasecret
     networks:
       int-tests:
         ipv4_address: 10.6.0.10

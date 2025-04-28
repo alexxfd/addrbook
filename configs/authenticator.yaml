@@ -15,3 +15,15 @@ service:
     enabled: true
     url: /metrics
     port: 8081
+  postgresql:
+    host: postgres
+    port: 5432
+    dbname: authenticator
+    auth:
+      username: user
+      password: secret
+    # ssl:
+    #   mode: verify-full # [require,verify-ca,verify-full] (по умолчанию require)
+    #   ca_cert_path: '/etc/service/rootCA.pem'
+    #   cert_path: '/etc/service/server.crt'
+    #   key_path: '/etc/service/server.key'

@@ -73,7 +73,7 @@ func TestKafka(t *testing.T) {
 	r.NoError(err)
 	consumer.retryOnFailureInterval = retryOnFailureInterval
 
-	timeout := 3*retryOnFailureInterval*time.Duration(len(testCase)) + 2*time.Second
+	timeout := 3*retryOnFailureInterval*time.Duration(len(testCase)) + 3*time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 

@@ -71,10 +71,9 @@ services:
     container_name: test-service-postgres
     image: postgres:17.2-alpine3.21
     # command: -c ssl=on -c ssl_cert_file=/var/pg_certs/server.crt -c ssl_key_file=/var/pg_certs/server.key
-    ports:
-      # Для работы интеграционных тестов
-      - 45432:5432
-    # volumes:
+    volumes:
+      # - postgresql_data:/var/lib/postgresql/data/
+      - ./local/init/postgresql/init.sql:/docker-entrypoint-initdb.d/init.sql
     #   - type: bind
     #     source: ./local/ssl
     #     target: /etc/postgres/ssl
@@ -184,32 +183,10 @@ services:
 #     networks:
 #       test_project:
 #         ipv4_address: 10.5.0.12
-#   rebus-history-scylla:
-#     container_name: history-service-scylla
-#     build:
-#       context: .
-#       dockerfile: ./local/docker/service/Dockerfile
-#       cache_from:
-#         - rebus-history:local
-#     image: rebus-history:local
-#     ports:
-#       - 8081:8081
-#       - 8090:8090
-#     depends_on:
-#       - scylla
-#     volumes:
-#       - type: bind
-#         source: ./local/ssl
-#         target: /etc/scylla/ssl
-#       - type: bind
-#         source: ./local/cfg/scylla.yaml
-#         target: /usr/local/etc/history-service-cfg.yaml
-#     networks:
-#       test_project:
-#         ipv4_address: 10.5.0.9
 
 volumes:
   test_service_prometheus_data:
+  # postgresql_data:
 
 networks:
   test_project:

@@ -51,7 +51,9 @@ func HandleExecResult(res sql.Result, errSrc error) (wasAffected bool, err error
 
 	affected, err := res.RowsAffected()
 	wasAffected = affected > 0
-	err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+	if err != nil {
+		err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+	}
 
 	return
 }
