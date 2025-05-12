@@ -31,11 +31,21 @@ func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []st
 	return nil
 }
 
-func HandleQueryResultWithScan[T GetArgsMapper](rows *sql.Rows, err error, output *[]T) error {
+func HandleQueryResultWithScan[T any](rows *sql.Rows, err error, output *[]T) error {
 	handler := func(columns []string, scanner RowScanner) error {
-		var scannedValue T
+		var (
+			scannedValue T
+			argsToScan   []interface{}
 
-		argsToScan, err := getArgsToScan(columns, scannedValue.GetArgsMap())
+			err error
+		)
+
+		if m, ok := interface{}(&scannedValue).(GetArgsMapper); ok {
+			argsToScan, err = getArgsToScan(columns, m.GetArgsMap())
+		} else {
+			err = errors.Wrapf(errors.ErrInternalError, "type %T does not support GetArgsMapper interface", scannedValue)
+		}
+
 		if err != nil {
 			return err
 		}
@@ -74,6 +84,7 @@ type (
 	RowScanner interface {
 		Scan(dest ...interface{}) error
 	}
+
 	GetArgsMapper interface {
 		GetArgsMap(excludedCols ...string) map[string]interface{}
 	}
