@@ -43,7 +43,9 @@ func TestConnect(t *testing.T) {
 
 		// Подготовка пустой таблицы
 		if _, err := db.ExecContext(ctx, "DROP TABLE users"); err != nil {
-			r.Equal("42P01", getPgErrorState(err))
+			sqlState, ok := err.(interface{ SQLState() string })
+			r.True(ok)
+			r.Equal("42P01", sqlState.SQLState())
 		}
 
 		const tableUsersCreateQuery = `CREATE TABLE users (
@@ -59,7 +61,7 @@ func TestConnect(t *testing.T) {
 
 		// Заполнение таблицы
 		for i, u := range usersTest {
-			created, err := HandleExecResult(db.ExecContext(ctx, "INSERT INTO users (id, name) VALUES ($1, $2)", u.id, u.name))
+			created, err := HandleExecResult(db.ExecContext(ctx, "INSERT INTO users (id, name) VALUES ($1, $2)", u.Id, u.Name))
 			r.NoError(err, i)
 			r.True(created, i)
 		}
@@ -81,12 +83,12 @@ func TestConnect(t *testing.T) {
 
 		expected := make(map[uuid.UUID]user, len(expectedUsers))
 		for _, u := range expectedUsers {
-			expected[u.id] = u
+			expected[u.Id] = u
 		}
 
 		actual := make(map[uuid.UUID]user, len(users))
 		for _, u := range users {
-			actual[u.id] = u
+			actual[u.Id] = u
 		}
 
 		r.Equal(expected, actual)
@@ -139,6 +141,15 @@ func TestConnect(t *testing.T) {
 }
 
 func connectToDb(ctx context.Context, t *testing.T) *DB {
+	const (
+		pgIntTestEnabled      = "INT_TEST_PG_ENABLED"
+		pgHostEnvironment     = "INT_TEST_PG_HOST"
+		pgPortEnvironment     = "INT_TEST_PG_PORT"
+		pgUsernameEnvironment = "INT_TEST_PG_USERNAME"
+		pgPasswordEnvironment = "INT_TEST_PG_PASSWORD"
+		pgDbNameEnvironment   = "INT_TEST_PG_DB_NAME"
+	)
+
 	if _, set := os.LookupEnv(pgIntTestEnabled); !set {
 		t.Skip("postgresql integration tests are disabled")
 	}
@@ -169,36 +180,9 @@ func connectToDb(ctx context.Context, t *testing.T) *DB {
 	return db
 }
 
-func getPgErrorState(err error) string {
-	if err != nil {
-		if sqlState, ok := err.(interface{ SQLState() string }); ok {
-			return sqlState.SQLState()
-		}
-	}
-
-	return ""
-}
-
-func (u *user) GetArgsMap(excludedCols ...string) map[string]interface{} {
-	res := map[string]interface{}{"id": &u.id, "name": &u.name}
-	for _, name := range excludedCols {
-		delete(res, name)
-	}
-	return res
-}
-
 type (
 	user struct {
-		id   uuid.UUID
-		name string
+		Id   uuid.UUID `db:"id"`
+		Name string    `db:"name"`
 	}
-)
-
-const (
-	pgIntTestEnabled      = "INT_TEST_PG_ENABLED"
-	pgHostEnvironment     = "INT_TEST_PG_HOST"
-	pgPortEnvironment     = "INT_TEST_PG_PORT"
-	pgUsernameEnvironment = "INT_TEST_PG_USERNAME"
-	pgPasswordEnvironment = "INT_TEST_PG_PASSWORD"
-	pgDbNameEnvironment   = "INT_TEST_PG_DB_NAME"
 )

@@ -99,22 +99,22 @@ test_infrastructure/stop:
 # 	mkdir -p src/services/mocks
 # 	docker run --rm -v $(PWD):/app -w /app minimock:local minimock -i rebus-history/src/services.* -s "_mock.go" -o "src/services/mocks"
 
-.PHONY: migrations/gateway
-migrations/gateway: postgres/prepare
-	docker container run --rm \
-	--volume `pwd`/migrations/postgresql:/var/migrations \
-	--network host \
-	--env POSTGRES_HOST="10.5.0.3" \
-	--env POSTGRES_USERNAME="user" \
-	--env POSTGRES_PASSWORD="secret" \
-	--env POSTGRES_DATABASE="test_service" \
-	--env POSTGRES_SSL="disable" \
-	--env MIGRATIONS_DIR="changelog" \
-	--env GOOSE_ACTION="up" \
-	--workdir "/var/migrations" \
-	test-service-goose:local \
-	./migrate.sh
+# .PHONY: migrations/gateway
+# migrations/gateway: postgres/prepare
+# 	docker container run --rm \
+# 	--volume `pwd`/migrations/postgresql:/var/migrations \
+# 	--network host \
+# 	--env POSTGRES_HOST="10.5.0.3" \
+# 	--env POSTGRES_USERNAME="user" \
+# 	--env POSTGRES_PASSWORD="secret" \
+# 	--env POSTGRES_DATABASE="test_service" \
+# 	--env POSTGRES_SSL="disable" \
+# 	--env MIGRATIONS_DIR="changelog" \
+# 	--env GOOSE_ACTION="up" \
+# 	--workdir "/var/migrations" \
+# 	test-service-goose:local \
+# 	./migrate.sh
 
-.PHONY: postgres/prepare
-postgres/prepare:
-	docker container exec test-service-postgres psql -U user -c "create database test_service"
+# .PHONY: postgres/prepare
+# postgres/prepare:
+# 	docker container exec test-service-postgres psql -U user -c "create database test_service"

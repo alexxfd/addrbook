@@ -1,25 +1,44 @@
 package initialize
 
 import (
-	"errors"
-
 	"tools/infrastructure/kafka"
 )
 
 func (cfg KafkaConfig) InitProducer() (*kafka.Producer, error) {
-	// TODO addrbook: запилить опции
-	return kafka.NewProducer(cfg.Hosts)
+	var opts []kafka.Option
+
+	if cfgTls := cfg.Tls.TlsConfig(); cfgTls != nil {
+		opts = append(opts, kafka.WithTLS(cfgTls))
+	}
+
+	if cfg.Auth != nil {
+		opts = append(opts, kafka.WithPlainAuthentication(cfg.Auth.Username, cfg.Auth.Password))
+	}
+
+	return kafka.NewProducer(cfg.Hosts, opts...)
 }
 
-// func (cfg *KafkaConfig) InitConsumerGroup() (*kafka.ConsumerGroup, error) {
-// 	// TODO addrbook: запилить
-// 	return errors.New("not implemented")
-// }
+func (cfg *KafkaConfig) InitConsumerGroup() (*kafka.ConsumerGroup, error) {
+	var opts []kafka.Option
+
+	if cfgTls := cfg.Tls.TlsConfig(); cfgTls != nil {
+		opts = append(opts, kafka.WithTLS(cfgTls))
+	}
+
+	if cfg.Auth != nil {
+		opts = append(opts, kafka.WithPlainAuthentication(cfg.Auth.Username, cfg.Auth.Password))
+	}
+
+	return kafka.NewConsumerGroup(cfg.Hosts, cfg.ConsumerGroup, opts...)
+}
 
 type (
 	KafkaConfig struct {
 		Hosts []string `json:"hosts" yaml:"hosts"`
 
 		ConsumerGroup string `json:"consumer_group" yaml:"consumer_group"`
+
+		Tls  *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
+		Auth *Auth            `json:"auth,omitempty" yaml:"auth,omitempty"`
 	}
 )

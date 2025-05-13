@@ -24,12 +24,23 @@ func ConvertPgError(err error) error {
 		log.Debugf("sql error (%w) state: %s", err, sqlState.SQLState())
 		var errBase error
 		switch state := strings.ToUpper(sqlState.SQLState()); state {
-		// case "22P02": //invalid_text_representation
-		// 	errBase = errors.ErrInvalidArgument
+		case "22P02", //invalid_text_representation
+			"22P03": // invalid_binary_representation
+			errBase = errors.ErrInvalidArgument
 		case "23505": // unique_violation
 			errBase = errors.ErrAlreadyExists
 		case "3D000": // invalid_catalog_name
 			errBase = errors.ErrInternalError
+		case "42701", // duplicate_column
+			"42P03", // duplicate_cursor
+			"42P04", // duplicate_database
+			"42723", // duplicate_function
+			"42P05", // duplicate_prepared_statement
+			"42P06", // duplicate_schema
+			"42P07", // duplicate_table
+			"42712", // duplicate_alias
+			"42710": // duplicate_object
+			errBase = errors.ErrAlreadyExists
 		default:
 			errBase = errors.ErrInternalError
 			// TODO: запилить преобразование ошибки
@@ -51,7 +62,9 @@ func HandleExecResult(res sql.Result, errSrc error) (wasAffected bool, err error
 
 	affected, err := res.RowsAffected()
 	wasAffected = affected > 0
-	err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+	if err != nil {
+		err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+	}
 
 	return
 }

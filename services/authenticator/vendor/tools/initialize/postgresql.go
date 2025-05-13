@@ -32,13 +32,8 @@ type (
 		Port   uint16 `json:"port" yaml:"port"`
 		DbName string `json:"dbname" yaml:"dbname"`
 
-		Auth *PgAuth `json:"auth,omitempty" yaml:"auth,omitempty"`
-		Ssl  *PgSSL  `json:"ssl,omitempty" yaml:"ssl,omitempty"`
-	}
-
-	PgAuth struct {
-		Username string `json:"username" yaml:"username"`
-		Password string `json:"password" yaml:"password"`
+		Auth *Auth  `json:"auth,omitempty" yaml:"auth,omitempty"`
+		Ssl  *PgSSL `json:"ssl,omitempty" yaml:"ssl,omitempty"`
 	}
 
 	PgSSL struct {

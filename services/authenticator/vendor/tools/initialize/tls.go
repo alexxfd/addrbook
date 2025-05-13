@@ -6,10 +6,8 @@ import (
 	"tools/tls"
 )
 
-// TODO addrbook: запилить инициализацию кафки, grpc и прочего, что повторяется в разных сервисах (? или вынести в tools ?)
-
-func (cfg TlsServerConfig) TlsConfig() *nativeTLS.Config {
-	if cfg == nil {
+func (cfg *TlsServerConfig) TlsConfig() *nativeTLS.Config {
+	if cfg == nil || !cfg.Enabled {
 		return nil
 	}
 
@@ -26,8 +24,8 @@ func (cfg TlsServerConfig) TlsConfig() *nativeTLS.Config {
 	return tls.MakeServerTlsConfig(cfg.CaCertPath, cfg.CertPath, cfg.KeyPath, opts...)
 }
 
-func (cfg TlsClientConfig) TlsConfig() *nativeTLS.Config {
-	if cfg == nil {
+func (cfg *TlsClientConfig) TlsConfig() *nativeTLS.Config {
+	if cfg == nil || !cfg.Enabled {
 		return nil
 	}
 
@@ -45,6 +43,8 @@ func (cfg TlsClientConfig) TlsConfig() *nativeTLS.Config {
 
 type (
 	TlsServerConfig struct {
+		Enabled bool `json:"enabled" yaml:"enabled"`
+
 		// Путь к корневому сертификату (нужен для проверки сертификата удалённой стороны)
 		CaCertPath string `json:"ca_cert_path" yaml:"ca_cert_path"`
 
@@ -62,6 +62,8 @@ type (
 	}
 
 	TlsClientConfig struct {
+		Enabled bool `json:"enabled" yaml:"enabled"`
+
 		// Путь к корневому сертификату (нужен для проверки сертификата удалённой стороны)
 		CaCertPath string `json:"ca_cert_path" yaml:"ca_cert_path"`
 

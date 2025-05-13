@@ -4,91 +4,60 @@
 package postgresql
 
 import (
+	"context"
+	"time"
+
+	"tools/infrastructure/postgresql"
+
 	"testing"
 )
 
 func TestAuth(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+
+	db := connectToDb(ctx, t)
+
 	// TODO addrbook: запилить тесты функционала адаптера (? или лучше отдельно функций ?)
 	t.Fatal("TODO addrbook: implement")
 }
 
-/*
-
-import (
-	"context"
-	"encoding/json"
-	"time"
-
-	"test_service/src/types"
-
-	"testing"
-
-	"github.com/stretchr/testify/require"
-)
-
-func TestSimplePostgres(t *testing.T) {
+func connectToDb(ctx context.Context, t *testing.T) *postgresql.DB {
 	const (
-		entityID uint64 = 123456
+		pgIntTestEnabled      = "INT_TEST_PG_ENABLED"
+		pgHostEnvironment     = "INT_TEST_PG_HOST"
+		pgPortEnvironment     = "INT_TEST_PG_PORT"
+		pgUsernameEnvironment = "INT_TEST_PG_USERNAME"
+		pgPasswordEnvironment = "INT_TEST_PG_PASSWORD"
+		pgDbNameEnvironment   = "INT_TEST_PG_DB_NAME"
 	)
 
-	var (
-		testData = types.SimpleEntityDTO{ID: entityID}
-	)
-
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
-
-	dbConn := connectToDb(ctx, t)
-
-	onAbsence := func(t *testing.T) {
-		r := require.New(t)
-
-		dto, err := dbConn.ReadSimpleEvent(ctx, entityID)
-		r.Nil(dto)
-		r.ErrorIs(err, types.ErrNotFound)
-
-		err = dbConn.UpdateSimpleEvent(ctx, &types.SimpleEntityDTO{ID: entityID})
-		r.ErrorIs(err, types.ErrNotFound)
-
-		err = dbConn.DeleteSimpleEvent(ctx, entityID)
-		r.ErrorIs(err, types.ErrNotFound)
+	if _, set := os.LookupEnv(pgIntTestEnabled); !set {
+		t.Skip("postgresql integration tests are disabled")
 	}
 
-	t.Run("before creation", onAbsence)
+	r := require.New(t)
+	host, set := os.LookupEnv(pgHostEnvironment)
+	r.True(set, fmt.Sprintf("variable %s must be set", pgHostEnvironment))
 
-	t.Run("creation and deletion", func(t *testing.T) {
-		r := require.New(t)
+	var dbOpts []ConnectorOption
+	if portStr, set := os.LookupEnv(pgPortEnvironment); set {
+		port, err := strconv.ParseUint(portStr, 10, 16)
+		r.NoError(err, "parse port number")
+		dbOpts = append(dbOpts, postgresql.WithPort(uint16(port)))
+	}
+	if dbname, set := os.LookupEnv(pgDbNameEnvironment); set {
+		dbOpts = append(dbOpts, postgresql.WithDatabase(dbname))
+	}
+	if username, set := os.LookupEnv(pgUsernameEnvironment); set {
+		if password, set := os.LookupEnv(pgPasswordEnvironment); set {
+			dbOpts = append(dbOpts, postgresql.WithAuthentication(username, password))
+		}
+	}
 
-		testDTO := testData
-		err := dbConn.WriteSimpleEvent(ctx, &testDTO)
-		r.NoError(err)
-
-		err = dbConn.WriteSimpleEvent(ctx, &testDTO)
-		r.ErrorIs(err, types.ErrAlreadyExists)
-
-		dto, err := dbConn.ReadSimpleEvent(ctx, entityID)
-		r.NoError(err)
-		r.Equal(&testDTO, dto)
-
-		testDTO.Payload = json.RawMessage(`{"pname1": "pvalue1", "pname2": 12345}`)
-		err = dbConn.UpdateSimpleEvent(ctx, &testDTO)
-		r.NoError(err)
-
-		dto, err = dbConn.ReadSimpleEvent(ctx, entityID)
-		r.NoError(err)
-		r.Equal(&testDTO, dto)
-
-		err = dbConn.DeleteSimpleEvent(ctx, entityID)
-		r.NoError(err)
-
-		err = dbConn.DeleteSimpleEvent(ctx, entityID)
-		r.ErrorIs(err, types.ErrNotFound)
-	})
-
-	t.Run("after deletion", onAbsence)
-
-	t.Run("db close", func(t *testing.T) {
-		require.NoError(t, dbConn.Close(), "postgresql connection close")
-	})
+	db, err := postgresql.ConnectToDB(host, dbOpts...)
+	r.NoError(err, "connect to postgresql")
+	r.NotNil(db)
+	r.NoError(db.PingContext(ctx), "ping postgresql connection")
+	return db
 }
-*/

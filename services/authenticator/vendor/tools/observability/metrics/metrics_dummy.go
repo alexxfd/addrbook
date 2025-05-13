@@ -14,7 +14,7 @@ func (workerImplNoop) HttpHandler() http.Handler {
 func (workerImplNoop) HandleIncomingHttpRequest(method, path string, respCode int, duration time.Duration) {
 }
 
-func (workerImplNoop) HandleKafkaMessage(isConsumed bool, topic string) {}
+func (workerImplNoop) HandleKafkaMessage(isConsumed bool, topic string, err error) {}
 
 func (workerImplNoop) HandleIncomingGrpcRequest(method string, respCode int, duration time.Duration) {
 }

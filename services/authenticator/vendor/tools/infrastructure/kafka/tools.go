@@ -26,7 +26,7 @@ func prepareProducerMessage(
 		msg.Key = sarama.ByteEncoder(key)
 	}
 
-	msg.Headers = make([]sarama.RecordHeader, 0, len(headers) + 1)
+	msg.Headers = make([]sarama.RecordHeader, 0, len(headers)+1)
 	if header := getOperationIdHeader(ctx); header != nil {
 		msg.Headers = append(msg.Headers, *header)
 	}
@@ -44,7 +44,7 @@ func prepareProducerMessage(
 func getOperationIdHeader(ctx context.Context) *sarama.RecordHeader {
 	if id, ok := tracing.OperationIDFromContext(ctx); ok {
 		return &sarama.RecordHeader{
-			Key: []byte(headerKeyOperationID),
+			Key:   []byte(headerKeyOperationID),
 			Value: id.Bytes(),
 		}
 	}

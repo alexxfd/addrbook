@@ -2,15 +2,22 @@ package postgresql
 
 import (
 	"database/sql"
+	"reflect"
 
 	"tools/errors"
 )
 
-func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) error {
+func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) (err error) {
+	if rows != nil {
+		defer func() {
+			if errClose := rows.Close(); err == nil {
+				err = ConvertPgError(errClose)
+			}
+		}()
+	}
 	if errQuery != nil {
 		return errQuery
 	}
-	defer rows.Close()
 
 	columns, err := rows.Columns()
 	if err != nil {
@@ -33,37 +40,37 @@ func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []st
 
 func HandleQueryResultWithScan[T any](rows *sql.Rows, err error, output *[]T) error {
 	handler := func(columns []string, scanner RowScanner) error {
-		var (
-			scannedValue T
-			argsToScan   []interface{}
+		var scannedValue T
 
-			err error
-		)
-
-		if m, ok := interface{}(&scannedValue).(GetArgsMapper); ok {
-			argsToScan, err = getArgsToScan(columns, m.GetArgsMap())
-		} else {
-			err = errors.Wrapf(errors.ErrInternalError, "type %T does not support GetArgsMapper interface", scannedValue)
-		}
-
-		if err != nil {
+		switch argsToScan, err := getArgsToScan(columns, &scannedValue); err {
+		case nil:
+			if errScan := scanner.Scan(argsToScan...); errScan == nil {
+				*output = append(*output, scannedValue)
+			} else {
+				return errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
+			}
+		default:
 			return err
 		}
 
-		if errScan := scanner.Scan(argsToScan...); errScan != nil {
-			return errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
-		}
-
-		*output = append(*output, scannedValue)
 		return nil
 	}
 
 	return HandleQueryResult(rows, err, handler)
 }
 
-func getArgsToScan(columns []string, argsMap map[string]interface{}) ([]interface{}, error) {
-	res := make([]interface{}, 0, len(columns))
+func getArgsToScan(columns []string, val interface{}) ([]interface{}, error) {
+	var argsMap map[string]interface{}
 
+	if mapper, ok := val.(GetArgsMapper); ok {
+		argsMap = mapper.GetArgsMap()
+	} else if m, ok := getArgsMap(val); ok {
+		argsMap = m
+	} else {
+		return nil, errors.Wrapf(errors.ErrInternalError, "unable to reflect type %T", val)
+	}
+
+	res := make([]interface{}, 0, len(columns))
 	for _, colName := range columns {
 		if arg, ok := argsMap[colName]; ok {
 			res = append(res, arg)
@@ -73,6 +80,39 @@ func getArgsToScan(columns []string, argsMap map[string]interface{}) ([]interfac
 	}
 
 	return res, nil
+}
+
+func getArgsMap(v interface{}) (map[string]interface{}, bool) {
+	valPtr := reflect.ValueOf(v)
+	if valPtr.Kind() != reflect.Pointer {
+		return nil, false
+	}
+
+	val := reflect.Indirect(valPtr)
+	if val.Kind() != reflect.Struct {
+		return nil, false
+	}
+
+	structFields := reflect.VisibleFields(val.Type())
+	res := make(map[string]interface{}, len(structFields))
+	for _, structField := range structFields {
+		if !structField.IsExported() {
+			continue
+		}
+
+		field := val.FieldByName(structField.Name)
+
+		fieldName := structField.Name
+		if tagDb := structField.Tag.Get(tagNameDb); tagDb != "" {
+			if fieldName = tagDb; fieldName == "-" {
+				continue
+			}
+		}
+
+		res[fieldName] = field.Addr().Interface()
+	}
+
+	return res, true
 }
 
 var (
@@ -85,7 +125,12 @@ type (
 		Scan(dest ...interface{}) error
 	}
 
+	// TODO addrbook: ? оно нам надо ?
 	GetArgsMapper interface {
-		GetArgsMap(excludedCols ...string) map[string]interface{}
+		GetArgsMap() map[string]interface{}
 	}
+)
+
+const (
+	tagNameDb = "db"
 )

@@ -60,6 +60,11 @@ type (
 		Tls *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
 	}
 
+	Auth struct {
+		Username string `json:"username" yaml:"username"`
+		Password string `json:"password" yaml:"password"`
+	}
+
 	decoder interface {
 		Decode(v interface{}) error
 	}
