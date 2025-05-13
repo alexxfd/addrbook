@@ -6,7 +6,7 @@ import (
 	"tools/errors"
 )
 
-func HandleQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) error {
+func HandleAndCloseQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) error {
 	if errQuery != nil {
 		return errQuery
 	}
@@ -48,7 +48,7 @@ func HandleQueryResultWithScan[T GetArgsMapper](rows *sql.Rows, err error, outpu
 		return nil
 	}
 
-	return HandleQueryResult(rows, err, handler)
+	return HandleAndCloseQueryResult(rows, err, handler)
 }
 
 func getArgsToScan(columns []string, argsMap map[string]interface{}) ([]interface{}, error) {

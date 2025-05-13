@@ -105,7 +105,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	handlerDb := func(ctx context.Context) error {
 		switch conn, err := cfg.Pgsql.Init(); err {
 		case nil:
-			if err := conn.Ping(ctx); err != nil {
+			if err := conn.PingContext(ctx); err != nil {
 				return err
 			}
 
@@ -119,7 +119,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 
 	handlerMq := func(ctx context.Context) error {
 		panic("TODO addrbook: implement")
-		switch p, err := cfg.Kafka.InitProducer(ctx); err {
+		switch p, err := cfg.Kafka.InitProducer(); err {
 		case nil:
 			res.msgqueue = p
 		default:

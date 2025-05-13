@@ -46,7 +46,7 @@ func deleteNotificationsByNumber(ctx context.Context, exec execer, numbers []uin
 	}
 
 	strNumbers := make([]string, 0, len(numbers))
-	for _, num := range number {
+	for _, num := range numbers {
 		strNumbers = append(strNumbers, strconv.FormatUint(num, 10))
 	}
 

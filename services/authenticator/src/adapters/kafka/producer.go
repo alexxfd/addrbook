@@ -19,23 +19,27 @@ func New(p *NativeProducer) *Producer {
 	return &Producer{producer: p}
 }
 
-func (p *Producer) ProduceEvent(ctx context.Context, event types.EventDTO) error {
+func (p *Producer) ProduceEvent(ctx context.Context, ev *types.EventDTO) error {
 	return tracing.SpanWrap(ctx, "kafka.ProduceEvent", func(ctx context.Context) error {
+		if ev == nil {
+			return errors.Wrap(errors.ErrInvalidArgument, "nil event")
+		}
+
 		key, headers := []byte(ev.Login), map[string][]byte{}
 		data, err := marshalDto(ctx, ev)
 		if err != nil {
 			return err
 		}
-		_, _, err = p.producer.ProduceSync(ctx, topicNotifications, key, headers, data)
+		_, _, err = p.producer.Produce(ctx, topicNotifications, key, headers, data)
 		return errors.Wrap(err, "event produce")
 	})
 }
 
 func (p *Producer) AsyncProduceEvents(
 	ctx context.Context,
-	events ...types.EventDTO,
 	out chan<- types.EventDTOWithError,
 	stopper chan<- struct{},
+	events ...*types.EventDTO,
 ) {
 	var wg sync.WaitGroup
 	defer func() {
@@ -55,12 +59,11 @@ func (p *Producer) AsyncProduceEvents(
 	}
 
 	tracing.SpanWrap(ctx, "kafka.AsyncProduceEvents", func(ctx context.Context) (errProduce error) {
-		for _, event := range events {
-			ev := event
+		for _, ev := range events {
 			key, headers, callback := []byte(ev.Login), map[string][]byte{}, makeCallback(ev)
 			data, err := marshalDto(ctx, ev)
 			if err != nil {
-				out <- types.EventDTOWithError{Event: &ev, Error: err}
+				out <- types.EventDTOWithError{Event: ev, Error: err}
 				if errProduce != nil {
 					errProduce = err
 				}
@@ -108,7 +111,7 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 	const nanosecInSecond = 1000000000
 
 	if ev == nil {
-		return nil
+		return nil, nil
 	}
 
 	nanosec := ev.Ts.UTC().Nanosecond()
@@ -125,8 +128,6 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 	switch ev.Action {
 	case types.UserActionCreated:
 		eventProto.Action = authenticator.Event_UserCreated
-	case types.UserActionEdited:
-		eventProto.Action = authenticator.Event_UserEdited
 	case types.UserActionDeleted:
 		eventProto.Action = authenticator.Event_UserDeleted
 	case types.UserActionLogin:
@@ -152,7 +153,7 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 }
 
 type (
-	NativeProducer = kafka.AsyncProducer
+	NativeProducer = kafka.Producer
 
 	Producer struct {
 		producer *NativeProducer

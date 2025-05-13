@@ -47,7 +47,7 @@ func getUserLogins(ctx context.Context, q querier) (logins []string, err error) 
 
 	rows, err := q.QueryContext(ctx, query)
 
-	err = pg.HandleQueryResult(rows, err, func(_ []string, scan pg.RowScanner) error {
+	err = pg.HandleAndCloseQueryResult(rows, err, func(_ []string, scan pg.RowScanner) error {
 		var login string
 
 		if errScan := rows.Scan(&login); errScan != nil {

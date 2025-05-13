@@ -162,7 +162,7 @@ func (a *Adapter) GetLoginByToken(ctx context.Context, token types.UUID) (login 
 
 func (a *Adapter) HandleEvents(
 	ctx context.Context,
-	handler func(context.Context, types.EventDTO) (handled bool),
+	handler func(context.Context, *types.EventDTO) (handled bool),
 	limit uint64,
 ) error {
 	return tracing.SpanWrap(ctx, "postgresql.HandleEvents", func(ctx context.Context) error {

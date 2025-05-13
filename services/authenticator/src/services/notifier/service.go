@@ -6,8 +6,7 @@ import (
 
 	"authenticator/src/types"
 
-	"tools/errors"
-	"tools/observability/tracing"
+	"tools/log"
 )
 
 func New(handler EventHandler, producer Producer, period, timeout time.Duration, eventsLimit uint64) *Notifier {
@@ -15,7 +14,7 @@ func New(handler EventHandler, producer Producer, period, timeout time.Duration,
 		period = defaultPeriod
 	}
 	if timeout == 0 {
-		timeout = defaultTieout
+		timeout = defaultTimeout
 	}
 
 	return &Notifier{
@@ -29,8 +28,8 @@ func New(handler EventHandler, producer Producer, period, timeout time.Duration,
 
 // TODO addrbook: заиспользовать AddEventToSpan в составных операциях (если они будут)
 func (n Notifier) RunNotificationsHandlerCycle(ctx context.Context) {
-	eventHandler := func(ctx context.Context, ev *types.EventDTO) bool {
-		if err := n.producer.Produce(ctx, ev); err != nil {
+	eventsHandler := func(ctx context.Context, ev *types.EventDTO) bool {
+		if err := n.producer.ProduceEvent(ctx, *ev); err != nil {
 			log.Errorf("notification produce error: %s", err.Error())
 			return false
 		}
@@ -38,20 +37,27 @@ func (n Notifier) RunNotificationsHandlerCycle(ctx context.Context) {
 		return true
 	}
 
-	for ctx.Err() == nil {
+	ticker := time.NewTicker(n.period)
+	defer ticker.Stop()
+
+	for {
 		ctxSingle, cancel := ctx, func() {}
 		if n.timeout > 0 {
-			ctxSingle, cancel = context.WithTimeout(ctx, timeout)
+			ctxSingle, cancel = context.WithTimeout(ctx, n.timeout)
 		}
 
-		eventsHandled = 0
 		if err := n.handler.HandleEvents(ctxSingle, eventsHandler, n.eventsLimit); err != nil {
 			// TODO addrbook: ? накрутить метрики ?
 			log.Errorf("Event handle failed due to %s", err.Error())
 		}
 
 		cancel()
-		time.Sleep(n.period)
+
+		select {
+		case <-ctx.Done():
+			break
+		case <-ticker.C:
+		}
 	}
 }
 
@@ -67,7 +73,7 @@ type (
 	}
 
 	EventHandler interface {
-		HandleEvents(ctx context.Context, handler func(context.Context, types.EventDTO) bool, limit uint64) (handled bool, err error)
+		HandleEvents(ctx context.Context, handler func(context.Context, *types.EventDTO) bool, limit uint64) error
 	}
 
 	Producer interface {
@@ -77,5 +83,5 @@ type (
 
 const (
 	defaultTimeout = time.Second
-	defaultPeriod  = 30 * timeout
+	defaultPeriod  = 30 * defaultTimeout
 )

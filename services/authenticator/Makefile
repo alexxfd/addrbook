@@ -17,15 +17,14 @@ test/unit:
 
 .PHONY: test/migrations
 test/migrations:
-	echo "TODO addrbook: допилить"
-	exit 1
 	docker container run --rm \
 	--volume `pwd`/migrations/postgresql:/var/migrations \
 	--network host \
-	--env POSTGRES_HOST="10.5.0.3" \
-	--env POSTGRES_USERNAME="user" \
-	--env POSTGRES_PASSWORD="secret" \
-	--env POSTGRES_DATABASE="test_service" \
+	--env POSTGRES_HOST="localhost" \
+	--env POSTGRES_PORT="45432" \
+	--env POSTGRES_USERNAME="tester" \
+	--env POSTGRES_PASSWORD="megasecret" \
+	--env POSTGRES_DATABASE="authenticator_test" \
 	--env POSTGRES_SSL="disable" \
 	--env MIGRATIONS_DIR="changelog" \
 	--env GOOSE_ACTION="up" \
@@ -35,7 +34,6 @@ test/migrations:
 
 .PHONY: test/integration
 test/integration: test/migrations
-	# TODO addrbook: накатить миграции (сама СУБД будет поднята через compose для тестовой инфры)
 	go clean -testcache
 	INT_TEST_KAFKA_HOST="localhost:49094" \
 	INT_TEST_PG_ENABLED="1" \
