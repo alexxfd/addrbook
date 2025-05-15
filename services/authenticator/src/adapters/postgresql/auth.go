@@ -14,14 +14,14 @@ import (
 )
 
 func New(db *postgresql.DB) *Adapter {
-	if db != nil {
+	if db == nil {
 		log.Fatal("postgresql connection cannot be nil")
 	}
 
 	return &Adapter{db: db}
 }
 
-func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token string, err error) {
+func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token types.UUID, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.CreateToken", func(ctx context.Context) error {
 		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Поиск пользователя по логину с блокировкой на чтение (чтобы никто не удалил запись) с проверкой пароля
@@ -36,7 +36,7 @@ func (a *Adapter) CreateToken(ctx context.Context, login, password string) (toke
 			}
 
 			// Создание нового токена
-			token := newID()
+			token = newID()
 			if err := addToken(ctx, tx, token, login); err != nil {
 				return err
 			}
@@ -49,7 +49,7 @@ func (a *Adapter) CreateToken(ctx context.Context, login, password string) (toke
 				ts:     timeNow(),
 			}
 
-			if err := addNotification(ctx, tx, &newNotification); err != nil {
+			if _, err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
 
@@ -60,17 +60,11 @@ func (a *Adapter) CreateToken(ctx context.Context, login, password string) (toke
 	return
 }
 
-func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
+func (a *Adapter) DeleteToken(ctx context.Context, token types.UUID) error {
 	return tracing.SpanWrap(ctx, "postgresql.DeleteToken", func(ctx context.Context) error {
-		tokenUUID, err := parseStrID(token)
-		if err != nil {
-			tracing.AddErrorToSpan(ctx, err, map[string]interface{}{"token": token})
-			return errors.Wrap(errors.ErrInvalidArgument, "invalid token")
-		}
-
 		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Удаление токена из БД
-			login, err := deleteTokenAndGetLogin(ctx, tx, tokenUUID)
+			login, err := deleteTokenAndGetLogin(ctx, tx, token)
 			if err != nil {
 				return errors.Wrap(err, "token delete")
 			}
@@ -83,7 +77,7 @@ func (a *Adapter) DeleteToken(ctx context.Context, token string) error {
 				ts:     timeNow(),
 			}
 
-			if err := addNotification(ctx, tx, &newNotification); err != nil {
+			if _, err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
 
@@ -108,7 +102,7 @@ func (a *Adapter) CreateUser(ctx context.Context, login, password string) error 
 				action: types.UserActionCreated.ToUint(),
 				ts:     timeNow(),
 			}
-			if err := addNotification(ctx, tx, &newNotification); err != nil {
+			if _, err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
 
@@ -133,7 +127,9 @@ func (a *Adapter) DeleteUser(ctx context.Context, login string) error {
 	return tracing.SpanWrap(ctx, "postgresql.DeleteUser", func(ctx context.Context) error {
 		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Удаление пользователя
-			return errors.ErrNotImplemented
+			if err := deleteUser(ctx, tx, login); err != nil {
+				return errors.Wrap(err, "user remove")
+			}
 
 			// Добавление уведомления в очередь на отправку
 			newNotification := notification{
@@ -142,7 +138,7 @@ func (a *Adapter) DeleteUser(ctx context.Context, login string) error {
 				action: types.UserActionDeleted.ToUint(),
 				ts:     timeNow(),
 			}
-			if err := addNotification(ctx, tx, &newNotification); err != nil {
+			if _, err := addNotification(ctx, tx, &newNotification); err != nil {
 				return errors.Wrap(err, "notification create")
 			}
 

@@ -43,14 +43,14 @@ func getUserPassword(ctx context.Context, q querier, login string, querySuffix s
 }
 
 func getUserLogins(ctx context.Context, q querier) (logins []string, err error) {
-	const query = "select id from users"
+	const query = "select login from users"
 
 	rows, err := q.QueryContext(ctx, query)
 
 	err = pg.HandleAndCloseQueryResult(rows, err, func(_ []string, scan pg.RowScanner) error {
 		var login string
 
-		if errScan := rows.Scan(&login); errScan != nil {
+		if errScan := scan.Scan(&login); errScan != nil {
 			return errors.Wrapf(errors.ErrInternalError, "db row scan error: %s", errScan.Error())
 		}
 
@@ -59,7 +59,7 @@ func getUserLogins(ctx context.Context, q querier) (logins []string, err error) 
 		return nil
 	})
 
-	return logins, nil
+	return
 }
 
 func (u *user) GetArgsMap(excluded ...string) map[string]interface{} {

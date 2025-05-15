@@ -20,17 +20,9 @@ test/migrations:
 	docker container run --rm \
 	--volume `pwd`/migrations/postgresql:/var/migrations \
 	--network host \
-	--env POSTGRES_HOST="localhost" \
-	--env POSTGRES_PORT="45432" \
-	--env POSTGRES_USERNAME="tester" \
-	--env POSTGRES_PASSWORD="megasecret" \
-	--env POSTGRES_DATABASE="authenticator_test" \
-	--env POSTGRES_SSL="disable" \
-	--env MIGRATIONS_DIR="changelog" \
-	--env GOOSE_ACTION="up" \
 	--workdir "/var/migrations" \
 	test-service-goose:local \
-	./migrate.sh
+	goose postgres "host=localhost port=45432 user=tester password=megasecret dbname=authenticator_test sslmode=disable" --dir=changelog up
 
 .PHONY: test/integration
 test/integration: test/migrations

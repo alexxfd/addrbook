@@ -12,7 +12,19 @@ if [ -n "$POSTGRES_CONNECTION_STRING" ]; then
 		exit 1
 	fi
 
-	goose postgres "$POSTGRES_CONNECTION_STRING" --dir="$MIGRATIONS_DIR" up
+	step=0
+	while true; do
+		if goose postgres "$POSTGRES_CONNECTION_STRING" --dir="$MIGRATIONS_DIR" up; then
+			break
+		fi
+
+	step=`expr $step + 1`
+	if [ $step > 10 ]; then
+		exit 1
+	fi
+
+	sleep 1
+	done
 else
 	echo "postgresql connection string (POSTGRES_CONNECTION_STRING) was not set -  migrations step will be skipped"
 fi

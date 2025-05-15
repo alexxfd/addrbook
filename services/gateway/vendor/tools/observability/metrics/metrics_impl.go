@@ -1,11 +1,12 @@
 package metrics
 
 import (
-	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
 	"time"
+
+	"tools/errors"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
@@ -75,7 +76,7 @@ func Init(namespace, serviceName string) error {
 	}
 
 	// Kafka
-	res.kafkaMsgCount = prometheus.NewCounterVec(
+	res.kafkaMsgTotalCount = prometheus.NewCounterVec(
 		prometheus.CounterOpts{
 			Namespace: namespace,
 			Subsystem: serviceName,
@@ -84,7 +85,20 @@ func Init(namespace, serviceName string) error {
 		},
 		[]string{labelDirectionName, labelTopicName},
 	)
-	if err := res.registry.Register(res.kafkaMsgCount); err != nil {
+	if err := res.registry.Register(res.kafkaMsgTotalCount); err != nil {
+		return err
+	}
+
+	res.kafkaMsgErrorCount = prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: namespace,
+			Subsystem: serviceName,
+			Name:      "kafka_messages_error_count",
+			Help:      "Kafka failed messages count (produced or consumed)",
+		},
+		[]string{labelDirectionName, labelTopicName, labelErrorName},
+	)
+	if err := res.registry.Register(res.kafkaMsgTotalCount); err != nil {
 		return err
 	}
 
@@ -173,7 +187,7 @@ func (w workerImpl) HandleIncomingGrpcRequest(method string, respCode int, durat
 	}
 }
 
-func (w workerImpl) HandleKafkaMessage(isConsumed bool, topic string) {
+func (w workerImpl) HandleKafkaMessage(isConsumed bool, topic string, err error) {
 	const (
 		directionProduced = "produce"
 		directionConsumed = "consume"
@@ -185,7 +199,12 @@ func (w workerImpl) HandleKafkaMessage(isConsumed bool, topic string) {
 	}
 
 	labels := prometheus.Labels{labelDirectionName: direction, labelTopicName: topic}
-	w.kafkaMsgCount.With(labels).Inc()
+	w.kafkaMsgTotalCount.With(labels).Inc()
+
+	if err != nil {
+		labels[labelErrorName] = errors.Cause(err).Error()
+		w.kafkaMsgErrorCount.With(labels).Inc()
+	}
 }
 
 type (
@@ -202,7 +221,10 @@ type (
 		httpIncomingReqDurationSec *prometheus.SummaryVec
 
 		// Счётчик отправленных/полученных сообщений в kafka
-		kafkaMsgCount *prometheus.CounterVec
+		kafkaMsgTotalCount *prometheus.CounterVec
+
+		// Счётчик ошибок отправки/получения сообщений в kafka
+		kafkaMsgErrorCount *prometheus.CounterVec
 
 		// Счётчик входящих GRPC-запросов
 		grpcIncomingReqTotalCount *prometheus.CounterVec
@@ -231,6 +253,7 @@ const (
 	labelCodeName   = "code"
 	labelMethodName = "method"
 	labelTopicName  = "topic"
+	labelErrorName  = "error_message"
 
 	labelDirectionName = "direction"
 )

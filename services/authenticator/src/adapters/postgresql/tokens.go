@@ -20,12 +20,12 @@ func addToken(ctx context.Context, exec execer, token id, login string) error {
 
 func deleteTokenAndGetLogin(ctx context.Context, q querier, token id) (login string, err error) {
 	const query = "delete from tokens where token=$1 returning login"
-	err = pg.ConvertPgError(q.QueryRowContext(ctx, query, token).Scan(&err))
+	err = pg.ConvertPgError(q.QueryRowContext(ctx, query, token).Scan(&login))
 	return
 }
 
 func getLoginByToken(ctx context.Context, q querier, token id) (login string, err error) {
 	const query = "select login from tokens where token=$1"
-	err = pg.ConvertPgError(q.QueryRowContext(ctx, query, token).Scan(&err))
+	err = pg.ConvertPgError(q.QueryRowContext(ctx, query, token).Scan(&login))
 	return
 }

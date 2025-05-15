@@ -7,7 +7,11 @@ import (
 	"tools/errors"
 )
 
-func HandleAndCloseQueryResult(rows *sql.Rows, errQuery error, handler func(columns []string, scanner RowScanner) error) (err error) {
+func HandleAndCloseQueryResult(
+	rows *sql.Rows,
+	errQuery error,
+	handler func(columns []string, scanner RowScanner) error,
+) (err error) {
 	if rows != nil {
 		defer func() {
 			if errClose := rows.Close(); err == nil {
@@ -125,9 +129,8 @@ type (
 		Scan(dest ...interface{}) error
 	}
 
-	// TODO addrbook: ? оно нам надо ?
 	GetArgsMapper interface {
-		GetArgsMap() map[string]interface{}
+		GetArgsMap(excluded ...string) map[string]interface{}
 	}
 )
 

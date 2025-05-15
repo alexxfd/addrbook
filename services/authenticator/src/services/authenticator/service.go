@@ -17,7 +17,7 @@ func New(db DatabaseAdapter, adminToken string) *Authenticator {
 }
 
 func (auth Authenticator) Login(ctx context.Context, login, password string) (string, error) {
-	var token string
+	var token types.UUID
 
 	err := tracing.SpanWrap(ctx, "authenticator.Login", func(ctx context.Context) error {
 		var err error
@@ -30,12 +30,17 @@ func (auth Authenticator) Login(ctx context.Context, login, password string) (st
 		return err
 	})
 
-	return token, err
+	return token.String(), err
 }
 
-func (auth Authenticator) Logout(ctx context.Context, token string) error {
+func (auth Authenticator) Logout(ctx context.Context, tokenStr string) error {
 	return tracing.SpanWrap(ctx, "authenticator.Logout", func(ctx context.Context) error {
-		err := auth.db.DeleteToken(ctx, token)
+		token, err := types.ParseUUIDString(tokenStr)
+		if err != nil {
+			return err
+		}
+
+		err = auth.db.DeleteToken(ctx, token)
 
 		if errors.Is(err, errors.ErrNotFound) {
 			log.Warnf("trying logout unexisted token: %s", token)
@@ -128,8 +133,8 @@ type (
 	}
 
 	DatabaseAdapter interface {
-		CreateToken(ctx context.Context, login, password string) (token string, err error)
-		DeleteToken(ctx context.Context, token string) error
+		CreateToken(ctx context.Context, login, password string) (token types.UUID, err error)
+		DeleteToken(ctx context.Context, token types.UUID) error
 		CreateUser(ctx context.Context, login, password string) error
 		DeleteUser(ctx context.Context, login string) error
 		UsersLoginList(ctx context.Context) (logins []string, err error)
