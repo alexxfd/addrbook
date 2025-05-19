@@ -1,16 +1,16 @@
-FROM golang:1.22-alpine AS builder
+FROM golang:1.23-alpine AS builder
 
 RUN apk add make
 ADD . /tmp/service
 RUN cd /tmp/service && make build/service
 
-FROM alpine:3
+FROM test-service-goose:local
 
 COPY --from=builder /tmp/service/bin/authenticator /bin/authenticator
-COPY /tmp/service/run_with_migrations.sh /bin/run.sh
-COPY /tmp/service/migrations/postgresql /etc/migrations/postgresql
+COPY --from=builder /tmp/service/run_with_migrations.sh /bin/run.sh
+COPY --from=builder /tmp/service/migrations/postgresql/changelog /etc/migrations/postgresql
 
-ENV POSTGRES_CONNECTION_STRING
-ENV MIGRATIONS_DIR_PATH="/etc/migrations/postgresql"
+ENV POSTGRES_CONNECTION_STRING=""
+ENV MIGRATIONS_DIR="/etc/migrations/postgresql"
 
-ENTRYPOINT ["/bin/run.sh"]
+ENTRYPOINT ["/bin/run.sh", "/bin/authenticator"]

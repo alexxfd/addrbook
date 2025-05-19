@@ -130,11 +130,11 @@ func (c clients) Close() {
 
 type (
 	Config struct {
-		Service initialize.ServiceConfig `json:"service",yaml:"service"`
+		Service initialize.ServiceConfig `json:"service" yaml:"service"`
 
-		Addrbook      *initialize.ClientConfig `json:"addrbook,omitempty",yaml:"addrbook,omitempty"`
-		Authenticator *initialize.ClientConfig `json:"authenticator,omitempty",yaml:"authenticator,omitempty"`
-		EventLog      *initialize.ClientConfig `json:"event_log,omitempty",yaml:"event_log,omitempty"`
+		Addrbook      *initialize.ClientConfig `json:"addrbook,omitempty" yaml:"addrbook,omitempty"`
+		Authenticator *initialize.ClientConfig `json:"authenticator,omitempty" yaml:"authenticator,omitempty"`
+		EventLog      *initialize.ClientConfig `json:"event_log,omitempty" yaml:"event_log,omitempty"`
 	}
 
 	clients struct {

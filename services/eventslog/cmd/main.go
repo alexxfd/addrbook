@@ -192,10 +192,10 @@ func (c clients) Close() {
 
 type (
 	Config struct {
-		Service initialize.ServiceConfig `json:"service",yaml:"service"`
+		Service initialize.ServiceConfig `json:"service" yaml:"service"`
 
-		Pgsql initialize.PostgresConfig `json:"postgresql",yaml:"postgresql"`
-		Kafka initialize.KafkaConfig    `json:"kafka",yaml:"kafka"`
+		Pgsql initialize.PostgresConfig `json:"postgresql" yaml:"postgresql"`
+		Kafka initialize.KafkaConfig    `json:"kafka" yaml:"kafka"`
 	}
 
 	clients struct {

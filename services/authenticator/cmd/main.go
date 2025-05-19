@@ -111,6 +111,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 
 			res.database = conn
 		default:
+			log.Errorf("Database connect error: %s", err.Error())
 			return err
 		}
 
@@ -118,11 +119,11 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	}
 
 	handlerMq := func(ctx context.Context) error {
-		panic("TODO addrbook: implement")
 		switch p, err := cfg.Kafka.InitProducer(); err {
 		case nil:
 			res.msgqueue = p
 		default:
+			log.Errorf("Messagequeue connect error: %s", err.Error())
 			return err
 		}
 
@@ -151,12 +152,12 @@ func (c clients) Close() {
 
 type (
 	Config struct {
-		Service initialize.ServiceConfig `json:"service",yaml:"service"`
+		Service initialize.ServiceConfig `json:"service" yaml:"service"`
 
-		Pgsql initialize.PostgresConfig `json:"postgresql",yaml:"postgresql"`
-		Kafka initialize.KafkaConfig    `json:"kafka",yaml:"kafka"`
+		Pgsql initialize.PostgresConfig `json:"postgresql" yaml:"postgresql"`
+		Kafka initialize.KafkaConfig    `json:"kafka" yaml:"kafka"`
 
-		AdminToken string `json:"admin_token",yaml:"admin_token"`
+		AdminToken string `json:"admin_token" yaml:"admin_token"`
 	}
 
 	clients struct {

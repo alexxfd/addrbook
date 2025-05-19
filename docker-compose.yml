@@ -34,6 +34,9 @@ services:
         - test-service-authenticator:local
     image: test-service-authenticator:local
     command: -config_file=/etc/service/config.yaml -log_level=debug
+    environment:
+        # TODO addrbook: ? научиться выцеплять из конфига внутри контейнера ?
+      - POSTGRES_CONNECTION_STRING=host=postgres port=5432 user=user password=secret database=authenticator sslmode=disable
     depends_on:
       - jaeger
       - kafka
@@ -129,7 +132,6 @@ services:
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
     ports:
-      # TODO: ? не выдавать порт ?
       - 9090:9090
     depends_on:
       - gateway

@@ -98,7 +98,7 @@ func Init(namespace, serviceName string) error {
 		},
 		[]string{labelDirectionName, labelTopicName, labelErrorName},
 	)
-	if err := res.registry.Register(res.kafkaMsgTotalCount); err != nil {
+	if err := res.registry.Register(res.kafkaMsgErrorCount); err != nil {
 		return err
 	}
 
