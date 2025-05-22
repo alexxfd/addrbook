@@ -1,8 +1,6 @@
 module gateway
 
-go 1.23.0
-
-toolchain go1.24.1
+go 1.24.0
 
 require (
 	api v0.0.0

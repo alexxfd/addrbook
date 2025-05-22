@@ -1,6 +1,6 @@
 module eventslog
 
-go 1.22.11
+go 1.24.0
 
 require (
 	api v0.0.0

@@ -35,6 +35,7 @@ func (p *Producer) ProduceEvent(ctx context.Context, ev *types.EventDTO) error {
 	})
 }
 
+// TODO addrbook: выпилить или заиспользовать+протестировать
 func (p *Producer) AsyncProduceEvents(
 	ctx context.Context,
 	out chan<- types.EventDTOWithError,

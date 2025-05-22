@@ -1,8 +1,6 @@
 module tools
 
-go 1.23.0
-
-toolchain go1.24.1
+go 1.24.0
 
 require (
 	github.com/IBM/sarama v1.45.1
