@@ -42,3 +42,13 @@ swagger/gateway:
 	docker run --rm --volume ".:/mounted" \
 	ghcr.io/ogen-go/ogen:v1.9.0 \
 	--package gateway --target mounted/generated/swagger/gateway --clean mounted/apis/swagger/gateway.yaml
+
+.PHONY: test/e2e
+test/e2e:
+	go clean -testcache
+	GATEWAY_IS_ENABLED="1" \
+	GATEWAY_HOST="localhost:42000" \
+	GATEWAY_TLS="1" \
+	GATEWAY_CA_PATH="/Users/aleksey.fadeev/personal/alexfd/test_project/tls/certs/rootCA.pem" \
+	GATEWAY_ADMIN_TOKEN="megasecrettoken" \
+	go test -v $$(go list ./... | grep -v vendor) -tags e2e

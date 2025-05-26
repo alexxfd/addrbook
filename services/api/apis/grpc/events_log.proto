@@ -3,6 +3,8 @@ syntax = "proto3";
 package eventslog;
 option go_package = "test_service/src/generated/grpc/eventslog";
 
+import "google/protobuf/timestamp.proto";
+
 service EventsLog {
     rpc GetEventsLog(EventsLogRequest) returns (EventsLogResponse) {}
 }
@@ -28,8 +30,10 @@ message Event {
 		ContactUpdated = 7;
 	}
 
-	uint64 event_id = 1;
-	string user_login = 2;
-	uint64 contact_id = 3;
-	ActionsEnum action = 4;
+	uint64 number = 1;
+    bytes  event_id = 2;
+    string user_login = 3;
+	bytes contact_id = 4;
+    ActionsEnum action = 5;
+    google.protobuf.Timestamp ts = 6;
 }

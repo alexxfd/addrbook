@@ -16,46 +16,44 @@ func SetLevel(level logLevel) {
 	defaultLogger.setLevel(level)
 }
 
-// TODO addrbook: сделать настройку уровня логгирования
-
 func Debug(args ...interface{}) {
-	log.Print(prepareArgsList(levelDebugPrefix, args...)...)
+	defaultLogger.Print(prepareArgsList(levelDebugPrefix, args...)...)
 }
 
 func Debugf(format string, args ...interface{}) {
-	log.Printf(levelDebugPrefix+" "+format, args...)
+	defaultLogger.Printf(levelDebugPrefix+" "+format, args...)
 }
 
 func Info(args ...interface{}) {
-	log.Print(prepareArgsList(levelInfoPrefix, args...)...)
+	defaultLogger.Print(prepareArgsList(levelInfoPrefix, args...)...)
 }
 
 func Infof(format string, args ...interface{}) {
-	log.Printf(levelInfoPrefix+" "+format, args...)
+	defaultLogger.Printf(levelInfoPrefix+" "+format, args...)
 }
 
 func Warn(args ...interface{}) {
-	log.Print(prepareArgsList(levelWarnPrefix, args...)...)
+	defaultLogger.Print(prepareArgsList(levelWarnPrefix, args...)...)
 }
 
 func Warnf(format string, args ...interface{}) {
-	log.Printf(levelWarnPrefix+" "+format, args...)
+	defaultLogger.Printf(levelWarnPrefix+" "+format, args...)
 }
 
 func Error(args ...interface{}) {
-	log.Print(prepareArgsList(levelErrorPrefix, args...)...)
+	defaultLogger.Print(prepareArgsList(levelErrorPrefix, args...)...)
 }
 
 func Errorf(format string, args ...interface{}) {
-	log.Printf(levelErrorPrefix+" "+format, args...)
+	defaultLogger.Printf(levelErrorPrefix+" "+format, args...)
 }
 
 func Fatal(args ...interface{}) {
-	log.Fatal(prepareArgsList(levelFatalPrefix, args...)...)
+	defaultLogger.Fatal(prepareArgsList(levelFatalPrefix, args...)...)
 }
 
 func Fatalf(format string, args ...interface{}) {
-	log.Fatalf(levelFatalPrefix+" "+format, args...)
+	defaultLogger.Fatalf(levelFatalPrefix+" "+format, args...)
 }
 
 func (l loggerImpl) Debug(args ...interface{}) {

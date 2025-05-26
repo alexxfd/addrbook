@@ -11,6 +11,7 @@ import (
 	"tools/infrastructure/postgresql"
 	"tools/log"
 	"tools/observability/tracing"
+	toolsTypes "tools/types"
 )
 
 func New(db *postgresql.DB) *Adapter {
@@ -21,7 +22,7 @@ func New(db *postgresql.DB) *Adapter {
 	return &Adapter{db: db}
 }
 
-func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token types.UUID, err error) {
+func (a *Adapter) CreateToken(ctx context.Context, login, password string) (token toolsTypes.UUID, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.CreateToken", func(ctx context.Context) error {
 		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Поиск пользователя по логину с блокировкой на чтение (чтобы никто не удалил запись) с проверкой пароля
@@ -60,7 +61,7 @@ func (a *Adapter) CreateToken(ctx context.Context, login, password string) (toke
 	return
 }
 
-func (a *Adapter) DeleteToken(ctx context.Context, token types.UUID) error {
+func (a *Adapter) DeleteToken(ctx context.Context, token toolsTypes.UUID) error {
 	return tracing.SpanWrap(ctx, "postgresql.DeleteToken", func(ctx context.Context) error {
 		return postgresql.WithTx(ctx, a.db, func(ctx context.Context, tx *postgresql.Tx) error {
 			// Удаление токена из БД
@@ -147,7 +148,7 @@ func (a *Adapter) DeleteUser(ctx context.Context, login string) error {
 	})
 }
 
-func (a *Adapter) GetLoginByToken(ctx context.Context, token types.UUID) (login string, err error) {
+func (a *Adapter) GetLoginByToken(ctx context.Context, token toolsTypes.UUID) (login string, err error) {
 	err = tracing.SpanWrap(ctx, "postgresql.LoginByToken", func(ctx context.Context) error {
 		var err error
 		login, err = getLoginByToken(ctx, a.db, token)

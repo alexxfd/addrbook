@@ -3,16 +3,17 @@ package main
 import (
 	"context"
 	"flag"
+	"io"
 	"os/signal"
 	"syscall"
 	"time"
 
+	mqConnector "authenticator/src/adapters/kafka"
 	dbConnector "authenticator/src/adapters/postgresql"
 	apiAuthGrpc "authenticator/src/api/server/grpc"
 	srvAuthenticator "authenticator/src/services/authenticator"
-	mqConnector "tools/infrastructure/kafka"
+	srvNotifier "authenticator/src/services/notifier"
 
-	"tools/infrastructure/postgresql"
 	"tools/initialize"
 	"tools/log"
 	"tools/utils"
@@ -30,12 +31,6 @@ var (
 )
 
 func main() {
-	// TODO addrbook: проинициализировать сервис шлюза
-	// 1) подключиться к БД (postgresql)
-	// 2) подключиться к кафке
-	// 3) подключиться к jaeger
-	// 4) включить ручку метрик
-	// 5) не забыть про цикл пинга соединений (ожидание готовности БД и прочих при инициализации)
 	flag.Parse()
 
 	switch *logLevelParam {
@@ -67,8 +62,8 @@ func main() {
 	cfg.Service.Metrics.Init(ctx, "", "", errgrp)
 
 	// Инициализация внешних подключений
-	// TODO addrbook: запилить подключение к кафке и postgresql
 	clients := initClients(ctx, &cfg)
+	defer clients.Close()
 
 	// TLS для сервера
 	tlsServerCfg := cfg.Service.Tls.TlsConfig()
@@ -76,11 +71,19 @@ func main() {
 	apiAuthGrpc.RunService(
 		ctx,
 		cfg.Service.Port,
-		srvAuthenticator.New(dbConnector.New(clients.database), cfg.AdminToken),
+		srvAuthenticator.New(clients.database, cfg.AdminToken),
 		errgrp,
 		tlsServerCfg,
 	)
-	// TODO addrbook: запустить разгребатор-отправлятор событий
+
+	// Запуск "разгребатора" очереди сообщений на отправку
+	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0, 1024)
+	errgrp.Go(func() error {
+		log.Debug("Starting notify sender cycle")
+		notifySender.RunNotificationsHandlerCycle(ctx)
+		return nil
+	})
+
 	log.Info("authenticator is running now")
 
 	errgrp.Wait()
@@ -109,7 +112,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 				return err
 			}
 
-			res.database = conn
+			res.database, res.dbCloser = dbConnector.New(conn), conn
 		default:
 			log.Errorf("Database connect error: %s", err.Error())
 			return err
@@ -121,7 +124,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	handlerMq := func(ctx context.Context) error {
 		switch p, err := cfg.Kafka.InitProducer(); err {
 		case nil:
-			res.msgqueue = p
+			res.msgqueue, res.mqCloser = mqConnector.New(p), p
 		default:
 			log.Errorf("Messagequeue connect error: %s", err.Error())
 			return err
@@ -137,14 +140,14 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 }
 
 func (c clients) Close() {
-	if c.database != nil {
-		if err := c.database.Close(); err != nil {
+	if c.dbCloser != nil {
+		if err := c.dbCloser.Close(); err != nil {
 			log.Errorf("database client closing error: %s", err.Error())
 		}
 	}
 
-	if c.msgqueue != nil {
-		if err := c.msgqueue.Close(); err != nil {
+	if c.mqCloser != nil {
+		if err := c.mqCloser.Close(); err != nil {
 			log.Errorf("message queue client closing error: %s", err.Error())
 		}
 	}
@@ -161,8 +164,11 @@ type (
 	}
 
 	clients struct {
-		database *postgresql.DB
+		database *dbConnector.Adapter
 		msgqueue *mqConnector.Producer
+
+		dbCloser io.Closer
+		mqCloser io.Closer
 	}
 )
 

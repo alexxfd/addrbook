@@ -11,6 +11,64 @@ import (
 	_ "github.com/lib/pq"
 )
 
+func ConvertPgError(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return errors.ErrNotFound
+	}
+
+	if sqlState, ok := err.(interface{ SQLState() string }); ok {
+		log.Debugf("sql error (%w) state: %s", err, sqlState.SQLState())
+		var errBase error
+		switch state := strings.ToUpper(sqlState.SQLState()); state {
+		case "22P02", //invalid_text_representation
+			"22P03": // invalid_binary_representation
+			errBase = errors.ErrInvalidArgument
+		case "23505": // unique_violation
+			errBase = errors.ErrAlreadyExists
+		case "3D000": // invalid_catalog_name
+			errBase = errors.ErrInternalError
+		case "42701", // duplicate_column
+			"42P03", // duplicate_cursor
+			"42P04", // duplicate_database
+			"42723", // duplicate_function
+			"42P05", // duplicate_prepared_statement
+			"42P06", // duplicate_schema
+			"42P07", // duplicate_table
+			"42712", // duplicate_alias
+			"42710": // duplicate_object
+			errBase = errors.ErrAlreadyExists
+		default:
+			errBase = errors.ErrInternalError
+			// TODO: запилить преобразование ошибки
+			// https://www.postgresql.org/docs/current/errcodes-appendix.html
+		}
+
+		if errBase != nil {
+			err = errors.Wrap(errBase, err.Error())
+		}
+	}
+
+	return err
+}
+
+func HandleExecResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
+	if err = ConvertPgError(errSrc); err != nil {
+		return
+	}
+
+	affected, err := res.RowsAffected()
+	wasAffected = affected > 0
+	if err != nil {
+		err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
+	}
+
+	return
+}
+
 func ConnectToDB(host string, opts ...ConnectorOption) (*DB, error) {
 	cfg := &config{
 		host: host,
@@ -25,39 +83,6 @@ func ConnectToDB(host string, opts ...ConnectorOption) (*DB, error) {
 	}
 
 	return sql.Open(driverName, cfg.makeConnString())
-}
-
-func ConvertPgError(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	if errors.Is(err, sql.ErrNoRows) {
-		return errors.ErrNotFound
-	}
-
-	if sqlState, ok := err.(interface{ SQLState() string }); ok {
-		log.Debugf("sql error (%w) state: %s", err, sqlState.SQLState())
-		var errBase error
-		switch state := strings.ToUpper(sqlState.SQLState()); state {
-		// case "22P02": //invalid_text_representation
-		// 	errBase = errors.ErrInvalidArgument
-		case "23505": // unique_violation
-			errBase = errors.ErrAlreadyExists
-		case "3D000": // invalid_catalog_name
-			errBase = errors.ErrInternalError
-		default:
-			errBase = errors.ErrInternalError
-			// TODO: запилить преобразование ошибки
-			// https://www.postgresql.org/docs/current/errcodes-appendix.html
-		}
-
-		if errBase != nil {
-			err = errors.Wrap(errBase, err.Error())
-		}
-	}
-
-	return err
 }
 
 func WithAuthentication(username, password string) ConnectorOption {
@@ -121,18 +146,6 @@ func (cfg *config) makeConnString() string {
 	}
 
 	return connStr
-}
-
-func handleResult(res sql.Result, errSrc error) (wasAffected bool, err error) {
-	if err = ConvertPgError(errSrc); err != nil {
-		return
-	}
-
-	affected, err := res.RowsAffected()
-	wasAffected = affected > 0
-	err = errors.Wrapf(errors.ErrInternalError, "get rows affected: %s", err.Error())
-
-	return
 }
 
 type (

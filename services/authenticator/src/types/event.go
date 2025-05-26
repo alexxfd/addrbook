@@ -4,6 +4,7 @@ import (
 	"time"
 
 	"tools/errors"
+	"tools/types"
 )
 
 type (
@@ -14,7 +15,7 @@ type (
 
 	EventDTO struct {
 		Number uint64
-		Id     UUID
+		Id     types.UUID
 		Login  string
 		Action userAction
 		Ts     time.Time
@@ -63,9 +64,9 @@ func (a *userAction) FromUint(v uint8) (err error) {
 
 const (
 	userActionUnknown userAction = iota
-	UserActionCreated userAction = iota
-	UserActionEdited  userAction = iota
-	UserActionDeleted userAction = iota
-	UserActionLogin   userAction = iota
-	UserActionLogout  userAction = iota
+	UserActionCreated
+	UserActionEdited
+	UserActionDeleted
+	UserActionLogin
+	UserActionLogout
 )

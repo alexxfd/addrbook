@@ -5,7 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 
-	"authenticator/src/types"
+	"tools/types"
 
 	"tools/errors"
 	"tools/log"

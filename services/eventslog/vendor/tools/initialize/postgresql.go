@@ -1,12 +1,10 @@
 package initialize
 
 import (
-	"context"
-
 	"tools/infrastructure/postgresql"
 )
 
-func (cfg *PostgresConfig) Init(ctx context.Context) (*postgresql.DB, error) {
+func (cfg PostgresConfig) Init() (*postgresql.DB, error) {
 	var opts []postgresql.ConnectorOption
 
 	if cfg.Port > 0 {
@@ -34,13 +32,8 @@ type (
 		Port   uint16 `json:"port" yaml:"port"`
 		DbName string `json:"dbname" yaml:"dbname"`
 
-		Auth *PgAuth `json:"auth,omitempty" yaml:"auth,omitempty"`
-		Ssl  *PgSSL  `json:"ssl,omitempty" yaml:"ssl,omitempty"`
-	}
-
-	PgAuth struct {
-		Username string `json:"username" yaml:"username"`
-		Password string `json:"password" yaml:"password"`
+		Auth *Auth  `json:"auth,omitempty" yaml:"auth,omitempty"`
+		Ssl  *PgSSL `json:"ssl,omitempty" yaml:"ssl,omitempty"`
 	}
 
 	PgSSL struct {

@@ -72,10 +72,6 @@ func traceInfoFromConsumerMessage(
 	return ctx
 }
 
-// TODO addrbook: запилить формирование sarama.ProduceMessage из DTO-шек
-// TODO addrbook: запилить парсинг sarama.ConsumerMessage в DTO-шки
-// TODO addrbook: запилить формирование ProducerMessage.Metadata (callback для отправки в канал и не только)
-
 type (
 	ProducerMessage = sarama.ProducerMessage
 

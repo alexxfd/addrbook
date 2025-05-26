@@ -6,7 +6,9 @@ import (
 
 	"authenticator/src/types"
 
+	"tools/errors"
 	"tools/log"
+	"tools/observability/tracing"
 )
 
 func New(handler EventHandler, producer Producer, period, timeout time.Duration, eventsLimit uint64) *Notifier {
@@ -26,10 +28,9 @@ func New(handler EventHandler, producer Producer, period, timeout time.Duration,
 	}
 }
 
-// TODO addrbook: заиспользовать AddEventToSpan в составных операциях (если они будут)
 func (n Notifier) RunNotificationsHandlerCycle(ctx context.Context) {
 	eventsHandler := func(ctx context.Context, ev *types.EventDTO) bool {
-		if err := n.producer.ProduceEvent(ctx, *ev); err != nil {
+		if err := n.producer.ProduceEvent(ctx, ev); err != nil {
 			log.Errorf("notification produce error: %s", err.Error())
 			return false
 		}
@@ -41,17 +42,21 @@ func (n Notifier) RunNotificationsHandlerCycle(ctx context.Context) {
 	defer ticker.Stop()
 
 	for {
-		ctxSingle, cancel := ctx, func() {}
-		if n.timeout > 0 {
-			ctxSingle, cancel = context.WithTimeout(ctx, n.timeout)
-		}
+		tracing.SpanWrap(ctx, "notifier.NotificationsHandlerCycleIteration", func(ctx context.Context) error {
+			if n.timeout > 0 {
+				ctxSingle, cancel := context.WithTimeout(ctx, n.timeout)
+				defer cancel()
+				ctx = ctxSingle
+			}
 
-		if err := n.handler.HandleEvents(ctxSingle, eventsHandler, n.eventsLimit); err != nil {
-			// TODO addrbook: ? накрутить метрики ?
-			log.Errorf("Event handle failed due to %s", err.Error())
-		}
+			if err := n.handler.HandleEvents(ctx, eventsHandler, n.eventsLimit); err != nil {
+				// TODO addrbook: ? накрутить метрики ?
+				log.Errorf("Event handle failed due to %s", err.Error())
+				return errors.Wrap(err, "event handle")
+			}
 
-		cancel()
+			return nil
+		}, tracing.WithNewRoot())
 
 		select {
 		case <-ctx.Done():
@@ -77,7 +82,7 @@ type (
 	}
 
 	Producer interface {
-		ProduceEvent(context.Context, types.EventDTO) error
+		ProduceEvent(context.Context, *types.EventDTO) error
 	}
 )
 

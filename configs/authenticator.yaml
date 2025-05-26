@@ -16,6 +16,8 @@ service:
     url: /metrics
     port: 8081
 
+admin_token: 'megasecrettoken'
+
 kafka:
   hosts:
     - kafka:9092

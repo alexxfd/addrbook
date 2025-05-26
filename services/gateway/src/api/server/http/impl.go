@@ -85,6 +85,10 @@ func (impl *handlerImpl) UsersLoginList(ctx context.Context, params gateway.User
 // Events list
 func (impl *handlerImpl) EventsList(ctx context.Context, params gateway.EventsListParams) ([]gateway.Event, error) {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
+	// // First event number to read. On absence, events will be read since begin.
+	// FirstNumber OptUint64
+	// // Events count to read. On absence, all events since first_number will be read.
+	// Count OptUint64
 	return nil, errors.ErrNotImplemented
 }
 

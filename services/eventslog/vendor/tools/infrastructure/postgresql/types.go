@@ -29,5 +29,6 @@ func (p *JSON) Scan(src interface{}) error {
 
 type (
 	// TODO addrbook: ? сделать шаблонизацию ?
+	// TODO addrbook: протестить
 	JSON json.RawMessage
 )

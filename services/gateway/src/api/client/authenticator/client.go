@@ -12,7 +12,7 @@ import (
 	"tools/infrastructure/grpc"
 )
 
-func New(host string, tlsCfg *tls.Config) (*Client, error) {
+func New(ctx context.Context, host string, tlsCfg *tls.Config) (*Client, error) {
 	opts := append(make([]grpc.ClientOption, 0, 2), grpc.WithErrorConvert())
 
 	if tlsCfg != nil {
@@ -23,6 +23,11 @@ func New(host string, tlsCfg *tls.Config) (*Client, error) {
 
 	grpcClient, err := grpc.GetClient(host, opts...)
 	if err != nil {
+		return nil, err
+	}
+
+	if err := grpc.WaitForClientReady(ctx, grpcClient); err != nil {
+		grpcClient.Close()
 		return nil, err
 	}
 

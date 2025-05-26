@@ -1,9 +1,12 @@
 package grpc
 
 import (
+	"context"
+
 	"tools/log"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/connectivity"
 )
 
 // TODO addrbook: вкрячить метрики
@@ -23,34 +26,22 @@ func GetClient(host string, opts ...ClientOption) (*grpc.ClientConn, error) {
 		return nil, err
 	}
 
-	// TODO addrbook: разобраться с conn.WaitForStateChange(ctx context.Context, sourceState connectivity.State) bool - оно тут надо?
-	// TODO addrbook: разобраться с устаревшим DialContext (Connect() - experimental, мб просто пинговать готовность - conn.State() == connectivity.Ready ?)
-	/*// A blocking dial blocks until the clientConn is ready.
-	for {
-		s := cc.GetState()
-		if s == connectivity.Idle {
-			cc.Connect()
-		}
-		if s == connectivity.Ready {
-			return cc, nil
-		} else if cc.dopts.copts.FailOnNonTempDialError && s == connectivity.TransientFailure {
-			if err = cc.connectionError(); err != nil {
-				terr, ok := err.(interface {
-					Temporary() bool
-				})
-				if ok && !terr.Temporary() {
-					return nil, err
-				}
-			}
-		}
-		if !cc.WaitForStateChange(ctx, s) {
-			// ctx got timeout or canceled.
-			if err = cc.connectionError(); err != nil && cc.dopts.returnLastError {
-				return nil, err
-			}
-			return nil, ctx.Err()
-		}
-	}*/
-
 	return conn, nil
+}
+
+func WaitForClientReady(ctx context.Context, conn *grpc.ClientConn) (err error) {
+	for err = ctx.Err(); err == nil; {
+		switch state := conn.GetState(); state {
+		case connectivity.Idle:
+			conn.Connect()
+		case connectivity.Ready:
+			return nil
+		default:
+			if !conn.WaitForStateChange(ctx, state) {
+				err = ctx.Err()
+			}
+		}
+	}
+
+	return
 }

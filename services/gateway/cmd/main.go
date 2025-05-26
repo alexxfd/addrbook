@@ -8,10 +8,10 @@ import (
 	"time"
 
 	clientAuthenticator "gateway/src/api/client/authenticator"
+	clientEventslog "gateway/src/api/client/eventslog"
 	apiGatewayHttp "gateway/src/api/server/http"
 	logicAuthenticator "gateway/src/logic/authenticator"
-	// mqConnector "test_service/src/infrastructure/kafka"
-	// dbConnector "test_service/src/infrastructure/postgresql"
+	logicEventslog "gateway/src/logic/eventslog"
 
 	"tools/initialize"
 	"tools/log"
@@ -31,7 +31,7 @@ var (
 
 func main() {
 	// TODO addrbook: проинициализировать сервис шлюза
-	// 4) подключиться к сервисам аутентификатора, адресной книги и журнала событий (из него выцепляем события по grpc)
+	// 4) подключиться к сервисам адресной книги и журнала событий (из него выцепляем события по grpc)
 	// 5) не забыть про цикл пинга соединений (ожидание готовности БД и прочих при инициализации)
 	flag.Parse()
 
@@ -65,11 +65,11 @@ func main() {
 
 	// Инициализация внешних подключений
 	clients := initClients(ctx, &cfg)
+	defer clients.Close()
 
 	var (
 		// TODO addrbook: проинициализировать
 		addrbookHandler apiGatewayHttp.AddrbookHandler
-		eventsHandler   apiGatewayHttp.EventsHandler
 	)
 
 	// TLS для сервера
@@ -80,7 +80,7 @@ func main() {
 		cfg.Service.Port,
 		addrbookHandler,
 		logicAuthenticator.New(clients.authenticator),
-		eventsHandler,
+		logicEventslog.New(clients.eventslog),
 		errgrp,
 		tlsServerCfg,
 	)
@@ -107,25 +107,50 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 
 	authTlsCfg := cfg.Authenticator.Tls.TlsConfig()
 	handlerAuth := func(ctx context.Context) error {
-		client, err := clientAuthenticator.New(cfg.Authenticator.Host, authTlsCfg)
-		if err == nil {
+		switch client, err := clientAuthenticator.New(ctx, cfg.Authenticator.Host, authTlsCfg); err {
+		case nil:
 			res.authenticator = client
+		default:
+			log.Errorf("authenticator connection failed: %s", err.Error())
+			return err
 		}
-		return err
+
+		return nil
+	}
+
+	evLogTlsCfg := cfg.EventLog.Tls.TlsConfig()
+	handlerEvLog := func(ctx context.Context) error {
+		switch client, err := clientEventslog.New(ctx, cfg.EventLog.Host, evLogTlsCfg); err {
+		case nil:
+			res.eventslog = client
+		default:
+			log.Errorf("eventslog connection failed: %s", err.Error())
+			return err
+		}
+
+		return nil
 	}
 
 	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerAuth) })
+	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerEvLog) })
 
 	return res
 }
 
 func (c clients) Close() {
-	// TODO addrbook: добавить закрытие остальных клиентов
 	if c.authenticator != nil {
 		if err := c.authenticator.Close(); err != nil {
 			log.Errorf("authenticator client close error: %s", err.Error())
 		}
 	}
+
+	if c.eventslog != nil {
+		if err := c.eventslog.Close(); err != nil {
+			log.Errorf("eventslog client close error: %s", err.Error())
+		}
+	}
+
+	// TODO addrbook: добавить закрытие остальных клиентов
 }
 
 type (
@@ -139,6 +164,7 @@ type (
 
 	clients struct {
 		authenticator *clientAuthenticator.Client
+		eventslog     *clientEventslog.Client
 	}
 )
 

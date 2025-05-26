@@ -15,3 +15,7 @@ service:
     enabled: true
     url: /metrics
     port: 8081
+
+kafka:
+  hosts:
+    - kafka:9092
