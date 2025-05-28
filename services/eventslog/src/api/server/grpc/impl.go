@@ -4,10 +4,14 @@ import (
 	"context"
 	"crypto/tls"
 
+	"eventslog/src/types"
+
 	"api/generated/grpc/eventslog"
 	"tools/infrastructure/grpc"
+	"tools/log"
 
 	"golang.org/x/sync/errgroup"
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func RunService(
@@ -17,6 +21,10 @@ func RunService(
 	errgrp *errgroup.Group,
 	tlsCfg *tls.Config,
 ) {
+	if eventsHandler == nil {
+		log.Fatal("eventslog handler cannot be nil")
+	}
+
 	opts := append(make([]grpc.ServerOption, 0, 2), grpc.WithErrorConvert())
 
 	if tlsCfg != nil {
@@ -29,18 +37,61 @@ func RunService(
 		Desc: &eventslog.EventsLog_ServiceDesc,
 		Impl: &handlerImpl{handler: eventsHandler},
 	}
+
 	grpc.RunService(ctx, servicePort, handler, errgrp, opts...)
 }
 
-// TODO addrbook: запилить запуск grpc-сервера аутентификатора
-// TODO addrbook: запилить методы сервера
+func (srv handlerImpl) GetEventsLog(
+	ctx context.Context,
+	req *eventlog.EventsLogRequest,
+) (*eventslog.EventsLogResponse, error) {
+	eventListDTO, err := srv.handler.GetEventsLog(ctx, req.GetFirstEventNumber(), req.GetEventsCount())
+	if err != nil {
+		return nil, err
+	}
+
+	evs := make([]*eventslog.Event, 0, len(eventListDTO))
+	for _, evDTO := range eventListDTO {
+		ev := &eventslog.Event{
+			Number:    evDTO.Number,
+			EventId:   evDTO.EventId[:],
+			UserLogin: evDTO.UserLogin,
+			ContactId: evDTO.ContactId[:],
+			Ts:        timestamppb.New(evDTO.Ts),
+		}
+
+		switch evDTO.Action {
+		case ActionUserCreated:
+			ev.Action = eventslog.Event_UserCreated
+		case ActionUserDeleted:
+			ev.Action = eventslog.Event_UserDeleted
+		case ActionUserLogin:
+			ev.Action = eventslog.Event_UserLoggedIn
+		case ActionUserLogout:
+			ev.Action = eventslog.Event_UserLoggedOut
+		case ActionContactCreated:
+			ev.Action = eventslog.Event_ContactCreated
+		case ActionContactDeleted:
+			ev.Action = eventslog.Event_ContactDeleted
+		case ActionContactUpdated:
+			ev.Action = eventslog.Event_ContactUpdated
+		default:
+			ev.Action = eventslog.Event_Unknown
+		}
+
+		evs = append(evs, ev)
+	}
+
+	return &eventslog.EventsLogResponse{Events: evs}, nil
+}
 
 type (
-	EventsHandler interface{}
+	EventsHandler interface {
+		GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error)
+	}
 
 	handlerImpl struct {
 		eventslog.UnimplementedEventsLogServer
-
 		handler EventsHandler
 	}
 )

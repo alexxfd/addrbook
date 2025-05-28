@@ -109,6 +109,10 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 		switch conn, err := cfg.Pgsql.Init(); err {
 		case nil:
 			if err := conn.PingContext(ctx); err != nil {
+				if err := conn.Close(); err != nil {
+					log.Errorf("Database connection close failed due to %s", err.Error())
+				}
+
 				return err
 			}
 

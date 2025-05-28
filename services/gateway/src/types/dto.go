@@ -5,8 +5,6 @@ import (
 
 	"tools/errors"
 	"tools/types"
-
-	"github.com/google/uuid"
 )
 
 func (t Token) String() string {
@@ -25,7 +23,7 @@ type (
 
 	Token string
 
-	UserID = uuid.UUID
+	UserID = types.UUID
 
 	action uint8
 )
@@ -40,8 +38,6 @@ func (a action) String() string {
 		return "unknown"
 	case ActionUserCreated:
 		return "user_created"
-	case ActionUserEdited:
-		return "user_edited"
 	case ActionUserDeleted:
 		return "user_deleted"
 	case ActionUserLogin:
@@ -62,7 +58,6 @@ func (a action) String() string {
 func (a *action) FromUint(v uint8) (err error) {
 	switch actionNum := action(v); actionNum {
 	case ActionUserCreated,
-		ActionUserEdited,
 		ActionUserDeleted,
 		ActionUserLogin,
 		ActionUserLogout,
@@ -80,7 +75,6 @@ func (a *action) FromUint(v uint8) (err error) {
 const (
 	actionUnknown action = iota
 	ActionUserCreated
-	ActionUserEdited
 	ActionUserDeleted
 	ActionUserLogin
 	ActionUserLogout

@@ -109,21 +109,15 @@ func bytesToInt(b []byte) int {
 }
 
 func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
-	const nanosecInSecond = 1000000000
-
 	if ev == nil {
 		return nil, nil
 	}
 
-	nanosec := ev.Ts.UTC().Nanosecond()
 	eventProto := authenticator.Event{
 		Number:  ev.Number,
 		EventId: ev.Id[:],
 		Login:   ev.Login,
-		Ts: &timestamppb.Timestamp{
-			Seconds: int64(nanosec / nanosecInSecond),
-			Nanos:   int32(nanosec % nanosecInSecond),
-		},
+		Ts: timestamppb.New(ev.Ts),
 	}
 
 	switch ev.Action {
