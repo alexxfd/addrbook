@@ -43,7 +43,7 @@ func RunService(
 
 func (srv handlerImpl) GetEventsLog(
 	ctx context.Context,
-	req *eventlog.EventsLogRequest,
+	req *eventslog.EventsLogRequest,
 ) (*eventslog.EventsLogResponse, error) {
 	eventListDTO, err := srv.handler.GetEventsLog(ctx, req.GetFirstEventNumber(), req.GetEventsCount())
 	if err != nil {
@@ -61,19 +61,19 @@ func (srv handlerImpl) GetEventsLog(
 		}
 
 		switch evDTO.Action {
-		case ActionUserCreated:
+		case types.ActionUserCreated:
 			ev.Action = eventslog.Event_UserCreated
-		case ActionUserDeleted:
+		case types.ActionUserDeleted:
 			ev.Action = eventslog.Event_UserDeleted
-		case ActionUserLogin:
+		case types.ActionUserLogin:
 			ev.Action = eventslog.Event_UserLoggedIn
-		case ActionUserLogout:
+		case types.ActionUserLogout:
 			ev.Action = eventslog.Event_UserLoggedOut
-		case ActionContactCreated:
+		case types.ActionContactCreated:
 			ev.Action = eventslog.Event_ContactCreated
-		case ActionContactDeleted:
+		case types.ActionContactDeleted:
 			ev.Action = eventslog.Event_ContactDeleted
-		case ActionContactUpdated:
+		case types.ActionContactUpdated:
 			ev.Action = eventslog.Event_ContactUpdated
 		default:
 			ev.Action = eventslog.Event_Unknown

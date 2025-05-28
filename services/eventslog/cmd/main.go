@@ -9,11 +9,11 @@ import (
 	"time"
 
 	mqConnector "eventslog/src/adapters/kafka"
-	dbConnector "eventslog/src/adapters/postgresql"
+	dbConnector "eventslog/src/adapters/scylladb"
 	apiEvLogGrpc "eventslog/src/api/server/grpc"
-	// srvAuthenticator "eventslog/src/services/authenticator"
-	// srvNotifier "authenticator/src/services/notifier"
+	srvStorage "eventslog/src/services/storage"
 
+	"tools/errors"
 	"tools/initialize"
 	"tools/log"
 	"tools/utils"
@@ -65,25 +65,18 @@ func main() {
 	clients := initClients(ctx, &cfg)
 	defer clients.Close()
 
-	// TLS для сервера
-	tlsServerCfg := cfg.Service.Tls.TlsConfig()
-
+	eventsStorage := srvStorage.New(clients.database)
 	apiEvLogGrpc.RunService(
 		ctx,
 		cfg.Service.Port,
-		srvAuthenticator.New(clients.database, cfg.AdminToken),
+		eventsStorage,
 		errgrp,
-		tlsServerCfg,
+		cfg.Service.Tls.TlsConfig(),
 	)
 
-	t.Fatal("TODO addrbook: запустить читателя/читателей из очередей сообщений (от аутентификатора и адресной книги)")
-
-	// Запуск "разгребатора" очереди сообщений на отправку
-	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0, 1024)
 	errgrp.Go(func() error {
-		log.Debug("Starting notify sender cycle")
-		notifySender.RunNotificationsHandlerCycle(ctx)
-		return nil
+		err := clients.msgqueue.ConsumeEvent(ctx, eventsStorage)
+		return errors.Wrap(err, "authenticator notifications consume")
 	})
 
 	log.Info("eventslog is running now")
@@ -110,15 +103,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	handlerDb := func(ctx context.Context) error {
 		switch conn, err := cfg.Scylla.Init(); err {
 		case nil:
-			if err := conn.PingContext(ctx); err != nil {
-				if err := conn.Close(); err != nil {
-					log.Errorf("Database connection close failed due to %s", err.Error())
-				}
-
-				return err
-			}
-
-			res.database, res.dbCloser = dbConnector.New(conn), conn
+			res.database, res.dbCloser = dbConnector.New(conn), &dummyCloser{conn}
 		default:
 			log.Errorf("Database connect error: %s", err.Error())
 			return err
@@ -128,9 +113,9 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	}
 
 	handlerMq := func(ctx context.Context) error {
-		switch c, err := cfg.Kafka.InitConsumer(); err {
+		switch c, err := cfg.Kafka.InitConsumerGroup(); err {
 		case nil:
-			res.msgqueue, res.mqCloser = mqConnector.New(c), p
+			res.msgqueue, res.mqCloser = mqConnector.New(c), c
 		default:
 			log.Errorf("Messagequeue connect error: %s", err.Error())
 			return err
@@ -159,6 +144,11 @@ func (c clients) Close() {
 	}
 }
 
+func (dc dummyCloser) Close() error {
+	dc.c.Close()
+	return nil
+}
+
 type (
 	Config struct {
 		Service initialize.ServiceConfig `json:"service" yaml:"service"`
@@ -171,10 +161,14 @@ type (
 
 	clients struct {
 		database *dbConnector.Adapter
-		msgqueue *mqConnector.Producer
+		msgqueue *mqConnector.Consumer
 
 		dbCloser io.Closer
 		mqCloser io.Closer
+	}
+
+	dummyCloser struct {
+		c interface{ Close() }
 	}
 )
 

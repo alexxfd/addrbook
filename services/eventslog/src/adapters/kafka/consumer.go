@@ -2,7 +2,6 @@ package kafka
 
 import (
 	"context"
-	"sync"
 
 	"eventslog/src/types"
 
@@ -10,21 +9,21 @@ import (
 	"tools/errors"
 	"tools/infrastructure/kafka"
 	"tools/observability/tracing"
+	toolsTypes "tools/types"
 
 	"github.com/golang/protobuf/proto"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func New(c *NativeConsumer) *Consumer {
 	return &Consumer{consumer: c}
 }
 
-func (c Consumer) ConsumeAuthenticatorEvent(ctx context.Context, handler EventsHandler) error {
-	h := func(ctx context.Context, data []byte, info *kafka.ConsumedMessageInfo) bool {
+func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error {
+	authEventsHandler := func(ctx context.Context, data []byte, _ *kafka.ConsumedMessageInfo) bool {
 		var isHandled bool
 
-		_ := tracing.SpanWrap(ctx, "consumer.ConsumeAuthenticatorEvent", func(ctx context.Context) error {
-			ev, err := unmarshalDTO(ctx, data, info)
+		_ = tracing.SpanWrap(ctx, "consumer.ConsumeEvent.authenticator", func(ctx context.Context) error {
+			ev, err := unmarshalAuthDTO(ctx, data)
 			if err != nil {
 				// Пришло битое сообщение - пропускаем
 				isHandled = true
@@ -51,11 +50,15 @@ func (c Consumer) ConsumeAuthenticatorEvent(ctx context.Context, handler EventsH
 		return isHandled
 	}
 
-	topicHandlers := map[string]kafka.ConsumerTopicHandlerFunc{topicNotifications: h}
-	return c.Consume(ctx, topicHandlers)
+	// TODO addrbook: добавить чтение уведомлений из топика адресной книги
+	topicHandlers := map[string]kafka.ConsumerTopicHandlerFunc{
+		topicAuthenticatorNotifications: authEventsHandler,
+	}
+
+	return c.consumer.Consume(ctx, topicHandlers)
 }
 
-func unmarshalDto(ctx context.Context, data []byte, info *kafka.ConsumedMessageInfo) (*types.EventDTO, error) {
+func unmarshalAuthDTO(ctx context.Context, data []byte) (*types.EventDTO, error) {
 	var authEvent authenticator.Event
 	if err := proto.Unmarshal(data, &authEvent); err != nil {
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "authenticator event deserialize"), nil)
@@ -80,50 +83,10 @@ func unmarshalDto(ctx context.Context, data []byte, info *kafka.ConsumedMessageI
 	}
 
 	var err error
-	if res.EventId, err = types.ParseUUIDBytes(res.EventId); err != nil {
+	if res.EventId, err = toolsTypes.ParseUUIDBytes(authEvent.EventId); err != nil {
 		attrs := map[string]interface{}{"event.id": res.EventId}
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "authenticator event ID parse"), attrs)
-		return nil, errors.Wrap(err.ErrInvalidArgument, "event ID parse")
-	}
-
-	return res, nil
-}
-func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
-	const nanosecInSecond = 1000000000
-
-	if ev == nil {
-		return nil, nil
-	}
-
-	eventProto := authenticator.Event{
-		Number:  ev.Number,
-		EventId: ev.Id[:],
-		Login:   ev.Login,
-		Ts:      timestamppb.New(ev.Ts),
-	}
-
-	switch ev.Action {
-	case types.UserActionCreated:
-		eventProto.Action = authenticator.Event_UserCreated
-	case types.UserActionDeleted:
-		eventProto.Action = authenticator.Event_UserDeleted
-	case types.UserActionLogin:
-		eventProto.Action = authenticator.Event_UserLoggedIn
-	case types.UserActionLogout:
-		eventProto.Action = authenticator.Event_UserLoggedOut
-	}
-
-	res, err := proto.Marshal(&eventProto)
-	if err != nil {
-		attributes := map[string]interface{}{
-			"event.number": ev.Number,
-			"event.id":     ev.Id,
-			"event.login":  ev.Login,
-			"event.action": ev.Action,
-			"event.ts":     ev.Ts,
-		}
-		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "event serialize"), attributes)
-		return nil, errors.Wrap(errors.ErrInternalError, "event serialize")
+		return nil, errors.Wrap(errors.ErrInvalidArgument, "event ID parse")
 	}
 
 	return res, nil
@@ -142,5 +105,5 @@ type (
 )
 
 const (
-	topicNotifications = "authenticator.notifications"
+	topicAuthenticatorNotifications = "authenticator.notifications"
 )
