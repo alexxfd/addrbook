@@ -22,7 +22,7 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 	authEventsHandler := func(ctx context.Context, data []byte, _ *kafka.ConsumedMessageInfo) bool {
 		var isHandled bool
 
-		_ = tracing.SpanWrap(ctx, "consumer.ConsumeEvent.authenticator", func(ctx context.Context) error {
+		err := tracing.SpanWrap(ctx, "consumer.ConsumeEvent.authenticator", func(ctx context.Context) error {
 			ev, err := unmarshalAuthDTO(ctx, data)
 			if err != nil {
 				// Пришло битое сообщение - пропускаем
@@ -47,7 +47,7 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 			return nil
 		})
 
-		return isHandled
+		return isHandled || errors.Is(err, errors.ErrInvalidArgument)
 	}
 
 	// TODO addrbook: добавить чтение уведомлений из топика адресной книги

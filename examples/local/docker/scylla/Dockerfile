@@ -1,4 +1,4 @@
-FROM scylladb/scylla:5.2
+FROM scylladb/scylla:2025.2.0-rc1
 
 ADD ./ssl /tmp/scylla/ssl
 RUN cat /tmp/scylla/ssl/config.yaml >> /etc/scylla/scylla.yaml

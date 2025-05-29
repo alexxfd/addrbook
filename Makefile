@@ -44,6 +44,10 @@ test_infrastructure/start:
 test_infrastructure/stop:
 	docker compose -f ./docker-compose-test.yml down
 
+.PHONY: test_infrastructure/status
+test_infrastructure/status:
+	docker compose -f ./docker-compose-test.yml ps -a
+
 # TODO: удалить лишнее, раскомментировать нужное
 # .PHONY: test/unit
 # test/unit:
