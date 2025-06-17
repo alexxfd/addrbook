@@ -1,0 +1,1 @@
+-- TODO addrbook: создать таблицу с PartitionKey UserID(login?), и PKey((user_id/login), timestamp)

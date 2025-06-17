@@ -7,10 +7,6 @@ default:
 build/image/goose:
 	docker build ./local/docker/goose-migrator -f ./local/docker/goose-migrator/Dockerfile -t test-service-goose:local && echo "test-service-goose:local image was built"
 
-.PHONY: build/image/grpc
-build/image/grpc:
-	docker build ./local/docker/golang-grpc -f ./local/docker/golang-grpc/Dockerfile -t test-service-golang-grpc:local && echo "test-service-golang-grpc:local image was built"
-
 .PHONY: tls_certificates
 tls_certificates:
 	./tls/make_certs.sh `pwd`/tls

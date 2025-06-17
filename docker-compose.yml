@@ -1,4 +1,10 @@
 # TODO: удалить лишнее, раскомментировать нужное
+# TODO addrbook: ? запилить healthcheck ?
+# healthcheck:
+#         test: ["CMD", "cqlsh", "-u cassandra", "-p cassandra" ,"-e describe keyspaces"]
+#         interval: 15s
+#         timeout: 10s
+#         retries: 10
 services:
   gateway:
     container_name: test-service-gateway
