@@ -170,59 +170,22 @@ services:
       test_project:
         ipv4_address: 10.5.0.14
   scylla:
+    container_name: test-service-scylladb
     image: scylladb/scylla:2025.2.0-rc1
-    container_name: test-service-scylla
-# TODO addrbook: выпилить примеры
-# https://hub.docker.com/r/bitnami/scylladb - переменные окружения
-# SCYLLADB_INITSCRIPTS_DIR  Path to the ScyllaDB container init scripts directory /docker-entrypoint-initdb.d
-# Примеры переменных
-# Некоторые примеры переменных среды для ScyllaDB в Docker:
-
-# DB_CREATE_KEYSPACE — имя ключевого пространства, которое будет создано при запуске контейнера.
-# REPLICATION_FACTOR — фактор репликации данных.
-# CLASS — стратегия репликации (например, «SimpleStrategy» или «NetworkTopologyStrategy»).
-# 2. Common Environment Variables:
-# SCYLLADB_CLUSTER_NAME: Defines the name of the ScyllaDB cluster (default: My Cluster). 
-# SCYLLADB_DATACENTER: Specifies the datacenter name (default: dc1). 
-# SCYLLADB_ENABLE_REMOTE_CONNECTIONS: Enables or disables connections from remote locations (default: true). 
-# SCYLLADB_ENABLE_RPC: Enables or disables the RPC endpoint (default: false). 
-# SCYLLADB_PASSWORD_SEEDER: Used in conjunction with SCYLLADB_PASSWORD to set the ScyllaDB server password on first run. 
-# SCYLLADB_PASSWORD: Sets the ScyllaDB server password. 
-# SCYLLADB_TRANSPORT_PORT_NUMBER: Specifies the port number for the ScyllaDB transport protocol (default: 7000). 
-# 3. Using Environment Variables with sctool:
-# SCYLLA_MANAGER_CLUSTER: Specifies the default value for the -c or --cluster flag in sctool commands (if applicable).
-# SCYLLA_MANAGER_API_URL: Sets the default value for the --api-url flag in sctool commands, useful for remote Scylla Manager servers. 
-    # volumes:
-    #   - type: volume
-    #     source: scylladblocal
-    #     target: /var/lib/scylla
-    #   - nocopy: true
-    # environment:
-      # - SCYLLADB_CLUSTER_NAME=MyScyllaCluster
-      # - SCYLLADB_DATACENTER=dc1
-      # - SCYLLADB_ENABLE_REMOTE_CONNECTIONS=true
-      # - SCYLLADB_PASSWORD_SEEDER=yes
-      # - SCYLLADB_PASSWORD=my_secret_password
-    #   - SCYLLADB_CLUSTER_NAME=MyCluster
-    #   - SCYLLADB_DATACENTER=dc1
-    #   - SCYLLADB_TLS_CERT_FILE=/tls/scylla.crt
-    #   - SCYLLADB_TLS_KEY_FILE=/tls/scylla.key
-    #   - SCYLLADB_TLS_CA_FILE=/tls/ca.crt
-    #   - SCYLLADB_TLS_ENABLED=true
-    # volumes:
-    #   - ./tls:/tls
-    # build:
-    #   context: ./local/docker/scylla
-    #   dockerfile: Dockerfile
-    #   cache_from:
-    #     - scylla:local
-    # ports:
-    #   - 9042:9042
-    #   - 9100:9100
-    #   - 9180:9180
-    # volumes:
-    #   - ./local/ssl:/etc/scylla/ssl
-    #   - ./local/migrations/scylla:/etc/scylla/migrations
+    healthcheck:
+        test: ["CMD", "/bin/scylla_prepare.sh", "/etc/scylladb/init.cql"]
+        start_period: 10s
+        interval: 5s
+        timeout: 2s
+        retries: 10
+    volumes:
+      - ./local/init/scylladb/init.sh:/bin/scylla_prepare.sh
+      - ./local/init/scylladb/eventslog/init.cql:/etc/scylladb/init.cql
+      - ./local/init/scylladb/eventslog/cqlshrc:/root/.cassandra/cqlshrc
+      - ./local/init/scylladb/eventslog/scylla.yaml:/etc/scylla/scylla.yaml
+      # - ./config/cassandra-rackdc.properties:/etc/scylla/cassandra-rackdc.properties
+      # - /etc/localtime:/etc/localtime:ro # Sync the container's timezone with the host
+      # - ./certs:/etc/scylla/certs
     networks:
       test_project:
         ipv4_address: 10.5.0.15

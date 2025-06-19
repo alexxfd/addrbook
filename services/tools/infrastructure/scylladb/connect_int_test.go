@@ -10,18 +10,28 @@ import (
 	"strconv"
 	"time"
 
+	"tools/infrastructure/scylladb/migrate"
+
 	"testing"
 
 	"github.com/stretchr/testify/require"
 )
 
 func TestConnect(t *testing.T) {
+	const (
+		migrationsDir = "test_data"
+	)
+
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 
-	db = connectToDb(ctx, t)
+	db := connectToDb(ctx, t)
+
+	r := require.New(t)
+	cfgLock := &migrate.MigrationLockConfig{LocksTableName: "tests_locker", LockName: "test_lock"}
+	r.NoError(migrate.MigrateBySession(ctx, db.Session, migrationsDir, cfgLock))
 	// TODO addrbook: проверить миграции (запилить отдельно)
-	t.Fatal("TODO addrbook: implement")
+	// t.Fatal("TODO addrbook: implement")
 }
 
 func connectToDb(ctx context.Context, t *testing.T) *Session {
@@ -60,9 +70,6 @@ func connectToDb(ctx context.Context, t *testing.T) *Session {
 	db, err := Connect([]string{host}, dbOpts...)
 	r.NoError(err, "connect to scylladb")
 	r.NotNil(db)
-
-	var ts time.Time
-	err = db.Query("select toTimestamp(now()) from system.local").WithContext(ctx).Scan(&ts)
-	r.NoError(err, "ping scylladb connection")
+	r.NoError(db.Ping(ctx))
 	return db
 }

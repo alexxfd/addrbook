@@ -83,7 +83,7 @@
 [connection]
 
 ;; The host to connect to
-; hostname = 10.6.0.12
+; hostname = 10.5.0.15
 hostname = 127.0.0.1
 
 ;; The port to connect to (9042 is the native protocol default)

@@ -43,15 +43,16 @@ services:
       - 49042:9042
     healthcheck:
         test: ["CMD", "/bin/scylla_prepare.sh", "/etc/scylladb/init.cql"]
-        start_period: 20s
+        start_period: 10s
         interval: 5s
         timeout: 2s
         retries: 10
     volumes:
       - ./local/init/scylladb/init.sh:/bin/scylla_prepare.sh
-      - ./local/init/scylladb/init_for_tests.cql:/etc/scylladb/init.cql
-      - ./local/init/scylladb/cqlshrc:/root/.cassandra/cqlshrc
-      # - ./config/scylla.yaml:/etc/scylla/scylla.yaml
+      - ./local/init/scylladb/tools_tests/init.cql:/etc/scylladb/init.cql
+      - ./local/init/scylladb/tools_tests/cqlshrc:/var/lib/scylla/.cassandra/cqlshrc
+      - ./local/init/scylladb/tools_tests/credentials:/var/lib/scylla/.cassandra/credentials
+      - ./local/init/scylladb/tools_tests/scylla.yaml:/etc/scylla/scylla.yaml
       # - ./config/cassandra-rackdc.properties:/etc/scylla/cassandra-rackdc.properties
       # - /etc/localtime:/etc/localtime:ro # Sync the container's timezone with the host
       # - ./certs:/etc/scylla/certs
