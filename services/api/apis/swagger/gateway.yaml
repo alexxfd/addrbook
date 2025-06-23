@@ -233,14 +233,16 @@ paths:
       description: "Get events list"
       operationId: eventsList
       parameters:
+        # TODO addrbook: убрать токен авторизации или сделать получение событий по всем пользакам, отсортированные по времени
+        - $ref: '#/components/parameters/AuthorizationToken'
         - $ref: '#/components/parameters/OperationID'
-        - name: first_number
+        - name: first_timestamp
           in: query
           required: false
-          description: "First event number to read. On absence, events will be read since begin"
+          description: "Timestamp of first event timestamp to read. On absence, events will be read since begin"
           schema:
-            type: integer
-            format: uint64
+            type: string
+            format: date-time
         - name: count
           in: query
           required: false
@@ -297,15 +299,19 @@ components:
     Event:
       type: object
       required:
-        - user_id
+        - user_login
         - action
       properties:
-        user_id:
-          type: integer
-          format: uint64
+        user_login:
+          type: string
         contact_id:
           type: integer
           format: uint64
+        created_at:
+          type: string
+          format: date-time
+          description: Event date and time
+          example: "2021-01-30T08:30:00Z"
         action:
           type: string
           enum:

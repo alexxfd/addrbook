@@ -5,17 +5,23 @@ import (
 	"fmt"
 
 	"tools/errors"
-	pg "tools/infrastructure/postgresql"
+	"tools/infrastructure/postgresql"
+	"tools/infrastructure/utils"
 )
+
+func (u *user) GetArgsMap(excluded ...string) map[string]interface{} {
+	res := map[string]interface{}{"login": &u.login, "password": &u.password}
+	return filter(res, excluded...)
+}
 
 func addUser(ctx context.Context, exec execer, u *user) error {
 	const queryFormat = "insert into users (%s) values (%s)"
 
-	argsStr, values := GetNamesAndValuesFromArgsMap(u.GetArgsMap())
+	argsStr, values := utils.GetNamesAndValuesFromArgsMap(u.GetArgsMap())
 
-	query := fmt.Sprintf(queryFormat, argsStr, GetPlaceholdersString(len(values)))
+	query := fmt.Sprintf(queryFormat, argsStr, getPlaceholdersString(len(values)))
 
-	wasAdded, err := pg.HandleExecResult(exec.ExecContext(ctx, query, values...))
+	wasAdded, err := postgresql.HandleExecResult(exec.ExecContext(ctx, query, values...))
 
 	if err == nil && !wasAdded {
 		err = errors.Wrapf(errors.ErrInternalError, "user was not created")
@@ -27,7 +33,7 @@ func addUser(ctx context.Context, exec execer, u *user) error {
 func deleteUser(ctx context.Context, exec execer, login string) error {
 	query := "delete from users where login=$1"
 
-	wasRemoved, err := pg.HandleExecResult(exec.ExecContext(ctx, query, login))
+	wasRemoved, err := postgresql.HandleExecResult(exec.ExecContext(ctx, query, login))
 
 	if err == nil && !wasRemoved {
 		err = errors.ErrNotFound
@@ -38,7 +44,7 @@ func deleteUser(ctx context.Context, exec execer, login string) error {
 
 func getUserPassword(ctx context.Context, q querier, login string, querySuffix string) (password string, err error) {
 	const query = "select password from users where login = $1 "
-	err = pg.ConvertPgError(q.QueryRowContext(ctx, query+querySuffix, login).Scan(&password))
+	err = postgresql.ConvertPgError(q.QueryRowContext(ctx, query+querySuffix, login).Scan(&password))
 	return
 }
 
@@ -47,7 +53,7 @@ func getUserLogins(ctx context.Context, q querier) (logins []string, err error) 
 
 	rows, err := q.QueryContext(ctx, query)
 
-	err = pg.HandleAndCloseQueryResult(rows, err, func(_ []string, scan pg.RowScanner) error {
+	err = postgresql.HandleAndCloseQueryResult(rows, err, func(_ []string, scan utils.RowScanner) error {
 		var login string
 
 		if errScan := scan.Scan(&login); errScan != nil {
@@ -60,11 +66,6 @@ func getUserLogins(ctx context.Context, q querier) (logins []string, err error) 
 	})
 
 	return
-}
-
-func (u *user) GetArgsMap(excluded ...string) map[string]interface{} {
-	res := map[string]interface{}{"login": &u.login, "password": &u.password}
-	return filter(res, excluded...)
 }
 
 type (

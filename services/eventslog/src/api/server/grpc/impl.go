@@ -3,6 +3,7 @@ package grpc
 import (
 	"context"
 	"crypto/tls"
+	"time"
 
 	"eventslog/src/types"
 
@@ -45,7 +46,12 @@ func (srv handlerImpl) GetEventsLog(
 	ctx context.Context,
 	req *eventslog.EventsLogRequest,
 ) (*eventslog.EventsLogResponse, error) {
-	eventListDTO, err := srv.handler.GetEventsLog(ctx, req.GetFirstEventNumber(), req.GetEventsCount())
+	var firstEventTs *time.Time
+	if reqTs := req.GetFirstEventTs(); reqTs != nil {
+		ts := reqTs.AsTime()
+		FirstEventTs = &ts
+	}
+	eventListDTO, err := srv.handler.GetEventsLog(ctx, firstEventTs, req.GetEventsCount())
 	if err != nil {
 		return nil, err
 	}
@@ -87,7 +93,7 @@ func (srv handlerImpl) GetEventsLog(
 
 type (
 	EventsHandler interface {
-		GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error)
+		GetEventsLog(ctx context.Context, firstEventTs *time.Time, eventsCount uint64) ([]types.EventDTO, error)
 	}
 
 	handlerImpl struct {

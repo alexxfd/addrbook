@@ -15,6 +15,7 @@ import (
 
 	"tools/errors"
 	"tools/infrastructure/postgresql"
+	toolsTypes "tools/types"
 
 	"testing"
 
@@ -55,7 +56,7 @@ func TestAuth(t *testing.T) {
 		r.True(ok, l)
 	}
 
-	testTokensMap := make(map[types.UUID]string, len(testUsersMap))
+	testTokensMap := make(map[toolsUUID]string, len(testUsersMap))
 	for login, password := range testUsersMap {
 		token, err := adp.CreateToken(ctx, login, password)
 		r.NoError(err, login)
@@ -100,7 +101,7 @@ func TestAuth(t *testing.T) {
 	actualMaskMap := make(map[string]uint8, len(testUsersMap))
 
 	var lock sync.Mutex
-	eventsMap := make(map[types.UUID]types.EventDTO)
+	eventsMap := make(map[toolsUUID]types.EventDTO)
 	handler := func(ctx context.Context, ev *types.EventDTO) bool {
 		lock.Lock()
 		defer lock.Unlock()
@@ -119,7 +120,7 @@ func TestAuth(t *testing.T) {
 	r.Equal(expectMaskMap, actualMaskMap)
 
 	isHandled = true
-	eventsMap = make(map[types.UUID]types.EventDTO)
+	eventsMap = make(map[toolsUUID]types.EventDTO)
 	r.NoError(adp.HandleEvents(ctx, handler, 1024))
 	r.Equal(2*len(testUsersMap), len(eventsMap))
 
@@ -127,7 +128,7 @@ func TestAuth(t *testing.T) {
 		r.Equal(uint64(1), ev.Number%2, id)
 	}
 
-	eventsMap = make(map[types.UUID]types.EventDTO)
+	eventsMap = make(map[toolsUUID]types.EventDTO)
 	r.NoError(adp.HandleEvents(ctx, handler, 1024))
 	r.Empty(eventsMap)
 
@@ -173,3 +174,7 @@ func connectToDb(ctx context.Context, t *testing.T) *postgresql.DB {
 	r.NoError(db.PingContext(ctx), "ping postgresql connection")
 	return db
 }
+
+type (
+	toolsUUID = toolsTypes.UUID
+)

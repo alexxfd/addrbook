@@ -1,9 +1,11 @@
 package scylladb
 
 import (
+	"context"
 	"crypto/tls"
 	"log"
 	"strings"
+	"time"
 
 	// "tools/errors"
 
@@ -17,18 +19,19 @@ func Connect(hosts []string, opts ...ConnectorOption) (*Session, error) {
 		opt(cfg)
 	}
 
-	return cfg.CreateSession()
+	sess, err := cfg.CreateSession()
+	if err != nil {
+		return nil, err
+	}
+
+	return &Session{sess}, nil
 }
 
-// TODO addrbook: выпилить
-// func (c *connector) Ping(ctx context.Context) error {
-// 	var ts time.Time
-// 	if err := c.session.ContextQuery(ctx, "select toTimestamp(now()) from system.local", nil).Scan(&ts); err != nil {
-// 		return errors.WithMessage(err, "get current time from DB")
-// 	}
-
-// 	return nil
-// }
+func (s Session) Ping(ctx context.Context) error {
+	const query = "select toTimestamp(now()) from system.local"
+	var ts time.Time
+	return ConvertError(s.Query(query).WithContext(ctx).Scan(&ts))
+}
 
 func WithPort(port uint16) ConnectorOption {
 	return ConnectorOption(func(cfg *gocql.ClusterConfig) { cfg.Port = int(port) })
@@ -68,18 +71,50 @@ func WithTLS(tlsCfg *tls.Config) ConnectorOption {
 		cfg.SslOpts = &gocql.SslOptions{
 			Config: tlsCfg,
 
-			EnableHostVerification: true,
+			EnableHostVerification: false,
 		}
 	})
 }
 
-// TODO addrbook: запилить
 func ConvertError(err error) error {
-	return err
+	if err == nil {
+		return nil
+	}
+
+	var errBase error
+	switch errors.Cause(err) {
+	/*
+	TODO addrbook: ? запилить остальные ?
+	ErrNotFound             = errors.New("not found")
+	ErrUnavailable          = errors.New("unavailable")
+	ErrUnsupported          = errors.New("feature not supported")
+	ErrTooManyStmts         = errors.New("too many statements")
+	ErrUseStmt              = errors.New("use statements aren't supported. Please see https://github.com/apache/cassandra-gocql-driver for explanation.")
+	ErrSessionClosed        = errors.New("session has been closed")
+	ErrNoConnections        = errors.New("gocql: no hosts available in the pool")
+	ErrNoKeyspace           = errors.New("no keyspace provided")
+	ErrKeyspaceDoesNotExist = errors.New("keyspace does not exist")
+	ErrNoMetadata           = errors.New("no metadata available")
+
+	ErrQueryArgLength    = errors.New("gocql: query argument length mismatch")
+	ErrTimeoutNoResponse = errors.New("gocql: no response received from cassandra within timeout period")
+	ErrTooManyTimeouts   = errors.New("gocql: too many query timeouts on the connection")
+	ErrConnectionClosed  = errors.New("gocql: connection closed waiting for response")
+	ErrNoStreams         = errors.New("gocql: no streams available on connection")
+	*/
+	case gocql.ErrNotFound:
+		errBase = errors.ErrNotFound
+	default:
+		errBase = errors.ErrInternalError
+	}
+
+	return errors.Wrap(errBase, err.Error())
 }
 
 type (
-	Session = gocql.Session
+	Session struct {
+		*gocql.Session
+	}
 
 	// https://pkg.go.dev/github.com/gocql/gocql#ClusterConfig
 	ConnectorOption func(cfg *gocql.ClusterConfig)

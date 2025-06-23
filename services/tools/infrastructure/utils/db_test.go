@@ -1,4 +1,4 @@
-package postgresql
+package utils
 
 import (
 	"testing"
@@ -6,12 +6,12 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func Test_getArgsMap(t *testing.T) {
+func TestGetArgsMap(t *testing.T) {
 	r := require.New(t)
 
 	var val testStruct
 
-	m, ok := getArgsMap(&val)
+	m, ok := GetArgsMap(&val)
 	r.True(ok)
 	r.NotNil(m)
 

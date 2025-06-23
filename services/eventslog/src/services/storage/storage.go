@@ -2,13 +2,12 @@ package storage
 
 import (
 	"context"
+	"time"
 
 	"eventslog/src/types"
 
 	"tools/errors"
 	"tools/observability/tracing"
-
-	// "github.com/scylladb/gocqlx/v3"
 )
 
 func New(db DatabaseAdapter) *Storage {
@@ -18,24 +17,40 @@ func New(db DatabaseAdapter) *Storage {
 func (s Storage) StoreEvent(ctx context.Context, ev *types.EventDTO) error {
 	return tracing.SpanWrap(ctx, "storage.StoreEvent", func(ctx context.Context) error {
 		if ev == nil {
-			return errors.Wrap(errors.ErrInvalidArgument)
+			return errors.Wrap(errors.ErrInternalError, "nil event")
 		}
 
-		// TODO addrbook: запилить + накинуто в спан инфы о запросе
-		return errors.ErrNotImplemented
+		attributes := map[string]interface{}{
+			"event.id":     ev.EventId,
+			"event.ts":     ev.Ts,
+			"event.action": ev.Action,
+			"user.login", ev.UserLogin,
+		}
+		tracing.AddEventToSpan(ctx, "new event", attributes)
+		return s.db.StoreEvent(ctx, ev)
 	})
 }
 
-func (s Storage) GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error) {
+func (s Storage) GetEventsLog(
+	ctx context.Context,
+	login string,
+	firstEventTs *time.Time,
+	eventsCount uint64,
+) ([]types.EventDTO, error) {
 	var list []types.EventDTO
+
 	err := tracing.SpanWrap(ctx, "storage.GetEventsLog", func(ctx context.Context) error {
 		attributes := map[string]interface{}{
-			"first_event_number": firstEventNum,
-			"events_count": eventsCount,
+			"first_event_ts": "<nil>",
+			"events_count":   eventsCount,
 		}
+		if firstEventTs != nil {
+			attributes["first_event_ts"] = firstEventTs
+		}
+
 		tracing.AddEventToSpan(ctx, "incoming request", attributes)
-		// TODO addrbook: запилить + накинуто в спан инфы о запросе
-		return errors.ErrNotImplemented
+
+		return s.db.GetEventsLog(ctx, firstEventTs, eventsCount)
 	})
 	return list, err
 }
@@ -45,5 +60,8 @@ type (
 		db DatabaseAdapter
 	}
 
-	DatabaseAdapter interface{}
+	DatabaseAdapter interface {
+		StoreEvent(ctx context.Context, ev *types.EventDTO) error
+		GetEventsLog(ctx context.Context, login string, firstEventTs time.Time, eventsCount uint64) ([]types.EventDTO, error)
+	}
 )

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"tools/infrastructure/scylladb/migrate"
+	"tools/infrastructure/utils"
 
 	"testing"
 
@@ -30,8 +31,54 @@ func TestConnect(t *testing.T) {
 	r := require.New(t)
 	cfgLock := &migrate.MigrationLockConfig{LocksTableName: "tests_locker", LockName: "test_lock"}
 	r.NoError(migrate.MigrateBySession(ctx, db.Session, migrationsDir, cfgLock))
-	// TODO addrbook: проверить миграции (запилить отдельно)
-	// t.Fatal("TODO addrbook: implement")
+
+	t.Run("test queries", func(t *testing.T) {
+		testQueries(t, ctx, db)
+	})
+}
+
+func testQueries(t *testing.T, ctx context.Context, db *Session) {
+	r := require.New(t)
+	r.NotNil(db)
+
+	session := db.Session
+	r.NotNil(session)
+
+	testValues := []testTable1{
+		{PartID: 12345, ID: 54321, ValText: "example1"},
+		{PartID: 12345, ID: 55555, ValText: "example2"},
+		{PartID: 12345, ID: 77777, ValText: "example3"},
+		{PartID: 54321, ID: 11111, ValText: "example4"},
+		{PartID: 54321, ID: 22222, ValText: "example5"},
+	}
+
+	for i, val := range testValues {
+		argsMap, success := utils.GetArgsMap(&val)
+		r.True(success, i)
+
+		namesStr, insertParams := utils.GetNamesAndValuesFromArgsMap(argsMap)
+
+		query := session.Query(
+			fmt.Sprintf("INSERT INTO %s (%s) VALUES(%s)", testTable1Name, namesStr, GetPlaceholdersString(len(insertParams))),
+			insertParams...,
+		).WithContext(ctx)
+
+		err := query.Exec()
+		query.Release()
+		r.NoError(err, i)
+	}
+
+	querySelect := session.Query(fmt.Sprintf("SELECT * FROM %s", testTable1Name)).WithContext(ctx)
+
+	actualValues, err := HandleQueryResultWithScan[testTable1](querySelect.Iter())
+	r.NoError(err)
+	r.Equal(testValues, actualValues)
+
+	r.NoError(session.Query(fmt.Sprintf("TRUNCATE TABLE %s", testTable1Name)).WithContext(ctx).Exec())
+
+	actualValues, err = HandleQueryResultWithScan[testTable1](querySelect.Iter())
+	r.NoError(err)
+	r.Empty(actualValues)
 }
 
 func connectToDb(ctx context.Context, t *testing.T) *Session {
@@ -73,3 +120,15 @@ func connectToDb(ctx context.Context, t *testing.T) *Session {
 	r.NoError(db.Ping(ctx))
 	return db
 }
+
+type (
+	testTable1 struct {
+		PartID  uint64 `db:"part_id"`
+		ID      uint64 `db:"id"`
+		ValText string `db:"val_text"`
+	}
+)
+
+const (
+	testTable1Name = "test_table1"
+)

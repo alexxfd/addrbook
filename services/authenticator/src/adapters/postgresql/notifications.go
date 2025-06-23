@@ -9,13 +9,14 @@ import (
 
 	"tools/errors"
 	"tools/infrastructure/postgresql"
+	"tools/infrastructure/utils"
 )
 
 func addNotification(ctx context.Context, q querier, n *notification) (uint64, error) {
 	const queryFormat = "insert into notifications (%s) values (%s) returning num"
 
-	argsStr, values := GetNamesAndValuesFromArgsMap(n.GetArgsMap("num"))
-	query := fmt.Sprintf(queryFormat, argsStr, GetPlaceholdersString(len(values)))
+	argsStr, values := utils.GetNamesAndValuesFromArgsMap(n.GetArgsMap("num"))
+	query := fmt.Sprintf(queryFormat, argsStr, getPlaceholdersString(len(values)))
 
 	var num uint64
 	err := postgresql.ConvertPgError(q.QueryRowContext(ctx, query, values...).Scan(&num))
@@ -29,9 +30,7 @@ func getNotifications(ctx context.Context, q querier, limit uint64, querySuffix 
 		query += fmt.Sprintf(" limit %d ", limit)
 	}
 
-	rows, err := q.QueryContext(ctx, query)
-	err = postgresql.HandleQueryResultWithScan[notification](rows, err, &res)
-	return
+	return postgresql.HandleQueryResultWithScan[notification](q.QueryContext(ctx, query))
 }
 
 func deleteNotificationsByNumber(ctx context.Context, exec execer, numbers []uint64) error {

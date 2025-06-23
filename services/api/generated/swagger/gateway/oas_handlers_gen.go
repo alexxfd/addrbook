@@ -935,9 +935,9 @@ func (s *Server) handleEventsListRequest(args [0]string, argsEscaped bool, w htt
 					In:   "header",
 				}: params.XOperationID,
 				{
-					Name: "first_number",
+					Name: "first_timestamp",
 					In:   "query",
-				}: params.FirstNumber,
+				}: params.FirstTimestamp,
 				{
 					Name: "count",
 					In:   "query",

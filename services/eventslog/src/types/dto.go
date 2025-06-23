@@ -9,6 +9,7 @@ import (
 
 type (
 	EventDTO struct {
+		// TODO addrbook: ? выпилить ?
 		Number    uint64
 		EventId   types.UUID
 		UserLogin string

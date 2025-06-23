@@ -117,7 +117,7 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 		Number:  ev.Number,
 		EventId: ev.Id[:],
 		Login:   ev.Login,
-		Ts: timestamppb.New(ev.Ts),
+		Ts:      timestamppb.New(ev.Ts),
 	}
 
 	switch ev.Action {

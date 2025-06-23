@@ -11,25 +11,12 @@ import (
 	"github.com/google/uuid"
 )
 
-// TODO addrbook: вынести в tools
-func GetPlaceholdersString(num int) string {
+func getPlaceholdersString(num int) string {
 	res := make([]string, num)
 	for i := range res {
 		res[i] = fmt.Sprintf("$%d", i+1)
 	}
 	return strings.Join(res, ", ")
-}
-
-func GetNamesAndValuesFromArgsMap(args map[string]interface{}) (string, []interface{}) {
-	names := make([]string, 0, len(args))
-	values := make([]interface{}, 0, len(args))
-
-	for argName, argValue := range args {
-		names = append(names, argName)
-		values = append(values, argValue)
-	}
-
-	return strings.Join(names, ", "), values
 }
 
 func filter(m map[string]interface{}, excluded ...string) map[string]interface{} {

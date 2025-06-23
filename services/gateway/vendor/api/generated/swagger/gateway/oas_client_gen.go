@@ -764,16 +764,16 @@ func (c *Client) sendEventsList(ctx context.Context, params EventsListParams) (r
 	stage = "EncodeQueryParams"
 	q := uri.NewQueryEncoder()
 	{
-		// Encode "first_number" parameter.
+		// Encode "first_timestamp" parameter.
 		cfg := uri.QueryParameterEncodingConfig{
-			Name:    "first_number",
+			Name:    "first_timestamp",
 			Style:   uri.QueryStyleForm,
 			Explode: true,
 		}
 
 		if err := q.EncodeParam(cfg, func(e uri.Encoder) error {
-			if val, ok := params.FirstNumber.Get(); ok {
-				return e.EncodeValue(conv.Uint64ToString(val))
+			if val, ok := params.FirstTimestamp.Get(); ok {
+				return e.EncodeValue(conv.DateTimeToString(val))
 			}
 			return nil
 		}); err != nil {

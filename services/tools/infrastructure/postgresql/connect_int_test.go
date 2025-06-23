@@ -74,10 +74,7 @@ func TestConnect(t *testing.T) {
 	checkUsers := func(t *testing.T, expectedUsers []user) {
 		r := require.New(t)
 
-		rows, err := db.QueryContext(ctx, "SELECT * FROM users")
-
-		var users []user
-		err = HandleQueryResultWithScan(rows, err, &users)
+		users, err := HandleQueryResultWithScan[user](db.QueryContext(ctx, "SELECT * FROM users"))
 		r.NoError(err)
 		r.Equal(len(expectedUsers), len(users))
 
