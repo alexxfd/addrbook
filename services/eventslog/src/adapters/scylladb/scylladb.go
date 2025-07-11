@@ -21,27 +21,30 @@ func New(db *scylladb.Session) *Adapter {
 }
 
 func (a Adapter) StoreEvent(ctx context.Context, ev *types.EventDTO) error {
-	const queryStr = "INSERT INTO events (login, ts, id, payload) VALUES(?, ?, ?, ?)"
+	return tracing.SpanWrap(ctx, "scylladb.StoreEvent", func(ctx context.Context) error {
+		const queryStr = "INSERT INTO events (login, ts, id, payload) VALUES(?, ?, ?, ?)"
 
-	if ev == nil {
-		return nil
-	}
+		if ev == nil {
+			tracing.AddEventToSpan(ctx, "nil event to store", nil)
+			return nil
+		}
 
-	/*
-	EventDTO struct {
-		Number    uint64
-		EventId   types.UUID
-		UserLogin string
-		ContactId types.UUID
-		Action    action
-		Ts        time.Time
-	}
-	*/
+		/*
+			EventDTO struct {
+				Number    uint64
+				EventId   types.UUID
+				UserLogin string
+				ContactId types.UUID
+				Action    action
+				Ts        time.Time
+			}
+		*/
 
-	query := a.db.Query(queryStr, ev.UserLogin, ev.Ts, ev.EventId)
-	defer query.Release().WithContext(ctx)
+		query := a.db.Query(queryStr, ev.UserLogin, ev.Ts, ev.EventID).WithContext(ctx)
+		defer query.Release()
 
-	return scylladb.ConvertError(query.Exec())
+		return scylladb.ConvertError(query.Exec())
+	})
 }
 
 func (a Adapter) GetEventsLog(
@@ -50,24 +53,31 @@ func (a Adapter) GetEventsLog(
 	firstEventTs *time.Time,
 	eventsCount uint64,
 ) ([]types.EventDTO, error) {
-	const queryStrPrefix = "SELECT * FROM events WHERE"
-	// TODO addrbook: запилить
-	/*
-	scanner := session.Query("SELECT ck, value FROM example.my_lwt_batch_table WHERE pk = ?", "pk1").
-		WithContext(ctx).Iter().Scanner()
-	for scanner.Next() {
-		var ck, value string
-		err = scanner.Scan(&ck, &value)
-		if err != nil {
-			log.Fatal(err)
-		}
-		fmt.Println(ck, value)
-	}
-	if err := scanner.Err(); err != nil {
-		log.Fatal(err)
-	}
-	*/
-	return nil, errors.ErrNotImplemented
+	var list []types.EventDTO
+
+	err := tracing.SpanWrap(ctx, "scylladb.StoreEvent", func(ctx context.Context) error {
+		const queryStrPrefix = "SELECT * FROM events WHERE"
+		// TODO addrbook: запилить
+		/*
+			scanner := session.Query("SELECT ck, value FROM example.my_lwt_batch_table WHERE pk = ?", "pk1").
+				WithContext(ctx).Iter().Scanner()
+			for scanner.Next() {
+				var ck, value string
+				err = scanner.Scan(&ck, &value)
+				if err != nil {
+					log.Fatal(err)
+				}
+				fmt.Println(ck, value)
+			}
+			if err := scanner.Err(); err != nil {
+				log.Fatal(err)
+			}
+		*/
+
+		return errors.ErrNotImplemented
+	})
+
+	return list, err
 }
 
 type (

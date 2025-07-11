@@ -3,6 +3,8 @@ syntax = "proto3";
 package addrbook;
 option go_package = "test_service/src/generated/grpc/addrbook";
 
+import "google/protobuf/timestamp.proto";
+
 service AddressBook {
     rpc CreateContact(CreateContactRequest) returns (CreateContactResponse);
     // TODO addrbook: запилить контракт и перегенерить код
@@ -128,14 +130,14 @@ service AddressBook {
 
 message CreateContactRequest {
 	// ID пользователя-владельца контакта (другим пользователям контакт не будет доступен)
-	uint64 user_id = 1;
+	string login = 1;
 
 	// Параметры создаваемого контакта
 	Contact contact = 2;
 }
 
 message CreateContactResponse {
-	string contact_id = 1;
+	bytes contact_id = 1;
 }
 
 message Contact {
@@ -192,13 +194,17 @@ ContactList:
 
 // 
 message Event {
-  enum ActionsEnum {
-    Unknown = 0;
-    UserCreated = 1;
-    UserDeleted = 2;
-  }
+    enum ActionsEnum {
+        Unknown = 0;
+        ContactCreated = 1;
+        ContactDeleted = 2;
+        ContactUpdated = 3;
+    }
 
-  uint64 event_id = 1;
-  uint64 user_id = 2;
-  ActionsEnum action = 3;
+    uint64 number = 1;
+    bytes  event_id = 2;
+    string login = 3;
+    bytes  contact_id = 4;
+    ActionsEnum action = 5;
+    google.protobuf.Timestamp ts = 6;
 }

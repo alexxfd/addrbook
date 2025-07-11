@@ -8,10 +8,10 @@ import (
 
 	"api/generated/grpc/authenticator"
 	"tools/errors"
+	"tools/infrastructure/grpc"
 	"tools/infrastructure/kafka"
 	"tools/observability/tracing"
 
-	"github.com/golang/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
@@ -131,7 +131,7 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 		eventProto.Action = authenticator.Event_UserLoggedOut
 	}
 
-	res, err := proto.Marshal(&eventProto)
+	res, err := grpc.Marshal(&eventProto)
 	if err != nil {
 		attributes := map[string]interface{}{
 			"event.number": ev.Number,

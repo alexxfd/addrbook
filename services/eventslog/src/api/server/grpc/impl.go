@@ -49,9 +49,9 @@ func (srv handlerImpl) GetEventsLog(
 	var firstEventTs *time.Time
 	if reqTs := req.GetFirstEventTs(); reqTs != nil {
 		ts := reqTs.AsTime()
-		FirstEventTs = &ts
+		firstEventTs = &ts
 	}
-	eventListDTO, err := srv.handler.GetEventsLog(ctx, firstEventTs, req.GetEventsCount())
+	eventListDTO, err := srv.handler.GetEventsLog(ctx, req.GetLogin(), firstEventTs, req.GetEventsCount())
 	if err != nil {
 		return nil, err
 	}
@@ -59,10 +59,9 @@ func (srv handlerImpl) GetEventsLog(
 	evs := make([]*eventslog.Event, 0, len(eventListDTO))
 	for _, evDTO := range eventListDTO {
 		ev := &eventslog.Event{
-			Number:    evDTO.Number,
-			EventId:   evDTO.EventId[:],
+			EventId:   evDTO.EventID[:],
 			UserLogin: evDTO.UserLogin,
-			ContactId: evDTO.ContactId[:],
+			ContactId: evDTO.ContactID[:],
 			Ts:        timestamppb.New(evDTO.Ts),
 		}
 
@@ -93,7 +92,7 @@ func (srv handlerImpl) GetEventsLog(
 
 type (
 	EventsHandler interface {
-		GetEventsLog(ctx context.Context, firstEventTs *time.Time, eventsCount uint64) ([]types.EventDTO, error)
+		GetEventsLog(ctx context.Context, login string, firstEventTs *time.Time, eventsCount uint64) ([]types.EventDTO, error)
 	}
 
 	handlerImpl struct {

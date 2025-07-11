@@ -11,9 +11,9 @@ type (
 	EventDTO struct {
 		// TODO addrbook: ? выпилить ?
 		Number    uint64
-		EventId   types.UUID
+		EventID   types.UUID
 		UserLogin string
-		ContactId types.UUID
+		ContactID types.UUID
 		Action    action
 		Ts        time.Time
 	}

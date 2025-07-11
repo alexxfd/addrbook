@@ -21,10 +21,10 @@ func (s Storage) StoreEvent(ctx context.Context, ev *types.EventDTO) error {
 		}
 
 		attributes := map[string]interface{}{
-			"event.id":     ev.EventId,
+			"event.id":     ev.EventID,
 			"event.ts":     ev.Ts,
 			"event.action": ev.Action,
-			"user.login", ev.UserLogin,
+			"user.login":   ev.UserLogin,
 		}
 		tracing.AddEventToSpan(ctx, "new event", attributes)
 		return s.db.StoreEvent(ctx, ev)
@@ -39,8 +39,9 @@ func (s Storage) GetEventsLog(
 ) ([]types.EventDTO, error) {
 	var list []types.EventDTO
 
-	err := tracing.SpanWrap(ctx, "storage.GetEventsLog", func(ctx context.Context) error {
+	err := tracing.SpanWrap(ctx, "storage.GetEventsLog", func(ctx context.Context) (err error) {
 		attributes := map[string]interface{}{
+			"login":          login,
 			"first_event_ts": "<nil>",
 			"events_count":   eventsCount,
 		}
@@ -50,8 +51,10 @@ func (s Storage) GetEventsLog(
 
 		tracing.AddEventToSpan(ctx, "incoming request", attributes)
 
-		return s.db.GetEventsLog(ctx, firstEventTs, eventsCount)
+		list, err = s.db.GetEventsLog(ctx, login, firstEventTs, eventsCount)
+		return err
 	})
+
 	return list, err
 }
 
@@ -62,6 +65,6 @@ type (
 
 	DatabaseAdapter interface {
 		StoreEvent(ctx context.Context, ev *types.EventDTO) error
-		GetEventsLog(ctx context.Context, login string, firstEventTs time.Time, eventsCount uint64) ([]types.EventDTO, error)
+		GetEventsLog(ctx context.Context, login string, firstEventTs *time.Time, eventsCount uint64) ([]types.EventDTO, error)
 	}
 )

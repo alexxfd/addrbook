@@ -10,6 +10,10 @@ type (
 	UUID = uuid.UUID
 )
 
+func NewUUID() UUID {
+	return uuid.New()
+}
+
 func ParseUUIDBytes(b []byte) (res UUID, err error) {
 	if res, err = uuid.FromBytes(b); err != nil {
 		err = errors.Wrap(errors.ErrInvalidArgument, "invalid UUID bytes")
