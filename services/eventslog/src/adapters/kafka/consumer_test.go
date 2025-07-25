@@ -11,7 +11,6 @@ import (
 	"api/generated/grpc/authenticator"
 	"tools/errors"
 	"tools/infrastructure/grpc"
-	// "tools/infrastructure/kafka"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 	toolsTypes "tools/types"
@@ -62,14 +61,14 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					EventId: uuids[1][:],
 					Login:   "user2",
 					Action:  authenticator.Event_UserDeleted,
-					Ts:      timestamppb.New(ts.Add(-10 * time.Second)),
+					Ts:      timestamppb.New(ts.Add(10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
 					Number:    111111,
 					EventID:   uuids[1],
 					UserLogin: "user2",
 					Action:    types.ActionUserDeleted,
-					Ts:        ts.Add(-10 * time.Second),
+					Ts:        ts.Add(10 * time.Second),
 				},
 			},
 			{
@@ -78,14 +77,14 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					EventId: uuids[2][:],
 					Login:   "user3",
 					Action:  authenticator.Event_UserLoggedIn,
-					Ts:      timestamppb.New(ts.Add(-10 * time.Second)),
+					Ts:      timestamppb.New(ts),
 				},
 				expDTO: &types.EventDTO{
 					Number:    9876543,
 					EventID:   uuids[2],
 					UserLogin: "user3",
 					Action:    types.ActionUserLogin,
-					Ts:        ts.Add(-10 * time.Second),
+					Ts:        ts,
 				},
 			},
 			{
@@ -94,14 +93,14 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					EventId: uuids[3][:],
 					Login:   "user4",
 					Action:  authenticator.Event_UserLoggedOut,
-					Ts:      timestamppb.New(ts.Add(-10 * time.Second)),
+					Ts:      timestamppb.New(ts.Add(100 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
 					Number:    13579,
 					EventID:   uuids[3],
 					UserLogin: "user4",
 					Action:    types.ActionUserLogout,
-					Ts:        ts.Add(-10 * time.Second),
+					Ts:        ts.Add(100 * time.Second),
 				},
 			},
 			{

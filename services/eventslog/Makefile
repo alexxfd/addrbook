@@ -18,4 +18,6 @@ test/unit:
 .PHONY: test/integration
 test/integration:
 	go clean -testcache
+	INT_TEST_EVENTSLOG_KAFKA_ENABLED="1" \
+	INT_TEST_EVENTSLOG_KAFKA_HOST="localhost:49094" \
 	go test -v $$(go list ./... | grep -v vendor) -tags integration

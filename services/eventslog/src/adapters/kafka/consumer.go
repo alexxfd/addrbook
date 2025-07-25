@@ -54,7 +54,7 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 		var isHandled bool
 
 		err := tracing.SpanWrap(ctx, "consumer.ConsumeEvent.authenticator", func(ctx context.Context) error {
-			ev, err := unmarshalAuthDTO(ctx, data)
+			ev, err := unmarshalAbDTO(ctx, data)
 			if err != nil {
 				// Пришло битое сообщение - пропускаем
 				isHandled = true
