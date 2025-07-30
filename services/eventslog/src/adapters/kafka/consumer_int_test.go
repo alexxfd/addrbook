@@ -20,11 +20,12 @@ import (
 	"tools/infrastructure/kafka"
 	toolsTypes "tools/types"
 
+	"golang.org/x/sync/errgroup"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"golang.org/x/sync/errgroup"
-	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func TestConsumeEvent(t *testing.T) {
