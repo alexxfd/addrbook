@@ -155,8 +155,6 @@ type (
 
 		Scylla initialize.ScyllaConfig `json:"scylla" yaml:"scylla"`
 		Kafka  initialize.KafkaConfig  `json:"kafka" yaml:"kafka"`
-
-		AdminToken string `json:"admin_token" yaml:"admin_token"`
 	}
 
 	clients struct {

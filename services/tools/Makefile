@@ -1,3 +1,11 @@
+.PHONY: build/scylladb_migrator
+build/scylladb_migrator:
+	mkdir -p ./bin && go build -o ./bin/scylladb_migrator ./cmd/scylladb_migrator/...
+
+.PHONY: build/scylladb_migrator_image
+build/scylladb_migrator_image:
+	docker build . -f ./docker/scylladb_migrator/Dockerfile -t test-service-scylladb-migrator:local && echo "test-service-scylladb-migrator:local image was built"
+
 .PHONY: test/unit
 test/unit:
 	go test -v $$(go list ./... | grep -v vendor)

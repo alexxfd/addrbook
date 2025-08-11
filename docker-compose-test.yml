@@ -48,7 +48,7 @@ services:
         timeout: 2s
         retries: 10
     volumes:
-      - ./local/init/scylladb/init.sh:/bin/scylla_prepare.sh
+      - ./local/init/scylladb/tests/init.sh:/bin/scylla_prepare.sh
       - ./local/init/scylladb/tests/init.cql:/etc/scylladb/init.cql
       - ./local/init/scylladb/tests/cqlshrc:/var/lib/scylla/.cassandra/cqlshrc
       - ./local/init/scylladb/tests/credentials:/var/lib/scylla/.cassandra/credentials

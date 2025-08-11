@@ -15,17 +15,6 @@ build/image:
 test/unit:
 	go test -v $$(go list ./... | grep -v vendor)
 
-.PHONY: test/migrations
-test/migrations:
-	echo "TODO addrbook: implement scylladb migrations"
-	exit 1
-# 	docker container run --rm \
-	--volume `pwd`/migrations/postgresql:/var/migrations \
-	--network host \
-	--workdir "/var/migrations" \
-	test-service-goose:local \
-	goose postgres "host=localhost port=45432 user=tester password=megasecret dbname=authenticator_test sslmode=disable" --dir=changelog up
-
 .PHONY: test/integration
 test/integration: test/migrations
 	go clean -testcache

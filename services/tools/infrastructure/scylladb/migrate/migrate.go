@@ -17,13 +17,13 @@ import (
 type (
 	MigrationLockConfig struct {
 		// Название таблицы с блокировками
-		LocksTableName string `yaml:"locks_table_name"`
+		LocksTableName string `json:"locks_table_name" yaml:"locks_table_name"`
 
 		// Название блокировки (будет добавлена в таблицу LocksTableName)
-		LockName string `yaml:"lock_name"`
+		LockName string `json:"lock_name" yaml:"lock_name"`
 
 		// Время, спустя которое блокировка отпускается автоматически
-		LockTTLSeconds uint64 `yaml:"lock_ttl_sec"`
+		LockTTLSeconds uint64 `json:"lock_ttl_sec" yaml:"lock_ttl_sec"`
 	}
 )
 

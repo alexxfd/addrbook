@@ -19,3 +19,15 @@ service:
 kafka:
   hosts:
     - kafka:9092
+  consumer_group: cg_events_log
+
+scylla:
+  hosts:
+    - scylla
+  port: 9042
+  keyspace: events_log
+  consistency_level: ONE
+  connections_number: 10
+  auth:
+    username: user
+    password: secret

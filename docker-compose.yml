@@ -1,10 +1,4 @@
 # TODO: удалить лишнее, раскомментировать нужное
-# TODO addrbook: ? запилить healthcheck ?
-# healthcheck:
-#         test: ["CMD", "cqlsh", "-u cassandra", "-p cassandra" ,"-e describe keyspaces"]
-#         interval: 15s
-#         timeout: 10s
-#         retries: 10
 services:
   gateway:
     container_name: test-service-gateway
@@ -63,7 +57,11 @@ services:
       cache_from:
         - test-service-eventslog:local
     image: test-service-eventslog:local
-    command: -config_file=/etc/service/config.yaml -log_level=debug
+    environment:
+      - SCYLLADB_MIGRATION_USERNAME=superuser
+      - SCYLLADB_MIGRATION_PASSWORD=MegastrongPassword#539
+      - CONFIG_FILE_PATH=/etc/service/config.yaml
+      - LOG_LEVEL=debug
     depends_on:
       - jaeger
       - kafka
@@ -179,9 +177,10 @@ services:
         timeout: 2s
         retries: 10
     volumes:
-      - ./local/init/scylladb/init.sh:/bin/scylla_prepare.sh
+      - ./local/init/scylladb/eventslog/init.sh:/bin/scylla_prepare.sh
       - ./local/init/scylladb/eventslog/init.cql:/etc/scylladb/init.cql
-      - ./local/init/scylladb/eventslog/cqlshrc:/root/.cassandra/cqlshrc
+      - ./local/init/scylladb/eventslog/cqlshrc:/var/lib/scylla/.cassandra/cqlshrc
+      - ./local/init/scylladb/eventslog/credentials:/var/lib/scylla/.cassandra/credentials
       - ./local/init/scylladb/eventslog/scylla.yaml:/etc/scylla/scylla.yaml
       # - ./config/cassandra-rackdc.properties:/etc/scylla/cassandra-rackdc.properties
       # - /etc/localtime:/etc/localtime:ro # Sync the container's timezone with the host
