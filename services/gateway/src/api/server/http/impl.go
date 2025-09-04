@@ -3,6 +3,7 @@ package http
 import (
 	"context"
 	netHTTP "net/http"
+	"time"
 
 	"gateway/src/auth"
 	"gateway/src/types"
@@ -85,11 +86,35 @@ func (impl *handlerImpl) UsersLoginList(ctx context.Context, params gateway.User
 // Events list
 func (impl *handlerImpl) EventsList(ctx context.Context, params gateway.EventsListParams) ([]gateway.Event, error) {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	// // First event number to read. On absence, events will be read since begin.
-	// FirstNumber OptUint64
-	// // Events count to read. On absence, all events since first_number will be read.
-	// Count OptUint64
-	return nil, errors.ErrNotImplemented
+
+	var (
+		firstEventTs *time.Time
+		eventsCount  uint64
+	)
+
+	if params.FirstTimestamp.Set {
+		firstEventTs = &params.FirstTimestamp.Value
+	}
+
+	if params.Count.Set {
+		eventsCount = params.Count.Value
+	}
+
+	eventsList, err := impl.eventsHandler.GetEventsLog(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		firstEventTs,
+		eventsCount,
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]gateway.Event, 0, len(eventsList))
+	for _, evDTO := range eventsList {
+		res = append(res, eventDTOtoProto(evDTO))
+	}
+
+	return res, nil
 }
 
 func (h handlerImpl) NewError(ctx context.Context, err error) *gateway.ErrorResponseStatusCode {
@@ -103,6 +128,44 @@ func (h handlerImpl) NewError(ctx context.Context, err error) *gateway.ErrorResp
 			What: err.Error(),
 		},
 	}
+}
+
+func eventDTOtoProto(ev types.EventDTO) gateway.Event {
+	res := gateway.Event{
+		UserLogin: ev.UserLogin,
+		EventID:   ev.EventID,
+		CreatedAt: ev.Ts,
+	}
+
+	switch ev.Action {
+	case types.ActionUserCreated:
+		res.Action = gateway.EventActionUserCreated
+	case types.ActionUserDeleted:
+		res.Action = gateway.EventActionUserDeleted
+	case types.ActionUserLogin:
+		res.Action = gateway.EventActionUserLoggedIn
+	case types.ActionUserLogout:
+		res.Action = gateway.EventActionUserLoggedOut
+	case types.ActionContactCreated:
+		res.Action = gateway.EventActionContactCreated
+	case types.ActionContactDeleted:
+		res.Action = gateway.EventActionContactDeleted
+	case types.ActionContactUpdated:
+		res.Action = gateway.EventActionContactUpdated
+	}
+
+	for _, v := range ev.ContactID {
+		if v != 0 {
+			res.ContactID = gateway.OptUUID{
+				Value: ev.ContactID,
+				Set:   true,
+			}
+
+			break
+		}
+	}
+
+	return res
 }
 
 func ctxWithOperationID(ctx context.Context, id gateway.OptUUID) context.Context {
@@ -160,7 +223,9 @@ type (
 		UsersLoginList(ctx context.Context) ([]string, error)
 	}
 
-	EventsHandler interface{}
+	EventsHandler interface {
+		GetEventsLog(ctx context.Context, firstEventTs *time.Time, eventsCount uint64) ([]types.EventDTO, error)
+	}
 
 	handlerImpl struct {
 		addrbookHandler AddrbookHandler

@@ -9,13 +9,11 @@ import (
 
 type (
 	EventDTO struct {
-		// TODO addrbook: ? выпилить ?
-		Number    uint64
-		EventID   types.UUID
 		UserLogin string
+		Ts        time.Time
+		EventID   types.UUID
 		ContactID types.UUID
 		Action    action
-		Ts        time.Time
 	}
 
 	action uint8

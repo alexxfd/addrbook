@@ -22,7 +22,7 @@ authenticator:
     cert_path: '/etc/service/server.crt'
     key_path: '/etc/service/server.key'
 event_log:
-  host: authenticator:45000
+  host: eventslog:45000
   tls:
     enabled: true
     ca_cert_path: '/etc/service/rootCA.pem'

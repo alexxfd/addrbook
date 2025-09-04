@@ -4,6 +4,7 @@ import (
 	"context"
 	"crypto/tls"
 	"io"
+	"time"
 
 	"gateway/src/types"
 
@@ -11,6 +12,8 @@ import (
 	"tools/errors"
 	"tools/infrastructure/grpc"
 	toolsTypes "tools/types"
+
+	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
 func New(ctx context.Context, host string, tlsCfg *tls.Config) (*Client, error) {
@@ -38,8 +41,17 @@ func New(ctx context.Context, host string, tlsCfg *tls.Config) (*Client, error) 
 	}, nil
 }
 
-func (impl Client) GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error) {
-	resp, err := impl.client.GetEventsLog(ctx, &eventslog.EventsLogRequest{FirstEventNumber: firstEventNum, EventsCount: eventsCount})
+func (impl Client) GetEventsLog(
+	ctx context.Context,
+	login string,
+	firstEventTs *time.Time,
+	eventsCount uint64,
+) ([]types.EventDTO, error) {
+	req := &eventslog.EventsLogRequest{Login: login, EventsCount: eventsCount}
+	if firstEventTs != nil {
+		req.FirstEventTs = timestamppb.New(*firstEventTs)
+	}
+	resp, err := impl.client.GetEventsLog(ctx, req)
 	if err != nil {
 		return nil, err
 	}
@@ -64,19 +76,18 @@ func (impl Client) Close() error {
 
 func eventToDTO(ev *eventslog.Event) (res types.EventDTO, err error) {
 	res = types.EventDTO{
-		Number:    ev.GetNumber(),
 		UserLogin: ev.GetUserLogin(),
 		Ts:        ev.GetTs().AsTime(),
 	}
 
 	if b := ev.GetContactId(); len(b) > 0 {
-		if res.ContactId, err = toolsTypes.ParseUUIDBytes(b); err != nil {
+		if res.ContactID, err = toolsTypes.ParseUUIDBytes(b); err != nil {
 			err = errors.Wrap(err, "parse contact ID")
 			return
 		}
 	}
 
-	if res.EventId, err = toolsTypes.ParseUUIDBytes(ev.GetEventId()); err != nil {
+	if res.EventID, err = toolsTypes.ParseUUIDBytes(ev.GetEventId()); err != nil {
 		err = errors.Wrap(err, "parse event ID")
 		return
 	}

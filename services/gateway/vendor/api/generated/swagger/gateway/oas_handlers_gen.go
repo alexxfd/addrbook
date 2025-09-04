@@ -931,6 +931,10 @@ func (s *Server) handleEventsListRequest(args [0]string, argsEscaped bool, w htt
 			Body:             nil,
 			Params: middleware.Parameters{
 				{
+					Name: "X-Authorization-Token",
+					In:   "header",
+				}: params.XAuthorizationToken,
+				{
 					Name: "X-Operation-Id",
 					In:   "header",
 				}: params.XOperationID,

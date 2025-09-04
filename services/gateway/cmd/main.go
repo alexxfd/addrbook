@@ -80,7 +80,7 @@ func main() {
 		cfg.Service.Port,
 		addrbookHandler,
 		logicAuthenticator.New(clients.authenticator),
-		logicEventslog.New(clients.eventslog),
+		logicEventslog.New(clients.authenticator, clients.eventslog),
 		errgrp,
 		tlsServerCfg,
 	)

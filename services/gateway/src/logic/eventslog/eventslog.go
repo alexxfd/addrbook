@@ -2,26 +2,54 @@ package eventslog
 
 import (
 	"context"
+	"time"
 
+	"gateway/src/auth"
 	"gateway/src/types"
 
+	"tools/errors"
 	"tools/log"
 	"tools/observability/tracing"
 )
 
-func New(client EventslogClient) *impl {
-	if client == nil {
+func New(authClient AuthClient, eventslogClient EventslogClient) *impl {
+	if authClient == nil {
+		log.Fatal("authenticator client cannot be nil")
+	}
+
+	if eventslogClient == nil {
 		log.Fatal("eventslog client cannot be nil")
 	}
-	return &impl{client: client}
+	return &impl{authClient: authClient, eventslogClient: eventslogClient}
 }
 
-func (i impl) GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error) {
+func (i impl) GetEventsLog(
+	ctx context.Context,
+	firstEventTs *time.Time,
+	eventsCount uint64,
+) ([]types.EventDTO, error) {
 	var res []types.EventDTO
 
 	e := tracing.SpanWrap(ctx, "eventslog.GetEventsLog", func(ctx context.Context) error {
-		var err error
-		res, err = i.client.GetEventsLog(ctx, firstEventNum, eventsCount)
+		var (
+			login string
+			err   error
+		)
+
+		if token, ok := auth.FromContext(ctx); ok {
+			login, err = i.authClient.GetLoginByToken(ctx, token)
+			if err != nil {
+				if errors.Is(err, errors.ErrNotFound) {
+					err = errors.ErrAccessDenied
+				}
+
+				return err
+			}
+		} else {
+			return errors.ErrUnauthenticated
+		}
+
+		res, err = i.eventslogClient.GetEventsLog(ctx, login, firstEventTs, eventsCount)
 		return err
 	})
 
@@ -29,11 +57,21 @@ func (i impl) GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint6
 }
 
 type (
+	AuthClient interface {
+		GetLoginByToken(context.Context, types.Token) (string, error)
+	}
+
 	EventslogClient interface {
-		GetEventsLog(ctx context.Context, firstEventNum, eventsCount uint64) ([]types.EventDTO, error)
+		GetEventsLog(
+			ctx context.Context,
+			login string,
+			firstEventTs *time.Time,
+			eventsCount uint64,
+		) ([]types.EventDTO, error)
 	}
 
 	impl struct {
-		client EventslogClient
+		authClient      AuthClient
+		eventslogClient EventslogClient
 	}
 )

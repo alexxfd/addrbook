@@ -105,7 +105,6 @@ func TestConsumeEvent(t *testing.T) {
 
 		expectDTO = map[toolsTypes.UUID]*types.EventDTO{
 			uuids[0]: &types.EventDTO{
-				Number:    111,
 				EventID:   uuids[0],
 				ContactID: uuids[3],
 				UserLogin: "user1",
@@ -113,7 +112,6 @@ func TestConsumeEvent(t *testing.T) {
 				Ts:        ts.Add(-10 * time.Second),
 			},
 			uuids[1]: &types.EventDTO{
-				Number:    222,
 				EventID:   uuids[1],
 				ContactID: uuids[4],
 				UserLogin: "user2",
@@ -121,7 +119,6 @@ func TestConsumeEvent(t *testing.T) {
 				Ts:        ts.Add(10 * time.Second),
 			},
 			uuids[2]: &types.EventDTO{
-				Number:    333,
 				EventID:   uuids[2],
 				ContactID: uuids[5],
 				UserLogin: "user3",
@@ -129,28 +126,24 @@ func TestConsumeEvent(t *testing.T) {
 				Ts:        ts,
 			},
 			uuids[6]: &types.EventDTO{
-				Number:    123,
 				EventID:   uuids[6],
 				UserLogin: "user1",
 				Action:    types.ActionUserCreated,
 				Ts:        ts.Add(-10 * time.Second),
 			},
 			uuids[7]: &types.EventDTO{
-				Number:    456,
 				EventID:   uuids[7],
 				UserLogin: "user2",
 				Action:    types.ActionUserDeleted,
 				Ts:        ts.Add(-10 * time.Second),
 			},
 			uuids[8]: &types.EventDTO{
-				Number:    789,
 				EventID:   uuids[8],
 				UserLogin: "user3",
 				Action:    types.ActionUserLogin,
 				Ts:        ts.Add(-10 * time.Second),
 			},
 			uuids[9]: &types.EventDTO{
-				Number:    1000,
 				EventID:   uuids[9],
 				UserLogin: "user4",
 				Action:    types.ActionUserLogout,

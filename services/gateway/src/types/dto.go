@@ -13,10 +13,9 @@ func (t Token) String() string {
 
 type (
 	EventDTO struct {
-		Number    uint64
-		EventId   types.UUID
+		EventID   types.UUID
 		UserLogin string
-		ContactId types.UUID
+		ContactID types.UUID
 		Action    action
 		Ts        time.Time
 	}

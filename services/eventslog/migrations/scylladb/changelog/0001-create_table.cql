@@ -1,7 +1,8 @@
 CREATE TABLE events (
 	login TEXT,
 	ts TIMESTAMP,
-	id UUID,
-	payload BLOB,
-	PRIMARY KEY (login, ts, id)
+	event_id UUID,
+	contact_id UUID,
+	action_code TINYINT,
+	PRIMARY KEY (login, ts, event_id)
 );

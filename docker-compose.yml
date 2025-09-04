@@ -35,7 +35,6 @@ services:
     image: test-service-authenticator:local
     command: -config_file=/etc/service/config.yaml -log_level=debug
     environment:
-        # TODO addrbook: ? научиться выцеплять из конфига внутри контейнера ?
       - POSTGRES_CONNECTION_STRING=host=postgres port=5432 user=user password=secret database=authenticator sslmode=disable
     depends_on:
       - jaeger

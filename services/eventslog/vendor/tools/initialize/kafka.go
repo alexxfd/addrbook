@@ -36,7 +36,7 @@ type (
 	KafkaConfig struct {
 		Hosts []string `json:"hosts" yaml:"hosts"`
 
-		ConsumerGroup string `json:"consumer_group" yaml:"consumer_group"`
+		ConsumerGroup string `json:"consumer_group" yaml:"consumer_group,omitempty"`
 
 		Tls  *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`
 		Auth *Auth            `json:"auth,omitempty" yaml:"auth,omitempty"`

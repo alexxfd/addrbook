@@ -185,9 +185,10 @@ func (s *ErrorResponseStatusCode) SetResponse(val ErrorResponse) {
 // Ref: #/components/schemas/Event
 type Event struct {
 	UserLogin string    `json:"user_login"`
-	ContactID OptUint64 `json:"contact_id"`
+	EventID   uuid.UUID `json:"event_id"`
+	ContactID OptUUID   `json:"contact_id"`
 	// Event date and time.
-	CreatedAt OptDateTime `json:"created_at"`
+	CreatedAt time.Time   `json:"created_at"`
 	Action    EventAction `json:"action"`
 }
 
@@ -196,13 +197,18 @@ func (s *Event) GetUserLogin() string {
 	return s.UserLogin
 }
 
+// GetEventID returns the value of EventID.
+func (s *Event) GetEventID() uuid.UUID {
+	return s.EventID
+}
+
 // GetContactID returns the value of ContactID.
-func (s *Event) GetContactID() OptUint64 {
+func (s *Event) GetContactID() OptUUID {
 	return s.ContactID
 }
 
 // GetCreatedAt returns the value of CreatedAt.
-func (s *Event) GetCreatedAt() OptDateTime {
+func (s *Event) GetCreatedAt() time.Time {
 	return s.CreatedAt
 }
 
@@ -216,13 +222,18 @@ func (s *Event) SetUserLogin(val string) {
 	s.UserLogin = val
 }
 
+// SetEventID sets the value of EventID.
+func (s *Event) SetEventID(val uuid.UUID) {
+	s.EventID = val
+}
+
 // SetContactID sets the value of ContactID.
-func (s *Event) SetContactID(val OptUint64) {
+func (s *Event) SetContactID(val OptUUID) {
 	s.ContactID = val
 }
 
 // SetCreatedAt sets the value of CreatedAt.
-func (s *Event) SetCreatedAt(val OptDateTime) {
+func (s *Event) SetCreatedAt(val time.Time) {
 	s.CreatedAt = val
 }
 

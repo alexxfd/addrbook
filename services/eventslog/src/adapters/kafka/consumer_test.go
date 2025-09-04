@@ -48,7 +48,6 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					Ts:      timestamppb.New(ts.Add(-10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    123456,
 					EventID:   uuids[0],
 					UserLogin: "user1",
 					Action:    types.ActionUserCreated,
@@ -64,7 +63,6 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					Ts:      timestamppb.New(ts.Add(10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    111111,
 					EventID:   uuids[1],
 					UserLogin: "user2",
 					Action:    types.ActionUserDeleted,
@@ -80,7 +78,6 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					Ts:      timestamppb.New(ts),
 				},
 				expDTO: &types.EventDTO{
-					Number:    9876543,
 					EventID:   uuids[2],
 					UserLogin: "user3",
 					Action:    types.ActionUserLogin,
@@ -96,7 +93,6 @@ func Test_unmarshalAuthDTO(t *testing.T) {
 					Ts:      timestamppb.New(ts.Add(100 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    13579,
 					EventID:   uuids[3],
 					UserLogin: "user4",
 					Action:    types.ActionUserLogout,
@@ -169,7 +165,6 @@ func Test_unmarshalAbDTO(t *testing.T) {
 					Ts:        timestamppb.New(ts.Add(-10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    123456,
 					EventID:   uuids[0],
 					ContactID: uuids[3],
 					UserLogin: "user1",
@@ -187,7 +182,6 @@ func Test_unmarshalAbDTO(t *testing.T) {
 					Ts:        timestamppb.New(ts.Add(-10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    111111,
 					EventID:   uuids[1],
 					ContactID: uuids[4],
 					UserLogin: "user2",
@@ -205,7 +199,6 @@ func Test_unmarshalAbDTO(t *testing.T) {
 					Ts:        timestamppb.New(ts.Add(-10 * time.Second)),
 				},
 				expDTO: &types.EventDTO{
-					Number:    9876543,
 					EventID:   uuids[2],
 					ContactID: uuids[5],
 					UserLogin: "user3",

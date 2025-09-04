@@ -78,6 +78,13 @@ func TestClient(t *testing.T) {
 	})
 	r.True(loginTested, "logins test failed")
 
+	var eventslogTested bool
+	t.Run("Eventslog", func(t *testing.T) {
+		eventslogTesting(t, client, adminToken)
+		eventslogTested = true
+	})
+	r.True(eventslogTested, "eventslog test failed")
+
 	// TODO addrbook: запилить остальные тесты
 	/*
 		type Invoker interface {
@@ -356,6 +363,89 @@ func loginTesting(t *testing.T, client gateway.Invoker, adminToken string) {
 		},
 	)
 	r.NoError(err, operationID.String())
+
+	operationID = uuid.New()
+	err = client.Logout(
+		ctx,
+		gateway.LogoutParams{
+			XAuthorizationToken: gateway.OptString{Value: token, Set: true},
+			XOperationID:        gateway.OptUUID{Value: operationID, Set: true},
+		},
+	)
+	r.NoError(err, operationID.String())
+
+	operationID = uuid.New()
+	err = client.AccessUsersLoginDelete(
+		ctx,
+		gateway.AccessUsersLoginDeleteParams{
+			XAuthorizationToken: gateway.OptString{Value: adminToken, Set: true},
+			XOperationID:        gateway.OptUUID{Value: operationID, Set: true},
+			Login:               login,
+		},
+	)
+	r.NoError(err, login+": "+operationID.String())
+}
+
+func eventslogTesting(t *testing.T, client gateway.Invoker, adminToken string) {
+	const (
+		login    = "eventslog_tester"
+		password = "login_password_qwerty"
+	)
+
+	r := require.New(t)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	operationID := uuid.New()
+	err := client.UserCreate(
+		ctx,
+		&gateway.UserCreateReq{
+			Login:    login,
+			Password: password,
+		},
+		gateway.UserCreateParams{
+			XAuthorizationToken: gateway.OptString{Value: adminToken, Set: true},
+			XOperationID:        gateway.OptUUID{Value: operationID, Set: true},
+		},
+	)
+	r.NoError(err, operationID.String())
+
+	operationID = uuid.New()
+	resp, err := client.Login(
+		ctx,
+		&gateway.LoginReq{Username: login, Password: password},
+		gateway.LoginParams{XOperationID: gateway.OptUUID{Value: operationID, Set: true}},
+	)
+
+	r.NotNil(resp, operationID.String())
+	r.NoError(err, operationID.String())
+
+	token := resp.XAuthorizationToken
+	params := gateway.EventsListParams{
+		XAuthorizationToken: gateway.OptString{Value: token, Set: true},
+		XOperationID:        gateway.OptUUID{Value: operationID, Set: true},
+		// FirstTimestamp OptDateTime
+		// Count OptUint64
+	}
+
+	time.Sleep(3 * time.Second)
+	eventsList, err := client.EventsList(ctx, params)
+	r.NoError(err, operationID.String())
+	r.NotEmpty(eventsList, operationID.String())
+
+	actions := make(map[gateway.EventAction]struct{})
+	for _, event := range eventsList {
+		r.Equal(event.UserLogin, login)
+		actions[event.Action] = struct{}{}
+	}
+
+	expectActions := map[gateway.EventAction]struct{}{
+		gateway.EventActionUserCreated:  {},
+		gateway.EventActionUserLoggedIn: {},
+	}
+
+	r.Equal(expectActions, actions)
 
 	operationID = uuid.New()
 	err = client.Logout(

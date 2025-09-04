@@ -745,6 +745,8 @@ func decodeAddrbookContactUpdateParams(args [1]string, argsEscaped bool, r *http
 // EventsListParams is parameters of eventsList operation.
 type EventsListParams struct {
 	// Authorization token.
+	XAuthorizationToken OptString
+	// Authorization token.
 	XOperationID OptUUID
 	// Timestamp of first event timestamp to read. On absence, events will be read since begin.
 	FirstTimestamp OptDateTime
@@ -753,6 +755,15 @@ type EventsListParams struct {
 }
 
 func unpackEventsListParams(packed middleware.Parameters) (params EventsListParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
 	{
 		key := middleware.ParameterKey{
 			Name: "X-Operation-Id",
@@ -786,6 +797,45 @@ func unpackEventsListParams(packed middleware.Parameters) (params EventsListPara
 func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (params EventsListParams, _ error) {
 	q := uri.NewQueryDecoder(r.URL.Query())
 	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
 	// Decode header: X-Operation-Id.
 	if err := func() error {
 		cfg := uri.HeaderParameterDecodingConfig{

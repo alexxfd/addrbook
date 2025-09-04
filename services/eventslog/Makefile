@@ -16,7 +16,7 @@ test/unit:
 	go test -v $$(go list ./... | grep -v vendor)
 
 .PHONY: test/integration
-test/integration: test/migrations
+test/integration:
 	go clean -testcache
 	INT_TEST_EVENTSLOG_KAFKA_ENABLED="1" \
 	INT_TEST_EVENTSLOG_KAFKA_HOST="localhost:49094" \
@@ -25,5 +25,7 @@ test/integration: test/migrations
 	INT_TEST_EVENTSLOG_SCYLLA_PORT="49042" \
 	INT_TEST_EVENTSLOG_SCYLLA_USERNAME="tester" \
 	INT_TEST_EVENTSLOG_SCYLLA_PASSWORD="passqwerty" \
+	INT_TEST_EVENTSLOG_SCYLLA_MIGRATOR_USERNAME="superuser" \
+	INT_TEST_EVENTSLOG_SCYLLA_MIGRATOR_PASSWORD="Upyachka123!" \
 	INT_TEST_EVENTSLOG_SCYLLA_KEYSPACE_NAME="eventslog_test" \
 	go test -v $$(go list ./... | grep -v vendor) -tags integration

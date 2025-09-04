@@ -33,7 +33,6 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 			if err := handler.StoreEvent(ctx, ev); err != nil {
 				// Ошибка сохранения события
 				attributes := map[string]interface{}{
-					"event.number": ev.Number,
 					"event.id":     ev.EventID,
 					"event.login":  ev.UserLogin,
 					"event.action": ev.Action,
@@ -64,7 +63,6 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 			if err := handler.StoreEvent(ctx, ev); err != nil {
 				// Ошибка сохранения события
 				attributes := map[string]interface{}{
-					"event.number":     ev.Number,
 					"event.id":         ev.EventID,
 					"event.contact_id": ev.ContactID,
 					"event.login":      ev.UserLogin,
@@ -98,7 +96,6 @@ func unmarshalAuthDTO(ctx context.Context, data []byte) (*types.EventDTO, error)
 	}
 
 	res := &types.EventDTO{
-		Number:    authEvent.Number,
 		UserLogin: authEvent.Login,
 		Ts:        authEvent.Ts.AsTime(),
 	}
@@ -132,7 +129,6 @@ func unmarshalAbDTO(ctx context.Context, data []byte) (*types.EventDTO, error) {
 	}
 
 	res := &types.EventDTO{
-		Number:    abEvent.Number,
 		UserLogin: abEvent.Login,
 		Ts:        abEvent.Ts.AsTime(),
 	}

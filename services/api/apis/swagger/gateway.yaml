@@ -301,12 +301,17 @@ components:
       required:
         - user_login
         - action
+        - event_id
+        - created_at
       properties:
         user_login:
           type: string
+        event_id:
+          type: string
+          format: uuid
         contact_id:
-          type: integer
-          format: uint64
+          type: string
+          format: uuid
         created_at:
           type: string
           format: date-time
