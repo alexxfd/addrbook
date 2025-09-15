@@ -8,11 +8,6 @@ import (
 )
 
 type (
-	EventDTOWithError struct {
-		Event *EventDTO
-		Error error
-	}
-
 	EventDTO struct {
 		Number uint64
 		Id     types.UUID

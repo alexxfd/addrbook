@@ -8,7 +8,6 @@ import (
 	"gateway/src/types"
 
 	"api/generated/grpc/authenticator"
-	"tools/errors"
 	"tools/infrastructure/grpc"
 )
 
@@ -96,14 +95,6 @@ func (impl Client) GetLoginByToken(
 
 func (impl Client) Close() error {
 	return impl.closer.Close()
-}
-
-func parseStringToUserID(b []byte) (userID types.UserID, err error) {
-	if errParse := userID.UnmarshalBinary(b); errParse != nil {
-		err = errors.Wrapf(errors.ErrInternalError, "unable to parse user ID (%s): %s", string(b), errParse.Error())
-	}
-
-	return
 }
 
 type (

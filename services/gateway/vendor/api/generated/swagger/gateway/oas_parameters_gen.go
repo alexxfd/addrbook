@@ -21,7 +21,7 @@ import (
 type AccessUsersLoginDeleteParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 	// ID of user to delete.
 	Login string
@@ -188,7 +188,7 @@ func decodeAccessUsersLoginDeleteParams(args [1]string, argsEscaped bool, r *htt
 type AddrbookContactCreateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 
@@ -301,9 +301,9 @@ func decodeAddrbookContactCreateParams(args [0]string, argsEscaped bool, r *http
 type AddrbookContactDeleteParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
-	ContactID    uint64
+	ContactID    uuid.UUID
 }
 
 func unpackAddrbookContactDeleteParams(packed middleware.Parameters) (params AddrbookContactDeleteParams) {
@@ -330,7 +330,7 @@ func unpackAddrbookContactDeleteParams(packed middleware.Parameters) (params Add
 			Name: "contact_id",
 			In:   "path",
 		}
-		params.ContactID = packed[key].(uint64)
+		params.ContactID = packed[key].(uuid.UUID)
 	}
 	return params
 }
@@ -439,7 +439,7 @@ func decodeAddrbookContactDeleteParams(args [1]string, argsEscaped bool, r *http
 					return err
 				}
 
-				c, err := conv.ToUint64(val)
+				c, err := conv.ToUUID(val)
 				if err != nil {
 					return err
 				}
@@ -467,7 +467,7 @@ func decodeAddrbookContactDeleteParams(args [1]string, argsEscaped bool, r *http
 type AddrbookContactGetParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 
@@ -580,9 +580,9 @@ func decodeAddrbookContactGetParams(args [0]string, argsEscaped bool, r *http.Re
 type AddrbookContactUpdateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
-	ContactID    uint64
+	ContactID    uuid.UUID
 }
 
 func unpackAddrbookContactUpdateParams(packed middleware.Parameters) (params AddrbookContactUpdateParams) {
@@ -609,7 +609,7 @@ func unpackAddrbookContactUpdateParams(packed middleware.Parameters) (params Add
 			Name: "contact_id",
 			In:   "path",
 		}
-		params.ContactID = packed[key].(uint64)
+		params.ContactID = packed[key].(uuid.UUID)
 	}
 	return params
 }
@@ -718,7 +718,7 @@ func decodeAddrbookContactUpdateParams(args [1]string, argsEscaped bool, r *http
 					return err
 				}
 
-				c, err := conv.ToUint64(val)
+				c, err := conv.ToUUID(val)
 				if err != nil {
 					return err
 				}
@@ -746,7 +746,7 @@ func decodeAddrbookContactUpdateParams(args [1]string, argsEscaped bool, r *http
 type EventsListParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 	// Timestamp of first event timestamp to read. On absence, events will be read since begin.
 	FirstTimestamp OptDateTime
@@ -962,7 +962,7 @@ func decodeEventsListParams(args [0]string, argsEscaped bool, r *http.Request) (
 
 // LoginParams is parameters of login operation.
 type LoginParams struct {
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 
@@ -1027,7 +1027,7 @@ func decodeLoginParams(args [0]string, argsEscaped bool, r *http.Request) (param
 type LogoutParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 
@@ -1140,7 +1140,7 @@ func decodeLogoutParams(args [0]string, argsEscaped bool, r *http.Request) (para
 type UserCreateParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 
@@ -1253,7 +1253,7 @@ func decodeUserCreateParams(args [0]string, argsEscaped bool, r *http.Request) (
 type UsersLoginListParams struct {
 	// Authorization token.
 	XAuthorizationToken OptString
-	// Authorization token.
+	// Operation ID.
 	XOperationID OptUUID
 }
 

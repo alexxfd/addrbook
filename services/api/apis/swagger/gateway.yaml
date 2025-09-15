@@ -188,8 +188,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
-            format: uint64
+            type: string
+            format: uuid
       requestBody:
         required: true
         content:
@@ -215,8 +215,8 @@ paths:
           in: path
           required: true
           schema:
-            type: integer
-            format: uint64
+            type: string
+            format: uuid
       responses:
         '204':
           description: 'contacts was deleted'
@@ -226,14 +226,12 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
-  # TODO addrbook: !!! разграничение доступа: нельзя создавать/читать/удалять/менять контакты чужих пользаков !!!
 
   /events:
     get:
       description: "Get events list"
       operationId: eventsList
       parameters:
-        # TODO addrbook: убрать токен авторизации или сделать получение событий по всем пользакам, отсортированные по времени
         - $ref: '#/components/parameters/AuthorizationToken'
         - $ref: '#/components/parameters/OperationID'
         - name: first_timestamp
@@ -281,7 +279,7 @@ components:
       name: 'X-Operation-Id'
       in: header
       required: false
-      description: "authorization token"
+      description: "operation ID"
       schema:
         type: string
         format: uuid
@@ -337,8 +335,8 @@ components:
           - contact
         properties:
           id:
-            type: integer
-            format: uint64
+            type: string
+            format: uuid
             description: "ID of contact record (will be need to remove or update)"
           contact:
             $ref: '#/components/schemas/Contact'
@@ -349,6 +347,8 @@ components:
         first_name:
           type: string
         last_name:
+          type: string
+        middle_name:
           type: string
         phone_numbers:
           type: array

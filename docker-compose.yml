@@ -24,7 +24,27 @@ services:
     networks:
       test_project:
         ipv4_address: 10.5.0.3
-  # TODO addrbook: запустить сервис адресной книги
+  addressbook:
+    container_name: test-service-addressbook
+    build:
+      context: ./services/addrbook
+      dockerfile: ./services/addrbook/Dockerfile
+      cache_from:
+        - test-service-addrbook:local
+    image: test-service-addrbook:local
+    command: -config_file=/etc/service/config.yaml -log_level=debug
+    depends_on:
+      - jaeger
+      - kafka
+    volumes:
+      - ./configs/addrbook.yaml:/etc/service/config.yaml
+      - ./tls/certs/rootCA.pem:/etc/service/rootCA.pem
+      - ./tls/certs/addrbook.crt:/etc/service/server.crt
+      - ./tls/certs/addrbook.key:/etc/service/server.key
+      - ./tls/certs/gateway.crt:/etc/service/gateway.crt
+    networks:
+      test_project:
+        ipv4_address: 10.5.0.4
   authenticator:
     container_name: test-service-authenticator
     build:

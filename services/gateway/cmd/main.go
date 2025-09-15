@@ -7,9 +7,11 @@ import (
 	"syscall"
 	"time"
 
+	clientAddrbook "gateway/src/api/client/addrbook"
 	clientAuthenticator "gateway/src/api/client/authenticator"
 	clientEventslog "gateway/src/api/client/eventslog"
 	apiGatewayHttp "gateway/src/api/server/http"
+	logicAddrbook "gateway/src/logic/addrbook"
 	logicAuthenticator "gateway/src/logic/authenticator"
 	logicEventslog "gateway/src/logic/eventslog"
 
@@ -67,18 +69,13 @@ func main() {
 	clients := initClients(ctx, &cfg)
 	defer clients.Close()
 
-	var (
-		// TODO addrbook: проинициализировать
-		addrbookHandler apiGatewayHttp.AddrbookHandler
-	)
-
 	// TLS для сервера
 	tlsServerCfg := cfg.Service.Tls.TlsConfig()
 
 	apiGatewayHttp.RunService(
 		ctx,
 		cfg.Service.Port,
-		addrbookHandler,
+		logicAddrbook.New(clients.addrbook, clients.authenticator),
 		logicAuthenticator.New(clients.authenticator),
 		logicEventslog.New(clients.authenticator, clients.eventslog),
 		errgrp,
@@ -104,6 +101,19 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 			log.Fatal("clients initialize failed")
 		}
 	}()
+
+	abTlsCfg := cfg.Addrbook.Tls.TlsConfig()
+	handlerAb := func(ctx context.Context) error {
+		switch client, err := clientAddrbook.New(ctx, cfg.Addrbook.Host, abTlsCfg); err {
+		case nil:
+			res.addrbook = client
+		default:
+			log.Errorf("addrbook connection failed: %s", err.Error())
+			return err
+		}
+
+		return nil
+	}
 
 	authTlsCfg := cfg.Authenticator.Tls.TlsConfig()
 	handlerAuth := func(ctx context.Context) error {
@@ -131,6 +141,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 		return nil
 	}
 
+	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerAb) })
 	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerAuth) })
 	errgrp.Go(func() error { return utils.Repeat(ctx, defaultTickDuration, handlerEvLog) })
 
@@ -138,6 +149,12 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 }
 
 func (c clients) Close() {
+	if c.addrbook != nil {
+		if err := c.addrbook.Close(); err != nil {
+			log.Errorf("addrbook client close error: %s", err.Error())
+		}
+	}
+
 	if c.authenticator != nil {
 		if err := c.authenticator.Close(); err != nil {
 			log.Errorf("authenticator client close error: %s", err.Error())
@@ -149,20 +166,19 @@ func (c clients) Close() {
 			log.Errorf("eventslog client close error: %s", err.Error())
 		}
 	}
-
-	// TODO addrbook: добавить закрытие остальных клиентов
 }
 
 type (
 	Config struct {
 		Service initialize.ServiceConfig `json:"service" yaml:"service"`
 
-		Addrbook      *initialize.ClientConfig `json:"addrbook,omitempty" yaml:"addrbook,omitempty"`
+		Addrbook      *initialize.ClientConfig `json:"addressbook,omitempty" yaml:"addressbook,omitempty"`
 		Authenticator *initialize.ClientConfig `json:"authenticator,omitempty" yaml:"authenticator,omitempty"`
 		EventLog      *initialize.ClientConfig `json:"event_log,omitempty" yaml:"event_log,omitempty"`
 	}
 
 	clients struct {
+		addrbook      *clientAddrbook.Client
 		authenticator *clientAuthenticator.Client
 		eventslog     *clientEventslog.Client
 	}

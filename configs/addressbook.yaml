@@ -1,0 +1,21 @@
+service:
+  init_timeout_sec: 30
+  port: 45000
+  tls:
+    enabled: true
+    ca_cert_path: '/etc/service/rootCA.pem'
+    cert_path: '/etc/service/server.crt'
+    key_path: '/etc/service/server.key'
+    allowed_certs_list:
+      - '/etc/service/gateway.crt'
+  jaeger:
+    enabled: true
+    host: jaeger:4318
+  metrics:
+    enabled: true
+    url: /metrics
+    port: 8081
+
+kafka:
+  hosts:
+    - kafka:9092

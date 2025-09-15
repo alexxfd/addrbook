@@ -14,24 +14,64 @@ import (
 )
 
 // Addrbook
-func (impl *handlerImpl) AddrbookContactCreate(ctx context.Context, req *gateway.Contact, params gateway.AddrbookContactCreateParams) (*gateway.AddrbookContactCreateCreated, error) {
+func (impl *handlerImpl) AddrbookContactCreate(
+	ctx context.Context,
+	req *gateway.Contact,
+	params gateway.AddrbookContactCreateParams,
+) (*gateway.AddrbookContactCreateCreated, error) {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	return nil, errors.ErrNotImplemented
+	id, err := impl.addrbookHandler.CreateContact(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		contactToDTO(req),
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return &gateway.AddrbookContactCreateCreated{ContactID: id.String()}, nil
 }
 
-func (impl *handlerImpl) AddrbookContactDelete(ctx context.Context, params gateway.AddrbookContactDeleteParams) error {
+func (impl *handlerImpl) AddrbookContactDelete(
+	ctx context.Context,
+	params gateway.AddrbookContactDeleteParams,
+) error {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	return errors.ErrNotImplemented
+	return impl.addrbookHandler.DeleteContact(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		types.ContactID(params.ContactID),
+	)
 }
 
-func (impl *handlerImpl) AddrbookContactGet(ctx context.Context, params gateway.AddrbookContactGetParams) (gateway.ContactList, error) {
+func (impl *handlerImpl) AddrbookContactGet(
+	ctx context.Context,
+	params gateway.AddrbookContactGetParams,
+) (gateway.ContactList, error) {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	return nil, errors.ErrNotImplemented
+	contactsMap, err := impl.addrbookHandler.GetContacts(ctxWithToken(ctx, params.XAuthorizationToken))
+	if err != nil {
+		return nil, err
+	}
+
+	res := make([]gateway.ContactListItem, 0, len(contactsMap))
+
+	for id, contact := range contactsMap {
+		res = append(res, gateway.ContactListItem{ID: id, Contact: contactFromDTO(contact)})
+	}
+
+	return res, nil
 }
 
-func (impl *handlerImpl) AddrbookContactUpdate(ctx context.Context, request *gateway.Contact, params gateway.AddrbookContactUpdateParams) error {
+func (impl *handlerImpl) AddrbookContactUpdate(
+	ctx context.Context,
+	req *gateway.Contact,
+	params gateway.AddrbookContactUpdateParams,
+) error {
 	ctx = ctxWithOperationID(ctx, params.XOperationID)
-	return errors.ErrNotImplemented
+	return impl.addrbookHandler.UpdateContact(
+		ctxWithToken(ctx, params.XAuthorizationToken),
+		params.ContactID,
+		contactToDTO(req),
+	)
 }
 
 // Authenticator
@@ -188,6 +228,52 @@ func ctxWithToken(ctx context.Context, token gateway.OptString) context.Context 
 	return ctx
 }
 
+func stringToOptString(s string) gateway.OptString {
+	return gateway.OptString{Value: s, Set: s != ""}
+}
+
+func contactFromDTO(contact types.ContactDTO) gateway.Contact {
+	// TODO addrbook: накинуть тестов
+	res := gateway.Contact{
+		FirstName:  stringToOptString(contact.FirstName),
+		LastName:   stringToOptString(contact.LastName),
+		MiddleName: stringToOptString(contact.MiddleName),
+		Address:    stringToOptString(contact.Address),
+	}
+
+	res.PhoneNumbers = make([]gateway.ContactPhoneNumber, 0, len(contact.PhoneNumbers))
+	for i := range contact.PhoneNumbers {
+		phone := &contact.PhoneNumbers[i]
+		phoneDTO := gateway.ContactPhoneNumber{Tag: phone.Tag, Number: phone.Number}
+		res.PhoneNumbers = append(res.PhoneNumbers, phoneDTO)
+	}
+
+	return res
+}
+
+func contactToDTO(contact *gateway.Contact) *types.ContactDTO {
+	// TODO addrbook: накинуть тестов
+	if contact == nil {
+		return nil
+	}
+
+	res := &types.ContactDTO{
+		FirstName:  contact.FirstName.Value,
+		LastName:   contact.LastName.Value,
+		MiddleName: contact.MiddleName.Value,
+		Address:    contact.Address.Value,
+	}
+
+	res.PhoneNumbers = make([]types.PhoneDTO, 0, len(contact.PhoneNumbers))
+	for i := range contact.PhoneNumbers {
+		phone := &contact.PhoneNumbers[i]
+		phoneDTO := types.PhoneDTO{Tag: phone.Tag, Number: phone.Number}
+		res.PhoneNumbers = append(res.PhoneNumbers, phoneDTO)
+	}
+
+	return res
+}
+
 func getHttpCode(err error) int {
 	switch errors.Cause(err) {
 	case nil:
@@ -212,8 +298,12 @@ func getHttpCode(err error) int {
 }
 
 type (
-	// TODO addrbook: прописать интерфейсы
-	AddrbookHandler interface{}
+	AddrbookHandler interface {
+		CreateContact(context.Context, *types.ContactDTO) (types.ContactID, error)
+		DeleteContact(context.Context, types.ContactID) error
+		GetContacts(context.Context) (map[types.ContactID]types.ContactDTO, error)
+		UpdateContact(context.Context, types.ContactID, *types.ContactDTO) error
+	}
 
 	AuthHandler interface {
 		Login(ctx context.Context, login, password string) (types.Token, error)

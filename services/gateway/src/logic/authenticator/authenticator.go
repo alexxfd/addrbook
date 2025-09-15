@@ -18,7 +18,6 @@ func New(client AuthenticatorClient) *impl {
 	return &impl{client: client}
 }
 
-// TODO addrbook: ? заиспользоват AddEventToSpan ?
 func (i impl) Login(ctx context.Context, login, password string) (types.Token, error) {
 	var token types.Token
 	err := tracing.SpanWrap(ctx, "authenticator.Login", func(ctx context.Context) (err error) {

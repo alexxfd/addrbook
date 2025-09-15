@@ -7,125 +7,9 @@ import "google/protobuf/timestamp.proto";
 
 service AddressBook {
     rpc CreateContact(CreateContactRequest) returns (CreateContactResponse);
-    // TODO addrbook: запилить контракт и перегенерить код
-    /*
-    /addrbook:
-    post:
-      description: "Create contact"
-      operationId: addrbookContactCreate
-      parameters:
-        - name: X-Authorization-Token
-          in: header
-          required: false
-          description: "authorization token"
-          schema:
-            type: string
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Contact'
-      responses:
-        '201':
-          description: 'new contact was successfully created'
-          content:
-            application/json:
-              schema:
-                type: object
-                required:
-                  - contactID
-                properties:
-                  contactID:
-                    type: string
-                    description: "New contact ID"
-        default:
-          description: "some error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    get:
-      description: "Get contacts list for current user"
-      operationId: addrbookContactGet
-      parameters:
-        - name: X-Authorization-Token
-          in: header
-          required: false
-          description: "authorization token"
-          schema:
-            type: string
-      responses:
-        '200':
-          description: 'contacts list was retrieved'
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ContactList'
-        default:
-          description: "some error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-  /addrbook/{contact_id}:
-    patch:
-      description: "Update contact for current user"
-      operationId: addrbookContactUpdate
-      parameters:
-        - name: X-Authorization-Token
-          in: header
-          required: false
-          description: "authorization token"
-          schema:
-            type: string
-        - name: contact_id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: uint64
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/Contact'
-      responses:
-        '204':
-          description: 'contacts was updated'
-        default:
-          description: "some error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    delete:
-      description: "Delete contact for current user"
-      operationId: addrbookContactDelete
-      parameters:
-        - name: X-Authorization-Token
-          in: header
-          required: false
-          description: "authorization token"
-          schema:
-            type: string
-        - name: contact_id
-          in: path
-          required: true
-          schema:
-            type: integer
-            format: uint64
-      responses:
-        '204':
-          description: 'contacts was deleted'
-        default:
-          description: "some error"
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ErrorResponse'
-    */
+    rpc GetContactList(GetContactListRequest) returns (GetContactListResponse);
+    rpc DeteteContact(DeteteContactRequest) returns (DeteteContactResponse);
+    rpc UpdateContact(UpdateContactRequest) returns (UpdateContactResponse);
 }
 
 message CreateContactRequest {
@@ -137,58 +21,49 @@ message CreateContactRequest {
 }
 
 message CreateContactResponse {
-	bytes contact_id = 1;
+    bytes contact_id = 1;
+}
+
+message GetContactListRequest {
+    string login = 1;
+}
+
+message GetContactListResponse {
+    repeated ContactWithID contacts = 1;
+}
+
+message DeteteContactRequest {
+    string login = 1;
+    bytes contact_id = 2;
+}
+
+message DeteteContactResponse {}
+
+message UpdateContactRequest {
+    string login = 1;
+    bytes contact_id = 2;
+    Contact contact = 3;
+}
+
+message UpdateContactResponse {}
+
+message ContactWithID {
+    bytes contact_id = 1;
+    Contact contact = 2;
 }
 
 message Contact {
-	/*
-Contact:
-  type: object
-  properties:
-    first_name:
-      type: string
-    last_name:
-      type: string
-    phone_numbers:
-      type: array
-      items:
-        $ref: '#/components/schemas/ContactPhoneNumber'
-    address:
-      type: string
-
-ContactPhoneNumber:
-  type: object
-  required:
-    - tag
-    - number
-  properties:
-    tag:
-      type: string
-    number:
-      type: string
-	*/
+    string first_name = 1;
+    string last_name = 2;
+    string middle_name = 3;
+    repeated ContactPhoneNumber phone_numbers = 4;
+    string address = 5;
 }
 
-/*message ContactList {
-	map<uint64, Contact> contacts = 1;
-}*/
-/*
-ContactList:
-  type: array
-  items:
-    type: object
-    required:
-      - id
-      - contact
-    properties:
-      id:
-        type: integer
-        format: uint64
-        description: "ID of contact record (will be need to remove or update)"
-      contact:
-        $ref: '#/components/schemas/Contact'
-
-*/
+message ContactPhoneNumber {
+    string tag = 1;
+    string number = 2;
+}
 
 // **********************************************************************************
 

@@ -131,6 +131,12 @@ func (s *Contact) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
+		if s.MiddleName.Set {
+			e.FieldStart("middle_name")
+			s.MiddleName.Encode(e)
+		}
+	}
+	{
 		if s.PhoneNumbers != nil {
 			e.FieldStart("phone_numbers")
 			e.ArrStart()
@@ -148,11 +154,12 @@ func (s *Contact) encodeFields(e *jx.Encoder) {
 	}
 }
 
-var jsonFieldsNameOfContact = [4]string{
+var jsonFieldsNameOfContact = [5]string{
 	0: "first_name",
 	1: "last_name",
-	2: "phone_numbers",
-	3: "address",
+	2: "middle_name",
+	3: "phone_numbers",
+	4: "address",
 }
 
 // Decode decodes Contact from json.
@@ -182,6 +189,16 @@ func (s *Contact) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"last_name\"")
+			}
+		case "middle_name":
+			if err := func() error {
+				s.MiddleName.Reset()
+				if err := s.MiddleName.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"middle_name\"")
 			}
 		case "phone_numbers":
 			if err := func() error {
@@ -295,7 +312,7 @@ func (s *ContactListItem) Encode(e *jx.Encoder) {
 func (s *ContactListItem) encodeFields(e *jx.Encoder) {
 	{
 		e.FieldStart("id")
-		e.UInt64(s.ID)
+		json.EncodeUUID(e, s.ID)
 	}
 	{
 		e.FieldStart("contact")
@@ -320,8 +337,8 @@ func (s *ContactListItem) Decode(d *jx.Decoder) error {
 		case "id":
 			requiredBitSet[0] |= 1 << 0
 			if err := func() error {
-				v, err := d.UInt64()
-				s.ID = uint64(v)
+				v, err := json.DecodeUUID(d)
+				s.ID = v
 				if err != nil {
 					return err
 				}

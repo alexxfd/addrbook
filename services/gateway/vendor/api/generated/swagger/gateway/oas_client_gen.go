@@ -419,7 +419,7 @@ func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookC
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.ContactID))
+			return e.EncodeValue(conv.UUIDToString(params.ContactID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}
@@ -643,7 +643,7 @@ func (c *Client) sendAddrbookContactUpdate(ctx context.Context, request *Contact
 			Explode: false,
 		})
 		if err := func() error {
-			return e.EncodeValue(conv.Uint64ToString(params.ContactID))
+			return e.EncodeValue(conv.UUIDToString(params.ContactID))
 		}(); err != nil {
 			return res, errors.Wrap(err, "encode path")
 		}

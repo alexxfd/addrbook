@@ -11,6 +11,7 @@ import (
 	"api/generated/grpc/eventslog"
 	"tools/errors"
 	"tools/infrastructure/grpc"
+	"tools/observability/tracing"
 	toolsTypes "tools/types"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
@@ -59,7 +60,7 @@ func (impl Client) GetEventsLog(
 	respEvents := resp.GetEvents()
 	res := make([]types.EventDTO, 0, len(respEvents))
 	for _, ev := range respEvents {
-		switch evDTO, err := eventToDTO(ev); err {
+		switch evDTO, err := eventToDTO(ctx, ev); err {
 		case nil:
 			res = append(res, evDTO)
 		default:
@@ -74,7 +75,8 @@ func (impl Client) Close() error {
 	return impl.closer.Close()
 }
 
-func eventToDTO(ev *eventslog.Event) (res types.EventDTO, err error) {
+func eventToDTO(ctx context.Context, ev *eventslog.Event) (res types.EventDTO, err error) {
+	// TODO addrbook: накинуть тестов
 	res = types.EventDTO{
 		UserLogin: ev.GetUserLogin(),
 		Ts:        ev.GetTs().AsTime(),
@@ -82,13 +84,21 @@ func eventToDTO(ev *eventslog.Event) (res types.EventDTO, err error) {
 
 	if b := ev.GetContactId(); len(b) > 0 {
 		if res.ContactID, err = toolsTypes.ParseUUIDBytes(b); err != nil {
-			err = errors.Wrap(err, "parse contact ID")
+			attributes := map[string]interface{}{
+				"event.contact_id": string(b),
+			}
+			tracing.AddErrorToSpan(ctx, errors.Wrap(err, "parse contact ID"), attributes)
+			err = errors.Wrap(errors.ErrInternalError, "parse contact ID")
 			return
 		}
 	}
 
 	if res.EventID, err = toolsTypes.ParseUUIDBytes(ev.GetEventId()); err != nil {
-		err = errors.Wrap(err, "parse event ID")
+		attributes := map[string]interface{}{
+			"event.id": string(ev.GetEventId()),
+		}
+		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "parse contact ID"), attributes)
+		err = errors.Wrap(errors.ErrInternalError, "parse event ID")
 		return
 	}
 

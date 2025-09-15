@@ -42,6 +42,7 @@ type AddrbookContactUpdateNoContent struct{}
 type Contact struct {
 	FirstName    OptString            `json:"first_name"`
 	LastName     OptString            `json:"last_name"`
+	MiddleName   OptString            `json:"middle_name"`
 	PhoneNumbers []ContactPhoneNumber `json:"phone_numbers"`
 	Address      OptString            `json:"address"`
 }
@@ -54,6 +55,11 @@ func (s *Contact) GetFirstName() OptString {
 // GetLastName returns the value of LastName.
 func (s *Contact) GetLastName() OptString {
 	return s.LastName
+}
+
+// GetMiddleName returns the value of MiddleName.
+func (s *Contact) GetMiddleName() OptString {
+	return s.MiddleName
 }
 
 // GetPhoneNumbers returns the value of PhoneNumbers.
@@ -76,6 +82,11 @@ func (s *Contact) SetLastName(val OptString) {
 	s.LastName = val
 }
 
+// SetMiddleName sets the value of MiddleName.
+func (s *Contact) SetMiddleName(val OptString) {
+	s.MiddleName = val
+}
+
 // SetPhoneNumbers sets the value of PhoneNumbers.
 func (s *Contact) SetPhoneNumbers(val []ContactPhoneNumber) {
 	s.PhoneNumbers = val
@@ -90,12 +101,12 @@ type ContactList []ContactListItem
 
 type ContactListItem struct {
 	// ID of contact record (will be need to remove or update).
-	ID      uint64  `json:"id"`
-	Contact Contact `json:"contact"`
+	ID      uuid.UUID `json:"id"`
+	Contact Contact   `json:"contact"`
 }
 
 // GetID returns the value of ID.
-func (s *ContactListItem) GetID() uint64 {
+func (s *ContactListItem) GetID() uuid.UUID {
 	return s.ID
 }
 
@@ -105,7 +116,7 @@ func (s *ContactListItem) GetContact() Contact {
 }
 
 // SetID sets the value of ID.
-func (s *ContactListItem) SetID(val uint64) {
+func (s *ContactListItem) SetID(val uuid.UUID) {
 	s.ID = val
 }
 

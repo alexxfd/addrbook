@@ -35,55 +35,6 @@ func (p *Producer) ProduceEvent(ctx context.Context, ev *types.EventDTO) error {
 	})
 }
 
-// TODO addrbook: выпилить или заиспользовать+протестировать
-func (p *Producer) AsyncProduceEvents(
-	ctx context.Context,
-	out chan<- types.EventDTOWithError,
-	stopper chan<- struct{},
-	events ...*types.EventDTO,
-) {
-	var wg sync.WaitGroup
-	defer func() {
-		wg.Wait()
-		if stopper != nil {
-			close(stopper)
-		}
-	}()
-
-	makeCallback := func(ev *types.EventDTO) kafka.MessageProduceHandler {
-		return func(_ *kafka.ProducerMessage, errProduce error) {
-			defer wg.Done()
-			if out != nil {
-				out <- types.EventDTOWithError{Event: ev, Error: errProduce}
-			}
-		}
-	}
-
-	tracing.SpanWrap(ctx, "kafka.AsyncProduceEvents", func(ctx context.Context) (errProduce error) {
-		for _, ev := range events {
-			key, headers, callback := []byte(ev.Login), map[string][]byte{}, makeCallback(ev)
-			data, err := marshalDto(ctx, ev)
-			if err != nil {
-				out <- types.EventDTOWithError{Event: ev, Error: err}
-				if errProduce != nil {
-					errProduce = err
-				}
-				continue
-			}
-
-			wg.Add(1)
-			if err := p.producer.ProduceAsync(ctx, topicNotifications, key, headers, data, callback); err != nil {
-				callback(nil, err)
-				if errProduce == nil {
-					errProduce = errors.Wrap(err, "async produce message")
-				}
-			}
-		}
-
-		return
-	})
-}
-
 func intToBytes(val int) []byte {
 	res := make([]byte, 8)
 

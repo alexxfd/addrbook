@@ -1,0 +1,52 @@
+package initialize
+
+import (
+	"tools/infrastructure/postgresql"
+)
+
+func (cfg PostgresConfig) Init() (*postgresql.DB, error) {
+	var opts []postgresql.ConnectorOption
+
+	if cfg.Port > 0 {
+		opts = append(opts, postgresql.WithPort(cfg.Port))
+	}
+
+	if cfg.DbName != "" {
+		opts = append(opts, postgresql.WithDatabase(cfg.DbName))
+	}
+
+	if cfg.Auth != nil {
+		opts = append(opts, postgresql.WithAuthentication(cfg.Auth.Username, cfg.Auth.Password))
+	}
+
+	if cfg.Ssl != nil {
+		opts = append(opts, postgresql.WithSSL(cfg.Ssl.Mode, cfg.Ssl.CaCertPath, cfg.Ssl.CertPath, cfg.Ssl.KeyPath))
+	}
+
+	return postgresql.ConnectToDB(cfg.Host, opts...)
+}
+
+type (
+	PostgresConfig struct {
+		Host   string `json:"host" yaml:"host"`
+		Port   uint16 `json:"port" yaml:"port"`
+		DbName string `json:"dbname" yaml:"dbname"`
+
+		Auth *Auth  `json:"auth,omitempty" yaml:"auth,omitempty"`
+		Ssl  *PgSSL `json:"ssl,omitempty" yaml:"ssl,omitempty"`
+	}
+
+	PgSSL struct {
+		// Параметр sslmode=[require,verify-ca,verify-full] (по умолчанию require)
+		Mode string `json:"mode" yaml:"mode"`
+
+		// Путь к корневому сертификату (нужен для проверки сертификата удалённой стороны)
+		CaCertPath string `json:"ca_cert_path" yaml:"ca_cert_path"`
+
+		// Путь к своему сертификату
+		CertPath string `json:"cert_path" yaml:"cert_path"`
+
+		// Путь к своему ключу
+		KeyPath string `json:"key_path" yaml:"key_path"`
+	}
+)
