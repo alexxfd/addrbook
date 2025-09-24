@@ -26,4 +26,10 @@ test/integration:
 	INT_TEST_SCYLLA_USERNAME="tester" \
 	INT_TEST_SCYLLA_PASSWORD="passqwerty" \
 	INT_TEST_SCYLLA_KEYSPACE_NAME="tools_test" \
+	INT_TEST_MONGO_ENABLED="1" \
+	INT_TEST_MONGO_HOST="localhost" \
+	INT_TEST_MONGO_PORT="47017" \
+	INT_TEST_MONGO_USERNAME="tester" \
+	INT_TEST_MONGO_PASSWORD="passqwerty" \
+	INT_TEST_MONGO_DB_NAME="addrbook_test" \
 	go test -v $$(go list ./... | grep -v vendor) -tags integration

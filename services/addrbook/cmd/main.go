@@ -9,7 +9,7 @@ import (
 	"time"
 
 	mqConnector "addrbook/src/adapters/kafka"
-	dbConnector "addrbook/src/adapters/redis"
+	dbConnector "addrbook/src/adapters/mongodb"
 	apiAddrbookGrpc "addrbook/src/api/server/grpc"
 	srvStorage "addrbook/src/services/storage"
 
@@ -96,7 +96,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	handlerDb := func(ctx context.Context) error {
 		// TODO addrbook: включить подключение к redis-у
 		return nil
-		switch conn, err := cfg.Redis.Init(); err {
+		switch conn, err := cfg.Mongo.Init(); err {
 		case nil:
 			res.database, res.dbCloser = dbConnector.New(conn), conn
 		default:
@@ -143,7 +143,7 @@ type (
 	Config struct {
 		Service initialize.ServiceConfig `json:"service" yaml:"service"`
 
-		Redis initialize.RedisConfig `json:"redis" yaml:"redis"`
+		Mongo initialize.MongoConfig `json:"mongo" yaml:"mongo"`
 		Kafka initialize.KafkaConfig `json:"kafka" yaml:"kafka"`
 	}
 

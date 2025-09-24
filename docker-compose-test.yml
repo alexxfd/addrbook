@@ -59,6 +59,67 @@ services:
     networks:
       int-tests:
         ipv4_address: 10.6.0.12
+  redis:
+    image: redis:latest
+    container_name: int-tests-redis
+    environment:
+      - REDIS_PASSWORD=redis123
+      - REDIS_USER=user1
+      - REDIS_USER_PASSWORD=megasecret
+      # - REDIS_PASSWORD=${REDIS_PASSWORD}
+      # - REDIS_USER=${REDIS_USER}
+      # - REDIS_USER_PASSWORD=${REDIS_USER_PASSWORD}
+    ports:
+      - "46379:6379"
+    # volumes:
+    #   - ./redisdata:/data
+    # deploy:
+    #   resources:
+    #     limits:
+    #       cpus: '0.50'
+    #       memory: 512M
+    #     reservations:
+    #       cpus: '0.25'
+    #       memory: 256M
+    command: >
+      sh -c '
+        mkdir -p /usr/local/etc/redis &&
+        echo "bind 0.0.0.0" > /usr/local/etc/redis/redis.conf &&
+        echo "requirepass redis123" >> /usr/local/etc/redis/redis.conf &&
+        echo "appendonly yes" >> /usr/local/etc/redis/redis.conf &&
+        echo "appendfsync everysec" >> /usr/local/etc/redis/redis.conf &&
+        echo "user default on nopass ~* +@all" > /usr/local/etc/redis/users.acl &&
+        echo "user user1 on >megasecret ~* +@all" >> /usr/local/etc/redis/users.acl &&
+        redis-server /usr/local/etc/redis/redis.conf --aclfile /usr/local/etc/redis/users.acl
+      '
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "$REDIS_PASSWORD", "ping"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    # restart: unless-stopped
+    # tty: true
+    # stdin_open: true
+    networks:
+      int-tests:
+        ipv4_address: 10.6.0.13
+  mongo:
+    image: mongo:8.0.14-rc1-noble
+    container_name: int-tests-mongodb
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: megasecret
+      MONGO_INITDB_DATABASE: addrbook_test
+    ports:
+      - "47017:27017"
+    command: --config /etc/mongod.conf
+    volumes:
+      # - mongo_data:/data/db
+      - ./local/init/mongodb/tests/init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+      - ./local/init/mongodb/tests/mongod.conf:/etc/mongod.conf:ro
+    networks:
+      int-tests:
+        ipv4_address: 10.6.0.14
 
 networks:
   int-tests:

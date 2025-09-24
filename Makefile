@@ -14,23 +14,23 @@ tls_certificates:
 .PHONY: compose/start
 compose/start:
 # 	./local/ssl/make_certs.sh local/ssl
-	docker compose up -d
+	docker compose -f ./docker-compose.yml up -d
 
 .PHONY: compose/stop
 compose/stop:
-	docker compose down
+	docker compose -f ./docker-compose.yml down
 
 .PHONY: compose/suspend
 compose/suspend:
-	docker compose stop
+	docker compose -f ./docker-compose.yml stop
 
 .PHONY: compose/resume
 compose/resume:
-	docker compose start
+	docker compose -f ./docker-compose.yml start
 
 .PHONY: compose/status
 compose/status:
-	docker compose ps -a
+	docker compose -f ./docker-compose.yml ps -a
 
 .PHONY: test_infrastructure/start
 test_infrastructure/start:

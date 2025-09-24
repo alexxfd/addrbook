@@ -53,27 +53,6 @@ func deleteNotificationsByNumber(ctx context.Context, exec execer, numbers []uin
 	return nil
 }
 
-// TODO addrbook: ? выпилить ?
-func deleteNotificationByMaxNumber(ctx context.Context, exec execer, maxNumber uint64) error {
-	const query = "delete from notifications where num<=$1"
-
-	wasRemoved, err := postgresql.HandleExecResult(exec.ExecContext(ctx, query, maxNumber))
-	if err == nil && !wasRemoved {
-		err = errors.ErrNotFound
-	}
-
-	return nil
-}
-
-// TODO addrbook: ? выпилить ?
-func deleteAllNotifications(ctx context.Context, exec execer) error {
-	const query = "delete from notifications"
-
-	_, err := exec.ExecContext(ctx, query)
-
-	return postgresql.ConvertPgError(err)
-}
-
 func (n *notification) GetArgsMap(excluded ...string) map[string]interface{} {
 	res := map[string]interface{}{"num": &n.num, "id": &n.id, "login": &n.login, "action": &n.action, "ts": &n.ts}
 	return filter(res, excluded...)

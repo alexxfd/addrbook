@@ -13,7 +13,7 @@ services:
       - 42000:45000
     depends_on:
       - jaeger
-      # - addrbook
+      - addressbook
       - authenticator
       - eventslog
     volumes:
@@ -30,8 +30,8 @@ services:
       context: ./services/addrbook
       dockerfile: ./services/addrbook/Dockerfile
       cache_from:
-        - test-service-addrbook:local
-    image: test-service-addrbook:local
+        - test-service-addressbook:local
+    image: test-service-addressbook:local
     command: -config_file=/etc/service/config.yaml -log_level=debug
     depends_on:
       - jaeger

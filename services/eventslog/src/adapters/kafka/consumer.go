@@ -85,6 +85,7 @@ func (c Consumer) ConsumeEvent(ctx context.Context, handler EventsHandler) error
 		topicAddressbookNotifications:   abEventsHandler,
 	}
 
+	// TODO addrbook: добавить таймаут, если установлен в конфиге
 	return c.consumer.Consume(ctx, topicHandlers)
 }
 
