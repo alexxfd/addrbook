@@ -513,16 +513,16 @@ func (s *Server) handleAddrbookContactDeleteRequest(args [1]string, argsEscaped 
 
 // handleAddrbookContactGetRequest handles addrbookContactGet operation.
 //
-// Get contacts list for current user.
+// Get contact.
 //
-// GET /addrbook
-func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+// GET /addrbook/{contact_id}
+func (s *Server) handleAddrbookContactGetRequest(args [1]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
 	statusWriter := &codeRecorder{ResponseWriter: w}
 	w = statusWriter
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("addrbookContactGet"),
 		semconv.HTTPRequestMethodKey.String("GET"),
-		semconv.HTTPRouteKey.String("/addrbook"),
+		semconv.HTTPRouteKey.String("/addrbook/{contact_id}"),
 	}
 
 	// Start a span for this request.
@@ -596,7 +596,7 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 		return
 	}
 
-	var response ContactList
+	var response *Contact
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -613,6 +613,10 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 					Name: "X-Operation-Id",
 					In:   "header",
 				}: params.XOperationID,
+				{
+					Name: "contact_id",
+					In:   "path",
+				}: params.ContactID,
 			},
 			Raw: r,
 		}
@@ -620,7 +624,7 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 		type (
 			Request  = struct{}
 			Params   = AddrbookContactGetParams
-			Response = ContactList
+			Response = *Contact
 		)
 		response, err = middleware.HookMiddleware[
 			Request,
@@ -656,6 +660,159 @@ func (s *Server) handleAddrbookContactGetRequest(args [0]string, argsEscaped boo
 	}
 
 	if err := encodeAddrbookContactGetResponse(response, w, span); err != nil {
+		defer recordError("EncodeResponse", err)
+		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+		}
+		return
+	}
+}
+
+// handleAddrbookContactListGetRequest handles addrbookContactListGet operation.
+//
+// Get contacts list for current user.
+//
+// GET /addrbook
+func (s *Server) handleAddrbookContactListGetRequest(args [0]string, argsEscaped bool, w http.ResponseWriter, r *http.Request) {
+	statusWriter := &codeRecorder{ResponseWriter: w}
+	w = statusWriter
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("addrbookContactListGet"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/addrbook"),
+	}
+
+	// Start a span for this request.
+	ctx, span := s.cfg.Tracer.Start(r.Context(), AddrbookContactListGetOperation,
+		trace.WithAttributes(otelAttrs...),
+		serverSpanKind,
+	)
+	defer span.End()
+
+	// Add Labeler to context.
+	labeler := &Labeler{attrs: otelAttrs}
+	ctx = contextWithLabeler(ctx, labeler)
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		elapsedDuration := time.Since(startTime)
+
+		attrSet := labeler.AttributeSet()
+		attrs := attrSet.ToSlice()
+		code := statusWriter.status
+		if code != 0 {
+			codeAttr := semconv.HTTPResponseStatusCode(code)
+			attrs = append(attrs, codeAttr)
+			span.SetAttributes(codeAttr)
+		}
+		attrOpt := metric.WithAttributes(attrs...)
+
+		// Increment request counter.
+		s.requests.Add(ctx, 1, attrOpt)
+
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		s.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), attrOpt)
+	}()
+
+	var (
+		recordError = func(stage string, err error) {
+			span.RecordError(err)
+
+			// https://opentelemetry.io/docs/specs/semconv/http/http-spans/#status
+			// Span Status MUST be left unset if HTTP status code was in the 1xx, 2xx or 3xx ranges,
+			// unless there was another error (e.g., network error receiving the response body; or 3xx codes with
+			// max redirects exceeded), in which case status MUST be set to Error.
+			code := statusWriter.status
+			if code >= 100 && code < 500 {
+				span.SetStatus(codes.Error, stage)
+			}
+
+			attrSet := labeler.AttributeSet()
+			attrs := attrSet.ToSlice()
+			if code != 0 {
+				attrs = append(attrs, semconv.HTTPResponseStatusCode(code))
+			}
+
+			s.errors.Add(ctx, 1, metric.WithAttributes(attrs...))
+		}
+		err          error
+		opErrContext = ogenerrors.OperationContext{
+			Name: AddrbookContactListGetOperation,
+			ID:   "addrbookContactListGet",
+		}
+	)
+	params, err := decodeAddrbookContactListGetParams(args, argsEscaped, r)
+	if err != nil {
+		err = &ogenerrors.DecodeParamsError{
+			OperationContext: opErrContext,
+			Err:              err,
+		}
+		defer recordError("DecodeParams", err)
+		s.cfg.ErrorHandler(ctx, w, r, err)
+		return
+	}
+
+	var response ContactList
+	if m := s.cfg.Middleware; m != nil {
+		mreq := middleware.Request{
+			Context:          ctx,
+			OperationName:    AddrbookContactListGetOperation,
+			OperationSummary: "",
+			OperationID:      "addrbookContactListGet",
+			Body:             nil,
+			Params: middleware.Parameters{
+				{
+					Name: "X-Authorization-Token",
+					In:   "header",
+				}: params.XAuthorizationToken,
+				{
+					Name: "X-Operation-Id",
+					In:   "header",
+				}: params.XOperationID,
+			},
+			Raw: r,
+		}
+
+		type (
+			Request  = struct{}
+			Params   = AddrbookContactListGetParams
+			Response = ContactList
+		)
+		response, err = middleware.HookMiddleware[
+			Request,
+			Params,
+			Response,
+		](
+			m,
+			mreq,
+			unpackAddrbookContactListGetParams,
+			func(ctx context.Context, request Request, params Params) (response Response, err error) {
+				response, err = s.h.AddrbookContactListGet(ctx, params)
+				return response, err
+			},
+		)
+	} else {
+		response, err = s.h.AddrbookContactListGet(ctx, params)
+	}
+	if err != nil {
+		if errRes, ok := errors.Into[*ErrorResponseStatusCode](err); ok {
+			if err := encodeErrorResponse(errRes, w, span); err != nil {
+				defer recordError("Internal", err)
+			}
+			return
+		}
+		if errors.Is(err, ht.ErrNotImplemented) {
+			s.cfg.ErrorHandler(ctx, w, r, err)
+			return
+		}
+		if err := encodeErrorResponse(s.h.NewError(ctx, err), w, span); err != nil {
+			defer recordError("Internal", err)
+		}
+		return
+	}
+
+	if err := encodeAddrbookContactListGetResponse(response, w, span); err != nil {
 		defer recordError("EncodeResponse", err)
 		if !errors.Is(err, ht.ErrInternalServerErrorResponse) {
 			s.cfg.ErrorHandler(ctx, w, r, err)

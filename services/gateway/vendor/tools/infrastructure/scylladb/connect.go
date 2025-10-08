@@ -3,11 +3,11 @@ package scylladb
 import (
 	"context"
 	"crypto/tls"
-	"log"
 	"strings"
 	"time"
 
 	"tools/errors"
+	"tools/log"
 
 	"github.com/gocql/gocql"
 )

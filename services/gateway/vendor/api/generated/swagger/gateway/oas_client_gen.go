@@ -48,10 +48,16 @@ type Invoker interface {
 	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error
 	// AddrbookContactGet invokes addrbookContactGet operation.
 	//
+	// Get contact.
+	//
+	// GET /addrbook/{contact_id}
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (*Contact, error)
+	// AddrbookContactListGet invokes addrbookContactListGet operation.
+	//
 	// Get contacts list for current user.
 	//
 	// GET /addrbook
-	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error)
+	AddrbookContactListGet(ctx context.Context, params AddrbookContactListGetParams) (ContactList, error)
 	// AddrbookContactUpdate invokes addrbookContactUpdate operation.
 	//
 	// Update contact for current user.
@@ -486,17 +492,138 @@ func (c *Client) sendAddrbookContactDelete(ctx context.Context, params AddrbookC
 
 // AddrbookContactGet invokes addrbookContactGet operation.
 //
-// Get contacts list for current user.
+// Get contact.
 //
-// GET /addrbook
-func (c *Client) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error) {
+// GET /addrbook/{contact_id}
+func (c *Client) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (*Contact, error) {
 	res, err := c.sendAddrbookContactGet(ctx, params)
 	return res, err
 }
 
-func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (res ContactList, err error) {
+func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (res *Contact, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("addrbookContactGet"),
+		semconv.HTTPRequestMethodKey.String("GET"),
+		semconv.HTTPRouteKey.String("/addrbook/{contact_id}"),
+	}
+
+	// Run stopwatch.
+	startTime := time.Now()
+	defer func() {
+		// Use floating point division here for higher precision (instead of Millisecond method).
+		elapsedDuration := time.Since(startTime)
+		c.duration.Record(ctx, float64(elapsedDuration)/float64(time.Millisecond), metric.WithAttributes(otelAttrs...))
+	}()
+
+	// Increment request counter.
+	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+
+	// Start a span for this request.
+	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactGetOperation,
+		trace.WithAttributes(otelAttrs...),
+		clientSpanKind,
+	)
+	// Track stage for error reporting.
+	var stage string
+	defer func() {
+		if err != nil {
+			span.RecordError(err)
+			span.SetStatus(codes.Error, stage)
+			c.errors.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
+		}
+		span.End()
+	}()
+
+	stage = "BuildURL"
+	u := uri.Clone(c.requestURL(ctx))
+	var pathParts [2]string
+	pathParts[0] = "/addrbook/"
+	{
+		// Encode "contact_id" parameter.
+		e := uri.NewPathEncoder(uri.PathEncoderConfig{
+			Param:   "contact_id",
+			Style:   uri.PathStyleSimple,
+			Explode: false,
+		})
+		if err := func() error {
+			return e.EncodeValue(conv.UUIDToString(params.ContactID))
+		}(); err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		encoded, err := e.Result()
+		if err != nil {
+			return res, errors.Wrap(err, "encode path")
+		}
+		pathParts[1] = encoded
+	}
+	uri.AddPathParts(u, pathParts[:]...)
+
+	stage = "EncodeRequest"
+	r, err := ht.NewRequest(ctx, "GET", u)
+	if err != nil {
+		return res, errors.Wrap(err, "create request")
+	}
+
+	stage = "EncodeHeaderParams"
+	h := uri.NewHeaderEncoder(r.Header)
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XAuthorizationToken.Get(); ok {
+				return e.EncodeValue(conv.StringToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+	{
+		cfg := uri.HeaderParameterEncodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.EncodeParam(cfg, func(e uri.Encoder) error {
+			if val, ok := params.XOperationID.Get(); ok {
+				return e.EncodeValue(conv.UUIDToString(val))
+			}
+			return nil
+		}); err != nil {
+			return res, errors.Wrap(err, "encode header")
+		}
+	}
+
+	stage = "SendRequest"
+	resp, err := c.cfg.Client.Do(r)
+	if err != nil {
+		return res, errors.Wrap(err, "do request")
+	}
+	defer resp.Body.Close()
+
+	stage = "DecodeResponse"
+	result, err := decodeAddrbookContactGetResponse(resp)
+	if err != nil {
+		return res, errors.Wrap(err, "decode response")
+	}
+
+	return result, nil
+}
+
+// AddrbookContactListGet invokes addrbookContactListGet operation.
+//
+// Get contacts list for current user.
+//
+// GET /addrbook
+func (c *Client) AddrbookContactListGet(ctx context.Context, params AddrbookContactListGetParams) (ContactList, error) {
+	res, err := c.sendAddrbookContactListGet(ctx, params)
+	return res, err
+}
+
+func (c *Client) sendAddrbookContactListGet(ctx context.Context, params AddrbookContactListGetParams) (res ContactList, err error) {
+	otelAttrs := []attribute.KeyValue{
+		otelogen.OperationID("addrbookContactListGet"),
 		semconv.HTTPRequestMethodKey.String("GET"),
 		semconv.HTTPRouteKey.String("/addrbook"),
 	}
@@ -513,7 +640,7 @@ func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookCont
 	c.requests.Add(ctx, 1, metric.WithAttributes(otelAttrs...))
 
 	// Start a span for this request.
-	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactGetOperation,
+	ctx, span := c.cfg.Tracer.Start(ctx, AddrbookContactListGetOperation,
 		trace.WithAttributes(otelAttrs...),
 		clientSpanKind,
 	)
@@ -579,7 +706,7 @@ func (c *Client) sendAddrbookContactGet(ctx context.Context, params AddrbookCont
 	defer resp.Body.Close()
 
 	stage = "DecodeResponse"
-	result, err := decodeAddrbookContactGetResponse(resp)
+	result, err := decodeAddrbookContactListGetResponse(resp)
 	if err != nil {
 		return res, errors.Wrap(err, "decode response")
 	}

@@ -79,7 +79,7 @@ func main() {
 	// Запуск "разгребатора" очереди сообщений на отправку
 	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0, 1024)
 	errgrp.Go(func() error {
-		log.Debug("Starting notify sender cycle")
+		log.Debug("notify sender cycle starting...")
 		notifySender.RunNotificationsHandlerCycle(ctx)
 		return nil
 	})

@@ -7,9 +7,11 @@ import "google/protobuf/timestamp.proto";
 
 service AddressBook {
     rpc CreateContact(CreateContactRequest) returns (CreateContactResponse);
+    rpc GetContact(GetContactRequest) returns (GetContactResponse);
     rpc GetContactList(GetContactListRequest) returns (GetContactListResponse);
     rpc DeteteContact(DeteteContactRequest) returns (DeteteContactResponse);
     rpc UpdateContact(UpdateContactRequest) returns (UpdateContactResponse);
+    rpc DeteteUserContacts(DeteteUserContactsRequest) returns (DeteteUserContactsResponse);
 }
 
 message CreateContactRequest {
@@ -22,6 +24,15 @@ message CreateContactRequest {
 
 message CreateContactResponse {
     bytes contact_id = 1;
+}
+
+message GetContactRequest {
+    string login = 1;
+    bytes  contact_id = 2;
+}
+
+message GetContactResponse {
+    ContactWithID contact = 1;
 }
 
 message GetContactListRequest {
@@ -38,6 +49,12 @@ message DeteteContactRequest {
 }
 
 message DeteteContactResponse {}
+
+message DeteteUserContactsRequest {
+    string login = 1;
+}
+
+message DeteteUserContactsResponse {}
 
 message UpdateContactRequest {
     string login = 1;

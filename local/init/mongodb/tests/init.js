@@ -1,18 +1,3 @@
-// db.createUser(
-//   {
-//     user: "admin",
-//     pwd: "megastrongpassword",
-//     roles: [
-//       {
-//         role: "userAdminAnyDatabase",
-//       },
-//       {
-//         role: "readWriteAnyDatabase",
-//       }
-//     ]
-//   }
-// );
-
 db.createUser(
   {
     user: "tester",
@@ -20,21 +5,8 @@ db.createUser(
     roles: [
       {
         role: "readWrite",
-        db: "addrbook_test"
+        db: "tools_test"
       }
     ]
   }
 );
-
-// db.createUser(
-//   {
-//     user: "admin",
-//     pwd: "upyachka",
-//     roles: [
-//       {
-//         role: "userAdminAnyDatabase",
-//         db: "addrbook_test"
-//       }
-//     ]
-//   }
-// );

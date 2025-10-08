@@ -11,6 +11,7 @@ import (
 	mqConnector "addrbook/src/adapters/kafka"
 	dbConnector "addrbook/src/adapters/mongodb"
 	apiAddrbookGrpc "addrbook/src/api/server/grpc"
+	srvNotifier "addrbook/src/services/notifier"
 	srvStorage "addrbook/src/services/storage"
 
 	"tools/initialize"
@@ -71,6 +72,14 @@ func main() {
 		errgrp,
 		cfg.Service.Tls.TlsConfig(),
 	)
+
+	// Запуск "разгребатора" очереди сообщений на отправку
+	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0, 1024)
+	errgrp.Go(func() error {
+		log.Debug("notify sender cycle starting...")
+		notifySender.RunNotificationsHandlerCycle(ctx)
+		return nil
+	})
 
 	log.Info("addressbook is running now")
 

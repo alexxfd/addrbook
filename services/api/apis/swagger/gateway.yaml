@@ -160,7 +160,7 @@ paths:
                 $ref: '#/components/schemas/ErrorResponse'
     get:
       description: "Get contacts list for current user"
-      operationId: addrbookContactGet
+      operationId: addrbookContactListGet
       parameters:
         - $ref: '#/components/parameters/AuthorizationToken'
         - $ref: '#/components/parameters/OperationID'
@@ -178,6 +178,31 @@ paths:
               schema:
                 $ref: '#/components/schemas/ErrorResponse'
   /addrbook/{contact_id}:
+    get:
+      description: "Get contact"
+      operationId: addrbookContactGet
+      parameters:
+        - $ref: '#/components/parameters/AuthorizationToken'
+        - $ref: '#/components/parameters/OperationID'
+        - name: contact_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: 'contact was retrieved'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Contact'
+        default:
+          description: "some error"
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
     patch:
       description: "Update contact for current user"
       operationId: addrbookContactUpdate

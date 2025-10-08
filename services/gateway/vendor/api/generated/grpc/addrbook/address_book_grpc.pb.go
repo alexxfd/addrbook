@@ -19,10 +19,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AddressBook_CreateContact_FullMethodName  = "/addrbook.AddressBook/CreateContact"
-	AddressBook_GetContactList_FullMethodName = "/addrbook.AddressBook/GetContactList"
-	AddressBook_DeteteContact_FullMethodName  = "/addrbook.AddressBook/DeteteContact"
-	AddressBook_UpdateContact_FullMethodName  = "/addrbook.AddressBook/UpdateContact"
+	AddressBook_CreateContact_FullMethodName      = "/addrbook.AddressBook/CreateContact"
+	AddressBook_GetContact_FullMethodName         = "/addrbook.AddressBook/GetContact"
+	AddressBook_GetContactList_FullMethodName     = "/addrbook.AddressBook/GetContactList"
+	AddressBook_DeteteContact_FullMethodName      = "/addrbook.AddressBook/DeteteContact"
+	AddressBook_UpdateContact_FullMethodName      = "/addrbook.AddressBook/UpdateContact"
+	AddressBook_DeteteUserContacts_FullMethodName = "/addrbook.AddressBook/DeteteUserContacts"
 )
 
 // AddressBookClient is the client API for AddressBook service.
@@ -30,9 +32,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AddressBookClient interface {
 	CreateContact(ctx context.Context, in *CreateContactRequest, opts ...grpc.CallOption) (*CreateContactResponse, error)
+	GetContact(ctx context.Context, in *GetContactRequest, opts ...grpc.CallOption) (*GetContactResponse, error)
 	GetContactList(ctx context.Context, in *GetContactListRequest, opts ...grpc.CallOption) (*GetContactListResponse, error)
 	DeteteContact(ctx context.Context, in *DeteteContactRequest, opts ...grpc.CallOption) (*DeteteContactResponse, error)
 	UpdateContact(ctx context.Context, in *UpdateContactRequest, opts ...grpc.CallOption) (*UpdateContactResponse, error)
+	DeteteUserContacts(ctx context.Context, in *DeteteUserContactsRequest, opts ...grpc.CallOption) (*DeteteUserContactsResponse, error)
 }
 
 type addressBookClient struct {
@@ -47,6 +51,16 @@ func (c *addressBookClient) CreateContact(ctx context.Context, in *CreateContact
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateContactResponse)
 	err := c.cc.Invoke(ctx, AddressBook_CreateContact_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *addressBookClient) GetContact(ctx context.Context, in *GetContactRequest, opts ...grpc.CallOption) (*GetContactResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContactResponse)
+	err := c.cc.Invoke(ctx, AddressBook_GetContact_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -83,14 +97,26 @@ func (c *addressBookClient) UpdateContact(ctx context.Context, in *UpdateContact
 	return out, nil
 }
 
+func (c *addressBookClient) DeteteUserContacts(ctx context.Context, in *DeteteUserContactsRequest, opts ...grpc.CallOption) (*DeteteUserContactsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeteteUserContactsResponse)
+	err := c.cc.Invoke(ctx, AddressBook_DeteteUserContacts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // AddressBookServer is the server API for AddressBook service.
 // All implementations must embed UnimplementedAddressBookServer
 // for forward compatibility.
 type AddressBookServer interface {
 	CreateContact(context.Context, *CreateContactRequest) (*CreateContactResponse, error)
+	GetContact(context.Context, *GetContactRequest) (*GetContactResponse, error)
 	GetContactList(context.Context, *GetContactListRequest) (*GetContactListResponse, error)
 	DeteteContact(context.Context, *DeteteContactRequest) (*DeteteContactResponse, error)
 	UpdateContact(context.Context, *UpdateContactRequest) (*UpdateContactResponse, error)
+	DeteteUserContacts(context.Context, *DeteteUserContactsRequest) (*DeteteUserContactsResponse, error)
 	mustEmbedUnimplementedAddressBookServer()
 }
 
@@ -104,6 +130,9 @@ type UnimplementedAddressBookServer struct{}
 func (UnimplementedAddressBookServer) CreateContact(context.Context, *CreateContactRequest) (*CreateContactResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateContact not implemented")
 }
+func (UnimplementedAddressBookServer) GetContact(context.Context, *GetContactRequest) (*GetContactResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method GetContact not implemented")
+}
 func (UnimplementedAddressBookServer) GetContactList(context.Context, *GetContactListRequest) (*GetContactListResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GetContactList not implemented")
 }
@@ -112,6 +141,9 @@ func (UnimplementedAddressBookServer) DeteteContact(context.Context, *DeteteCont
 }
 func (UnimplementedAddressBookServer) UpdateContact(context.Context, *UpdateContactRequest) (*UpdateContactResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method UpdateContact not implemented")
+}
+func (UnimplementedAddressBookServer) DeteteUserContacts(context.Context, *DeteteUserContactsRequest) (*DeteteUserContactsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method DeteteUserContacts not implemented")
 }
 func (UnimplementedAddressBookServer) mustEmbedUnimplementedAddressBookServer() {}
 func (UnimplementedAddressBookServer) testEmbeddedByValue()                     {}
@@ -148,6 +180,24 @@ func _AddressBook_CreateContact_Handler(srv interface{}, ctx context.Context, de
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(AddressBookServer).CreateContact(ctx, req.(*CreateContactRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AddressBook_GetContact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContactRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AddressBookServer).GetContact(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AddressBook_GetContact_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AddressBookServer).GetContact(ctx, req.(*GetContactRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -206,6 +256,24 @@ func _AddressBook_UpdateContact_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _AddressBook_DeteteUserContacts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeteteUserContactsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AddressBookServer).DeteteUserContacts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AddressBook_DeteteUserContacts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AddressBookServer).DeteteUserContacts(ctx, req.(*DeteteUserContactsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // AddressBook_ServiceDesc is the grpc.ServiceDesc for AddressBook service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -218,6 +286,10 @@ var AddressBook_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _AddressBook_CreateContact_Handler,
 		},
 		{
+			MethodName: "GetContact",
+			Handler:    _AddressBook_GetContact_Handler,
+		},
+		{
 			MethodName: "GetContactList",
 			Handler:    _AddressBook_GetContactList_Handler,
 		},
@@ -228,6 +300,10 @@ var AddressBook_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateContact",
 			Handler:    _AddressBook_UpdateContact_Handler,
+		},
+		{
+			MethodName: "DeteteUserContacts",
+			Handler:    _AddressBook_DeteteUserContacts_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

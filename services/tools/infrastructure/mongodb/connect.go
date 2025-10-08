@@ -2,19 +2,17 @@ package mongodb
 
 import (
 	"context"
-	"fmt"
 
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 func Connect(
-	host string,
-	port uint16,
+	hosts []string,
 	dbName string,
 	opts ...ConnectorOption,
 ) (*DB, error) {
-	cfg := options.Client().ApplyURI(fmt.Sprintf("mongodb://%s:%d", host, port))
+	cfg := options.Client().SetHosts(hosts)
 	for _, opt := range opts {
 		opt(cfg)
 	}
@@ -47,4 +45,12 @@ type (
 		*mongo.Database
 		closeFunc func() error
 	}
+
+	// FieldID[T any] struct {
+	// 	ID T `bson:"_id"`
+	// }
+)
+
+const (
+	TagID = "_id"
 )

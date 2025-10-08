@@ -20,6 +20,7 @@ func TestKafka(t *testing.T) {
 	const (
 		topicPrefix = "int_test"
 
+		kafkaHostEnvironment   = "INT_TEST_KAFKA_HOST"
 		retryOnFailureInterval = 1 * time.Second
 	)
 
@@ -157,9 +158,4 @@ type (
 		headers map[string]string
 		data    string
 	}
-)
-
-const (
-	kafkaHostEnvironment   = "INT_TEST_KAFKA_HOST"
-	retryOnFailureInterval = 100 * time.Millisecond
 )

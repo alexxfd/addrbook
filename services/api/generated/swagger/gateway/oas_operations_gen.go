@@ -10,6 +10,7 @@ const (
 	AddrbookContactCreateOperation  OperationName = "AddrbookContactCreate"
 	AddrbookContactDeleteOperation  OperationName = "AddrbookContactDelete"
 	AddrbookContactGetOperation     OperationName = "AddrbookContactGet"
+	AddrbookContactListGetOperation OperationName = "AddrbookContactListGet"
 	AddrbookContactUpdateOperation  OperationName = "AddrbookContactUpdate"
 	EventsListOperation             OperationName = "EventsList"
 	LoginOperation                  OperationName = "Login"

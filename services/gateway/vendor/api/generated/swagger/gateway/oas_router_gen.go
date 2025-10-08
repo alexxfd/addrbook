@@ -208,7 +208,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					if len(elem) == 0 {
 						switch r.Method {
 						case "GET":
-							s.handleAddrbookContactGetRequest([0]string{}, elemIsEscaped, w, r)
+							s.handleAddrbookContactListGetRequest([0]string{}, elemIsEscaped, w, r)
 						case "POST":
 							s.handleAddrbookContactCreateRequest([0]string{}, elemIsEscaped, w, r)
 						default:
@@ -238,12 +238,16 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								s.handleAddrbookContactDeleteRequest([1]string{
 									args[0],
 								}, elemIsEscaped, w, r)
+							case "GET":
+								s.handleAddrbookContactGetRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
 							case "PATCH":
 								s.handleAddrbookContactUpdateRequest([1]string{
 									args[0],
 								}, elemIsEscaped, w, r)
 							default:
-								s.notAllowed(w, r, "DELETE,PATCH")
+								s.notAllowed(w, r, "DELETE,GET,PATCH")
 							}
 
 							return
@@ -539,9 +543,9 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 					if len(elem) == 0 {
 						switch method {
 						case "GET":
-							r.name = AddrbookContactGetOperation
+							r.name = AddrbookContactListGetOperation
 							r.summary = ""
-							r.operationID = "addrbookContactGet"
+							r.operationID = "addrbookContactListGet"
 							r.pathPattern = "/addrbook"
 							r.args = args
 							r.count = 0
@@ -579,6 +583,14 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.name = AddrbookContactDeleteOperation
 								r.summary = ""
 								r.operationID = "addrbookContactDelete"
+								r.pathPattern = "/addrbook/{contact_id}"
+								r.args = args
+								r.count = 1
+								return r, true
+							case "GET":
+								r.name = AddrbookContactGetOperation
+								r.summary = ""
+								r.operationID = "addrbookContactGet"
 								r.pathPattern = "/addrbook/{contact_id}"
 								r.args = args
 								r.count = 1

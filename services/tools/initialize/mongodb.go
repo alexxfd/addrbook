@@ -16,14 +16,13 @@ func (cfg MongoConfig) Init() (*mongodb.DB, error) {
 		}
 	}
 
-	return mongodb.Connect(cfg.Host, cfg.Port, cfg.DbName, opts...)
+	return mongodb.Connect(cfg.Hosts, cfg.DbName, opts...)
 }
 
 type (
 	MongoConfig struct {
-		Host   string `json:"host" yaml:"host"`
-		Port   uint16 `json:"port" yaml:"port"`
-		DbName string `json:"database_name" yaml:"database_name"`
+		Hosts  []string `json:"hosts" yaml:"hosts"`
+		DbName string   `json:"database_name" yaml:"database_name"`
 
 		Auth *AuthMongo       `json:"auth,omitempty" yaml:"auth,omitempty"`
 		Tls  *TlsClientConfig `json:"tls,omitempty" yaml:"tls,omitempty"`

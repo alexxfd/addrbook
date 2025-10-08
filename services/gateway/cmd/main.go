@@ -66,22 +66,19 @@ func main() {
 	clients := initClients(ctx, &cfg)
 	defer clients.Close()
 
-	// TLS для сервера
-	tlsServerCfg := cfg.Service.Tls.TlsConfig()
-
 	apiGatewayHttp.RunService(
 		ctx,
 		cfg.Service.Port,
 		logicAddrbook.New(clients.addrbook, clients.authenticator),
-		logicAuthenticator.New(clients.authenticator),
+		logicAuthenticator.New(clients.authenticator, clients.addrbook),
 		logicEventslog.New(clients.authenticator, clients.eventslog),
 		errgrp,
-		tlsServerCfg,
+		cfg.Service.Tls.TlsConfig(),
 	)
 	log.Info("gateway is running now")
 
 	errgrp.Wait()
-	log.Info("gateway is stopping now")
+	log.Info("gateway is stopped now")
 }
 
 func initClients(ctx context.Context, cfg *Config) (res clients) {

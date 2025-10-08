@@ -109,7 +109,7 @@ services:
     environment:
       MONGO_INITDB_ROOT_USERNAME: root
       MONGO_INITDB_ROOT_PASSWORD: megasecret
-      MONGO_INITDB_DATABASE: addrbook_test
+      MONGO_INITDB_DATABASE: tools_test
     ports:
       - "47017:27017"
     command: --config /etc/mongod.conf

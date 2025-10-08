@@ -469,6 +469,7 @@ type AddrbookContactGetParams struct {
 	XAuthorizationToken OptString
 	// Operation ID.
 	XOperationID OptUUID
+	ContactID    uuid.UUID
 }
 
 func unpackAddrbookContactGetParams(packed middleware.Parameters) (params AddrbookContactGetParams) {
@@ -490,10 +491,175 @@ func unpackAddrbookContactGetParams(packed middleware.Parameters) (params Addrbo
 			params.XOperationID = v.(OptUUID)
 		}
 	}
+	{
+		key := middleware.ParameterKey{
+			Name: "contact_id",
+			In:   "path",
+		}
+		params.ContactID = packed[key].(uuid.UUID)
+	}
 	return params
 }
 
-func decodeAddrbookContactGetParams(args [0]string, argsEscaped bool, r *http.Request) (params AddrbookContactGetParams, _ error) {
+func decodeAddrbookContactGetParams(args [1]string, argsEscaped bool, r *http.Request) (params AddrbookContactGetParams, _ error) {
+	h := uri.NewHeaderDecoder(r.Header)
+	// Decode header: X-Authorization-Token.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Authorization-Token",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXAuthorizationTokenVal string
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToString(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXAuthorizationTokenVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XAuthorizationToken.SetTo(paramsDotXAuthorizationTokenVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Authorization-Token",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode header: X-Operation-Id.
+	if err := func() error {
+		cfg := uri.HeaderParameterDecodingConfig{
+			Name:    "X-Operation-Id",
+			Explode: false,
+		}
+		if err := h.HasParam(cfg); err == nil {
+			if err := h.DecodeParam(cfg, func(d uri.Decoder) error {
+				var paramsDotXOperationIDVal uuid.UUID
+				if err := func() error {
+					val, err := d.DecodeValue()
+					if err != nil {
+						return err
+					}
+
+					c, err := conv.ToUUID(val)
+					if err != nil {
+						return err
+					}
+
+					paramsDotXOperationIDVal = c
+					return nil
+				}(); err != nil {
+					return err
+				}
+				params.XOperationID.SetTo(paramsDotXOperationIDVal)
+				return nil
+			}); err != nil {
+				return err
+			}
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "X-Operation-Id",
+			In:   "header",
+			Err:  err,
+		}
+	}
+	// Decode path: contact_id.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "contact_id",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToUUID(val)
+				if err != nil {
+					return err
+				}
+
+				params.ContactID = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "contact_id",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// AddrbookContactListGetParams is parameters of addrbookContactListGet operation.
+type AddrbookContactListGetParams struct {
+	// Authorization token.
+	XAuthorizationToken OptString
+	// Operation ID.
+	XOperationID OptUUID
+}
+
+func unpackAddrbookContactListGetParams(packed middleware.Parameters) (params AddrbookContactListGetParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Authorization-Token",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XAuthorizationToken = v.(OptString)
+		}
+	}
+	{
+		key := middleware.ParameterKey{
+			Name: "X-Operation-Id",
+			In:   "header",
+		}
+		if v, ok := packed[key]; ok {
+			params.XOperationID = v.(OptUUID)
+		}
+	}
+	return params
+}
+
+func decodeAddrbookContactListGetParams(args [0]string, argsEscaped bool, r *http.Request) (params AddrbookContactListGetParams, _ error) {
 	h := uri.NewHeaderDecoder(r.Header)
 	// Decode header: X-Authorization-Token.
 	if err := func() error {

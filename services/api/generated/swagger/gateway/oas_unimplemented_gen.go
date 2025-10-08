@@ -42,10 +42,19 @@ func (UnimplementedHandler) AddrbookContactDelete(ctx context.Context, params Ad
 
 // AddrbookContactGet implements addrbookContactGet operation.
 //
+// Get contact.
+//
+// GET /addrbook/{contact_id}
+func (UnimplementedHandler) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (r *Contact, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// AddrbookContactListGet implements addrbookContactListGet operation.
+//
 // Get contacts list for current user.
 //
 // GET /addrbook
-func (UnimplementedHandler) AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (r ContactList, _ error) {
+func (UnimplementedHandler) AddrbookContactListGet(ctx context.Context, params AddrbookContactListGetParams) (r ContactList, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

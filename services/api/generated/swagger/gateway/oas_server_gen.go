@@ -28,10 +28,16 @@ type Handler interface {
 	AddrbookContactDelete(ctx context.Context, params AddrbookContactDeleteParams) error
 	// AddrbookContactGet implements addrbookContactGet operation.
 	//
+	// Get contact.
+	//
+	// GET /addrbook/{contact_id}
+	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (*Contact, error)
+	// AddrbookContactListGet implements addrbookContactListGet operation.
+	//
 	// Get contacts list for current user.
 	//
 	// GET /addrbook
-	AddrbookContactGet(ctx context.Context, params AddrbookContactGetParams) (ContactList, error)
+	AddrbookContactListGet(ctx context.Context, params AddrbookContactListGetParams) (ContactList, error)
 	// AddrbookContactUpdate implements addrbookContactUpdate operation.
 	//
 	// Update contact for current user.

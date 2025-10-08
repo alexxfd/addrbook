@@ -47,4 +47,12 @@ type (
 		*mongo.Database
 		closeFunc func() error
 	}
+
+	// FieldID[T any] struct {
+	// 	ID T `bson:"_id"`
+	// }
+)
+
+const (
+	TagID = "_id"
 )
