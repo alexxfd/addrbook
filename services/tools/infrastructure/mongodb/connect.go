@@ -46,9 +46,9 @@ type (
 		closeFunc func() error
 	}
 
-	// FieldID[T any] struct {
-	// 	ID T `bson:"_id"`
-	// }
+	FieldID[T any] struct {
+		ID T `bson:"_id"`
+	}
 )
 
 const (

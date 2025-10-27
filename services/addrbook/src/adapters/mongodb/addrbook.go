@@ -37,7 +37,7 @@ func (a *Adapter) UpdateContact(
 			"update contact",
 			map[string]interface{}{
 				"contact.id": id,
-				"login": login,
+				"login":      login,
 			},
 		)
 

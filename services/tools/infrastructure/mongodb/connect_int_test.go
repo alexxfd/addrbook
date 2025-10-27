@@ -92,12 +92,10 @@ func TestConnect(t *testing.T) {
 	t.Run("test subdocument CRUD", func(t *testing.T) {
 		r := require.New(t)
 
-		testVal1 := TestExt{ID: "upyachka", Values: make(map[types.UUID]TestInt)}
-		res, err := collection.InsertOne(ctx, &testVal1)
+		testVal := TestExt{ID: "upyachka"}
+		id := bson.D{{"_id", testVal.ID}}
+		_, err := collection.DeleteOne(ctx, id)
 		r.NoError(err)
-		r.Equal(testVal1.ID, res.InsertedID)
-
-		id := bson.D{{"_id", testVal1.ID}}
 
 		subitemID := types.NewUUID()
 		val := TestInt{S: "ololo", I: -123, B: true}
@@ -107,18 +105,16 @@ func TestConnect(t *testing.T) {
 			bson.D{{"$set", bson.M{"values_map." + subitemID.String(): val}}},
 			options.FindOneAndUpdate().SetUpsert(true),
 		)
-		r.NoError(updateRes.Err())
+		r.ErrorIs(ConvertError(updateRes.Err()), errors.ErrNotFound)
 
-		var updatedDocument TestExt
-		r.NoError(updateRes.Decode(&updatedDocument))
-
-		r.Equal(testVal1, updatedDocument)
-		testVal1.Values[subitemID] = val
+		testVal.Values = map[types.UUID]TestInt{subitemID: val}
 
 		findRes := collection.FindOne(ctx, id)
 		r.NoError(findRes.Err())
+
+		var updatedDocument TestExt
 		r.NoError(findRes.Decode(&updatedDocument))
-		r.Equal(testVal1, updatedDocument)
+		r.Equal(testVal, updatedDocument)
 
 		updateRes = collection.FindOneAndUpdate(
 			ctx,
@@ -128,12 +124,12 @@ func TestConnect(t *testing.T) {
 		r.NoError(updateRes.Err())
 		r.NoError(updateRes.Decode(&updatedDocument))
 
-		delete(testVal1.Values, subitemID)
+		delete(testVal.Values, subitemID)
 		findRes = collection.FindOne(ctx, id)
 		r.NoError(findRes.Err())
 		var updatedDocument2 TestExt
 		r.NoError(findRes.Decode(&updatedDocument2))
-		r.Equal(testVal1, updatedDocument2)
+		r.Equal(testVal, updatedDocument2)
 
 		delRes, err := collection.DeleteOne(ctx, id)
 		r.NoError(err)

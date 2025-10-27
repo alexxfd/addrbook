@@ -55,7 +55,6 @@ func (s *Storage) DeleteUserContacts(ctx context.Context, login string) error {
 	})
 }
 
-
 /*
 func (s Storage) StoreEvent(ctx context.Context, ev *types.EventDTO) error {
 	return tracing.SpanWrap(ctx, "storage.StoreEvent", func(ctx context.Context) error {
