@@ -1,4 +1,3 @@
-# TODO: удалить лишнее, раскомментировать нужное
 services:
   gateway:
     container_name: test-service-gateway

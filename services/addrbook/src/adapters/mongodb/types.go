@@ -6,6 +6,7 @@ import (
 	"tools/types"
 )
 
+// TODO addrbook: ? сделать типы неэкспортируемыми ?
 type (
 	UserContacts struct {
 		Login string `bson:"_id"`
@@ -41,4 +42,11 @@ type (
 
 	EventID   = types.UUID
 	ContactID = types.UUID
+)
+
+const (
+	actionCodeUnknown uint8 = iota
+	ActionCodeContactCreated
+	ActionCodeContactDeleted
+	ActionCodeContactUpdated
 )

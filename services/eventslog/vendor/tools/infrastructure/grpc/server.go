@@ -11,9 +11,7 @@ import (
 	"google.golang.org/grpc"
 )
 
-// TODO addrbook: продумать преобразование grpc-ошибок в обычные и обратно
 // TODO addrbook: вкрячить метрики
-// TODO addrbook: ? добавить миддлварь с преобразованием внутренних ошибок в grpc ?
 func RunService(
 	ctx context.Context,
 	servicePort uint16,

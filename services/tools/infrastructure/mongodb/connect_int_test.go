@@ -41,12 +41,12 @@ func TestConnect(t *testing.T) {
 		testVal := Test{ID: types.NewUUID(), S: "qwerty", I: -12345}
 		res, err := collection.InsertOne(ctx, &testVal)
 		r.NoError(err)
-		id := bson.D{{"_id", testVal.ID}}
 		r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
 
 		res, err = collection.InsertOne(ctx, &testVal)
 		r.ErrorIs(ConvertError(err), errors.ErrAlreadyExists)
 
+		id := bson.D{{"_id", testVal.ID}}
 		findRes := collection.FindOne(ctx, id)
 		r.NoError(findRes.Err())
 
@@ -146,53 +146,92 @@ func TestConnect(t *testing.T) {
 	t.Run("test filter and update", func(t *testing.T) {
 		r := require.New(t)
 
-		testVal1 := TestExt{ID: "ololo", Values: make(map[types.UUID]TestInt)}
-		id1 := bson.D{{"_id", testVal1.ID}}
-		_, err := collection.DeleteOne(ctx, id1)
+		tsNow := time.Now().Round(time.Millisecond)
+
+		ids := []types.UUID{
+			types.NewUUID(),
+			types.NewUUID(),
+			types.NewUUID(),
+		}
+
+		testValues := []TestExt{
+			{
+				ID: "ololo",
+				Values: map[types.UUID]TestInt{
+					ids[0]: {S: "qaz", I: -123, B: true},
+					ids[1]: {S: "qwerty", I: 456, B: false},
+				},
+				Ts: tsNow,
+			},
+			{
+				ID: "upyachka",
+				Values: map[types.UUID]TestInt{
+					ids[2]: {},
+				},
+			},
+			{
+				ID: "ololo2",
+				Values: map[types.UUID]TestInt{
+					ids[0]: {S: "qaz", I: -123, B: true},
+					ids[1]: {S: "qwerty", I: 456, B: false},
+				},
+			},
+		}
+
+		for _, val := range testValues {
+			_, err := collection.DeleteOne(ctx, FieldID[string]{val.ID})
+			r.NoError(err)
+
+			_, err = collection.InsertOne(ctx, &val)
+			r.NoError(err)
+		}
+
+		findFilter := bson.D{{"ts", bson.M{"$lt": tsNow}}}
+		cursor, err := collection.Find(ctx, findFilter)
 		r.NoError(err)
 
-		res, err := collection.InsertOne(ctx, &testVal1)
+		var docs []TestExt
+		r.NoError(cursor.All(ctx, &docs))
+		r.Equal([]TestExt{testValues[1], testValues[2]}, docs)
+
+		updateFilter := bson.M{"ts": bson.M{"$lt": tsNow}}
+		update := bson.D{
+			{"$set", bson.M{"ts": tsNow.Add(time.Second)}},
+		}
+		updateRes, err := collection.UpdateMany(ctx, updateFilter, update)
 		r.NoError(err)
-		r.Equal(testVal1.ID, res.InsertedID)
+		r.NotNil(updateRes)
 
-		tsNow := time.Now()
-		opts := options.Find().SetSort(bson.M{"ts": 1})
-		filter := bson.D{{"ts", bson.M{"$lt": tsNow}}}
-		cursor, err := collection.Find(ctx, filter, opts)
+		testValues[1].Ts = tsNow.Add(time.Second)
+		testValues[2].Ts = tsNow.Add(time.Second)
+
+		cursor, err = collection.Find(ctx, bson.D{})
 		r.NoError(err)
 
-		var results []TestExt
-		r.NoError(cursor.All(ctx, &results))
-		r.Equal([]TestExt{testVal1}, results)
+		docs = nil
+		r.NoError(cursor.All(ctx, &docs))
 
-		/*
-			opts := options.Find().SetSort(bson.D{{"age", 1}})
-			cursor, err := coll.Find(context.TODO(), bson.D{{"name", "Bob"}}, opts)
-			if err != nil {
-				log.Panic(err)
-			}
+		r.Equal(len(testValues), len(docs))
+		for i := range testValues {
+			r.Equal(testValues[i].Ts.Nanosecond(), docs[i].Ts.Nanosecond(), 0)
+			docs[i].Ts = testValues[i].Ts
+		}
+		r.Equal(testValues, docs)
 
-			var results []bson.M
-			if err = cursor.All(context.TODO(), &results); err != nil {
-				log.Panic(err)
-			}
+		cursor, err = collection.Find(ctx, bson.D{}, options.Find().SetProjection(bson.D{{"ts", 1}}))
+		r.NoError(err)
 
-			// Increment the age for all users whose birthday is today.
-			today := time.Now().Format("01-01-1970")
-			filter := bson.D{{"birthday", today}}
-			update := bson.D{{"$inc", bson.D{{"age", 1}}}}
+		docs = nil
+		r.NoError(cursor.All(ctx, &docs))
 
-			result, err := coll.UpdateMany(context.TODO(), filter, update)
-			if err != nil {
-				log.Panic(err)
-			}
-
-			if result.MatchedCount != 0 {
-				fmt.Println("matched and replaced an existing document")
-				return
-			}
-		*/
-		t.Fatal("TODO addrbook: test UpdateMany")
+		testValues2 := append([]TestExt{}, testValues...)
+		r.Equal(len(testValues2), len(docs))
+		for i := range testValues2 {
+			testValues2[i].Values = nil
+			r.Equal(testValues2[i].Ts.Nanosecond(), docs[i].Ts.Nanosecond(), 0)
+			docs[i].Ts = testValues2[i].Ts
+		}
+		r.Equal(testValues2, docs)
 	})
 }
 

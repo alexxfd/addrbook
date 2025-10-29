@@ -46,6 +46,8 @@ type (
 		closeFunc func() error
 	}
 
+	Collection = mongo.Collection
+
 	FieldID[T any] struct {
 		ID T `bson:"_id"`
 	}

@@ -68,7 +68,7 @@ func main() {
 	apiAddrbookGrpc.RunService(
 		ctx,
 		cfg.Service.Port,
-		srvStorage.New(clients.database, clients.msgqueue),
+		srvStorage.New(clients.database),
 		errgrp,
 		cfg.Service.Tls.TlsConfig(),
 	)
@@ -103,7 +103,6 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	}()
 
 	handlerDb := func(ctx context.Context) error {
-		// TODO addrbook: включить подключение к redis-у
 		return nil
 		switch conn, err := cfg.Mongo.Init(); err {
 		case nil:

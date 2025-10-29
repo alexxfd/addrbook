@@ -6,6 +6,10 @@ db.createUser(
       {
         role: "readWrite",
         db: "tools_test"
+      },
+      {
+        role: "readWrite",
+        db: "addrbook_test"
       }
     ]
   }
