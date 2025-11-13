@@ -14,8 +14,11 @@ import (
 	"tools/types"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
+	"go.mongodb.org/mongo-driver/v2/mongo/readconcern"
 	"go.mongodb.org/mongo-driver/v2/mongo/readpref"
+	"go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 
 	"testing"
 
@@ -178,10 +181,10 @@ func TestConnect(t *testing.T) {
 			},
 		}
 
-		for _, val := range testValues {
-			_, err := collection.DeleteOne(ctx, FieldID[string]{val.ID})
-			r.NoError(err)
+		_, err := collection.DeleteMany(ctx, bson.D{})
+		r.NoError(err)
 
+		for _, val := range testValues {
 			_, err = collection.InsertOne(ctx, &val)
 			r.NoError(err)
 		}
@@ -218,7 +221,7 @@ func TestConnect(t *testing.T) {
 		}
 		r.Equal(testValues, docs)
 
-		cursor, err = collection.Find(ctx, bson.D{}, options.Find().SetProjection(bson.D{{"ts", 1}}))
+		cursor, err = collection.Find(ctx, bson.D{}, FindOpts().SetProjection(Map{"ts": 1}))
 		r.NoError(err)
 
 		docs = nil
@@ -232,6 +235,148 @@ func TestConnect(t *testing.T) {
 			docs[i].Ts = testValues2[i].Ts
 		}
 		r.Equal(testValues2, docs)
+	})
+
+	t.Run("test transactions", func(t *testing.T) {
+		r := require.New(t)
+
+		client := collection.Database().Client()
+		txnOpts := options.Transaction().SetReadConcern(readconcern.Majority()).SetWriteConcern(writeconcern.Majority())
+		opts := options.Session().SetDefaultTransactionOptions(txnOpts)
+		sess, err := client.StartSession(opts)
+		r.NoError(err)
+		defer sess.EndSession(ctx)
+
+		databaseName := collection.Database().Name()
+		collectionName := collection.Name()
+
+		t.Run("abort", func(t *testing.T) {
+			r := require.New(t)
+			testVal := Test{ID: types.NewUUID(), S: "qwerty", I: -12345}
+
+			err := mongo.WithSession(
+				ctx,
+				sess,
+				func(ctx context.Context) error {
+					sess := mongo.SessionFromContext(ctx)
+					r.NoError(sess.StartTransaction())
+
+					collection := sess.Client().Database(databaseName).Collection(collectionName)
+
+					res, err := collection.InsertOne(ctx, &testVal)
+					r.NoError(err)
+					r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
+
+					findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+					r.NoError(findRes.Err())
+
+					var doc Test
+					r.NoError(findRes.Decode(&doc))
+					r.Equal(testVal, doc)
+
+					r.NoError(sess.AbortTransaction(ctx))
+					return nil
+				},
+			)
+
+			r.NoError(err)
+			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.ErrorIs(ConvertError(findRes.Err()), errors.ErrNotFound)
+		})
+
+		t.Run("commit", func(t *testing.T) {
+			r := require.New(t)
+			testVal := Test{ID: types.NewUUID(), S: "qwerty", I: -12345}
+
+			err := mongo.WithSession(
+				ctx,
+				sess,
+				func(ctx context.Context) error {
+					sess := mongo.SessionFromContext(ctx)
+					r.NoError(sess.StartTransaction())
+
+					collection := sess.Client().Database(databaseName).Collection(collectionName)
+
+					res, err := collection.InsertOne(ctx, &testVal)
+					r.NoError(err)
+					r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
+
+					findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+					r.NoError(findRes.Err())
+
+					var doc Test
+					r.NoError(findRes.Decode(&doc))
+					r.Equal(testVal, doc)
+
+					r.NoError(sess.CommitTransaction(ctx))
+
+					return nil
+				},
+			)
+
+			r.NoError(err)
+			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.NoError(findRes.Err())
+
+			var doc Test
+			r.NoError(findRes.Decode(&doc))
+			r.Equal(testVal, doc)
+
+			_, err = collection.DeleteOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.NoError(err)
+		})
+
+		t.Run("concurrent", func(t *testing.T) {
+			r := require.New(t)
+
+			var void struct{}
+			chPingPong := make(chan struct{})
+			testVal := Test{ID: types.NewUUID(), S: "qwerty", I: -12345}
+
+			go func(ctx context.Context) {
+				defer close(chPingPong)
+
+				mongo.WithSession(
+					ctx,
+					sess,
+					func(ctx context.Context) error {
+						sess := mongo.SessionFromContext(ctx)
+						r.NoError(sess.StartTransaction())
+
+						collection := sess.Client().Database(databaseName).Collection(collectionName)
+
+						res, err := collection.InsertOne(ctx, &testVal)
+						r.NoError(err)
+						r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
+
+						findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+						r.NoError(findRes.Err())
+
+						chPingPong <- void
+						<-chPingPong
+						r.NoError(sess.CommitTransaction(ctx))
+
+						return nil
+					},
+				)
+			}(ctx)
+
+			<-chPingPong
+			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.ErrorIs(ConvertError(findRes.Err()), errors.ErrNotFound)
+
+			chPingPong <- void
+			<-chPingPong
+			findRes = collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.NoError(findRes.Err())
+
+			var doc Test
+			r.NoError(findRes.Decode(&doc))
+			r.Equal(testVal, doc)
+
+			_, err = collection.DeleteOne(ctx, bson.D{{"_id", testVal.ID}})
+			r.NoError(err)
+		})
 	})
 }
 
@@ -268,12 +413,14 @@ func connectToDb(ctx context.Context, t *testing.T) *DB {
 		}
 	}
 
+	dbOpts = append(dbOpts, WithReplicaSet("rs0"), WithDirect(true))
+
 	db, err := Connect([]string{fmt.Sprintf("%s:%d", host, port)}, dbName, dbOpts...)
 	r.NoError(err, "connect to mongodb")
 	r.NotNil(db)
 	if !assert.NoError(t, db.Client().Ping(ctx, readpref.Primary())) {
 		r.NoError(db.Client().Disconnect(ctx))
-		r.True(false)
+		t.Fatal()
 	}
 
 	return db

@@ -58,3 +58,7 @@ const (
 	CompareTypeGte compareType = "$gte"
 	CompareTypeLte compareType = "$lte"
 )
+
+const (
+	AggregationSize = "$size"
+)

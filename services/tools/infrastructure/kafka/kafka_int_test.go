@@ -74,7 +74,7 @@ func TestKafka(t *testing.T) {
 	r.NoError(err)
 	consumer.retryOnFailureInterval = retryOnFailureInterval
 
-	timeout := 3*retryOnFailureInterval*time.Duration(len(testCase)) + 3*time.Second
+	timeout := 3*retryOnFailureInterval*time.Duration(len(testCase)) + 5*time.Second
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
 
@@ -112,7 +112,7 @@ func TestKafka(t *testing.T) {
 	}(ctx, consumedEvents)
 
 	// Т.к. consumer после запуска пропустит ранее записанные сообщения
-	time.Sleep(time.Second)
+	time.Sleep(3 * time.Second)
 	expected := make(map[string]*event, len(testCase))
 	for i := range testCase {
 		tCase := &testCase[i]

@@ -9,7 +9,6 @@ import (
 
 type (
 	EventDTO struct {
-		Number    uint64
 		EventID   types.UUID
 		ContactID types.UUID
 		Login     string

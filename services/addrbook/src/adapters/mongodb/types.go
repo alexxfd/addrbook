@@ -15,7 +15,7 @@ type (
 
 		Events map[EventID]Event `bson:"events"`
 
-		LastNotifyTs time.Time `bson:"last_notify_ts"`
+		LastNotifyCheckTs time.Time `bson:"last_notify_check_ts"`
 	}
 
 	Contact struct {

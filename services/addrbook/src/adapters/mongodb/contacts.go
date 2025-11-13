@@ -13,8 +13,8 @@ func createContactAndAddEvent(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-	contact Contact,
-	contactID ContactID,
+	contact contact,
+	contactID contactID,
 ) error {
 	ev := Event{
 		Login:     login,
@@ -49,8 +49,8 @@ func updateContactAndAddEvent(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-	contact Contact,
-	contactID ContactID,
+	contact contact,
+	contactID contactID,
 ) error {
 	ev := Event{
 		Login:     login,
@@ -86,7 +86,7 @@ func deleteContactAndAddEvent(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-	contactID ContactID,
+	contactID contactID,
 ) error {
 	ev := Event{
 		Login:     login,
@@ -133,7 +133,7 @@ func getContact(
 	collection *mongodb.Collection,
 	login string,
 	contactID ContactID,
-) (*Contact, error) {
+) (*contact, error) {
 	findRes := collection.FindOne(
 		ctx,
 		mongodb.FieldID[string]{login},
@@ -161,7 +161,7 @@ func getAllContacts(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-) (map[ContactID]Contact, error) {
+) (map[ContactID]contact, error) {
 	findRes := collection.FindOne(ctx, mongodb.FieldID[string]{login})
 	if err := findRes.Err(); err != nil {
 		return nil, errors.Wrap(mongodb.ConvertError(err), "get user record")

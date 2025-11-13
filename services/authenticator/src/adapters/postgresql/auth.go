@@ -175,7 +175,7 @@ func (a *Adapter) HandleEvents(
 				wg sync.WaitGroup
 				m  sync.Mutex
 			)
-			producedEventsNumber := make([]uint64, 0, len(notifications))
+			handledEventsNumber := make([]uint64, 0, len(notifications))
 
 			for i := range notifications {
 				wg.Add(1)
@@ -183,10 +183,21 @@ func (a *Adapter) HandleEvents(
 					defer wg.Done()
 
 					curNotification := &notifications[pos]
-					if handler(ctx, notificationToDTO(curNotification)) {
+					dto, err := notificationToDTO(curNotification)
+					if err != nil {
+						attrs := map[string]any{
+							"event.action": curNotification.action,
+							"event.id":     curNotification.id,
+							"event.number": curNotification.num,
+						}
+						tracing.AddErrorToSpan(err, "convert notification to DTO", attrs)
+						return
+					}
+
+					if handler(ctx, dto) {
 						m.Lock()
 						defer m.Unlock()
-						producedEventsNumber = append(producedEventsNumber, curNotification.num)
+						handledEventsNumber = append(handledEventsNumber, curNotification.num)
 					}
 				}(i)
 			}
@@ -194,24 +205,24 @@ func (a *Adapter) HandleEvents(
 			wg.Wait()
 
 			// Удаляем обработанные события из БД
-			err = deleteNotificationsByNumber(ctx, tx, producedEventsNumber)
+			err = deleteNotificationsByNumber(ctx, tx, handledEventsNumber)
 			return errors.Wrap(err, "handled notifications remove")
 		})
 	})
 }
 
-func notificationToDTO(n *notification) *types.EventDTO {
+func notificationToDTO(n *notification) (*types.EventDTO, error) {
 	if n == nil {
-		return nil
+		return nil, nil
 	}
 
 	dto := &types.EventDTO{Number: n.num, Id: n.id, Login: n.login, Ts: n.ts}
 
 	if err := dto.Action.FromUint(n.action); err != nil {
-		panic(err)
+		return nil, errors.Wrap(err, "convert action")
 	}
 
-	return dto
+	return dto, nil
 }
 
 func timeNow() time.Time {

@@ -13,6 +13,7 @@ services:
     networks:
       int-tests:
         ipv4_address: 10.6.0.10
+
   kafka:
     image: apache/kafka:3.7.2
     container_name: int-tests-kafka
@@ -35,6 +36,7 @@ services:
     networks:
       int-tests:
         ipv4_address: 10.6.0.11
+
   scylla:
     container_name: int-tests-scylladb
     image: scylladb/scylla:2025.2.0-rc1
@@ -59,6 +61,7 @@ services:
     networks:
       int-tests:
         ipv4_address: 10.6.0.12
+
   redis:
     image: redis:latest
     container_name: int-tests-redis
@@ -103,6 +106,7 @@ services:
     networks:
       int-tests:
         ipv4_address: 10.6.0.13
+
   mongo:
     image: mongo:8.0.14-rc1-noble
     container_name: int-tests-mongodb
@@ -112,14 +116,30 @@ services:
       MONGO_INITDB_DATABASE: tools_test
     ports:
       - "47017:27017"
-    command: --config /etc/mongod.conf
+    command: --config /etc/mongod.conf --replSet rs0 --keyFile /etc/mongo-key.txt
+    healthcheck:
+      test: ["CMD", "mongosh", "-u",  "root", "-p", "megasecret", "--eval", "rs.initiate()"]
+      interval: 30s
+      timeout: 3s
+      retries: 5
     volumes:
       # - mongo_data:/data/db
       - ./local/init/mongodb/tests/init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
       - ./local/init/mongodb/tests/mongod.conf:/etc/mongod.conf:ro
+      - ./local/init/mongodb/tests/mongo-key.txt:/etc/mongo-key.txt:ro
     networks:
       int-tests:
         ipv4_address: 10.6.0.14
+
+  # mongosh:
+  #   image: mongo:8.0.14-rc1-noble
+  #   container_name: int-tests-mongosh
+  #   command: bash -c "sleep 20 && exec mongosh --host int-tests-mongodb -u root -p megasecret admin --eval 'rs.initiate()'"
+  #   depends_on:
+  #     - mongo
+  #   networks:
+  #     int-tests:
+  #       ipv4_address: 10.6.0.15
 
 networks:
   int-tests:

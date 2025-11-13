@@ -162,38 +162,71 @@ func (a *Adapter) HandleEvents(
 ) error {
 	return tracing.SpanWrap(ctx, "mongodb.HandleEvents", func(ctx context.Context) error {
 		collection := a.getCollection()
-		// Считывание событий из документов, откуда долго не считывали
-		notifications, err := getEventsAndUpdateTs(ctx, collection, eventsTsOffset, limit)
-		if err != nil {
-			return err
-		}
 
-		// Обработка событий
 		var (
 			wg sync.WaitGroup
 			m  sync.Mutex
 		)
-		producedEventIDs := make([]EventID, 0, len(notifications))
 
-		for i := range notifications {
-			wg.Add(1)
-			go func(pos int) {
-				defer wg.Done()
-
-				curNotification := &notifications[pos]
-				if handler(ctx, notificationToDTO(curNotification)) {
-					m.Lock()
-					defer m.Unlock()
-					producedEventIDs = append(producedEventIDs, curNotification.ID)
+		// Считывание событий из документов, откуда долго не считывали
+		for {
+			notifications, err := getOneUserEventsAndUpdateTs(ctx, collection, eventsTsOffset)
+			if err != nil {
+				if errors.Is(err, errors.ErrNotFound) {
+					// Больше не осталось необработанных событий
+					return nil
 				}
-			}(i)
+
+				return err
+			}
+
+			// Обработка событий
+			handledEventIDs := make([]EventID, 0, len(notifications))
+
+			for i := range notifications {
+				wg.Add(1)
+				go func(pos int) {
+					defer wg.Done()
+
+					curNotification := &notifications[pos]
+					dto, err := notificationToDTO(curNotification)
+					if err != nil {
+						attrs := map[string]any{
+							"event.action": curNotification.action,
+							"event.id":     curNotification.id,
+							"event.number": curNotification.num,
+						}
+						tracing.AddErrorToSpan(err, "convert notification to DTO", attrs)
+						return
+					}
+
+					if handler(ctx, dto) {
+						m.Lock()
+						defer m.Unlock()
+						handledEventIDs = append(handledEventIDs, curNotification.ID)
+					}
+				}(i)
+			}
+
+
+			wg.Wait()
+
+			// Удаляем обработанные события из БД
+			if err := deleteEvents(ctx, collection, handledEventIDs...); err != nil {
+				return errors.Wrap(err, "handled notifications remove")
+			}
+
+			if limit > 0 {
+				// Если лимит был задан - проверяем, не превысили ли его
+				if limit == 1 {
+					break
+				}
+
+				limit--
+			}
 		}
 
-		wg.Wait()
-
-		// Удаляем обработанные события из БД
-		err = deleteEvents(ctx, collection, producedEventIDs...)
-		return errors.Wrap(err, "handled notifications remove")
+		return nil
 	})
 }
 
@@ -201,7 +234,18 @@ func (a *Adapter) getCollection() *mongodb.Collection {
 	return a.db.Collection(contactsCollectionName)
 }
 
-// TODO addrbook: запилить методы
+func eventToDTO(ev Event) (types.EventDTO, err) {
+	res := types.EventDTO{
+		EventID:   types.UUID(ev.EventID),
+		ContactID: types.UUID(ev.ContactID),
+		Login: ev.Login,
+		Action    action
+		Ts: ev.Ts,
+	}
+
+	err := res.Action.FromUint(ev.Action)
+	return res, err
+}
 
 func contactDbToDTO(contact Contact) types.Contact {
 	dtoContact := types.Contact{
