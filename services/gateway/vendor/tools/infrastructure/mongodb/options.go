@@ -41,6 +41,14 @@ func WithTLS(tlsCfg *tls.Config) ConnectorOption {
 	return func(opts *options.ClientOptions) { opts.SetTLSConfig(tlsCfg) }
 }
 
+func WithReplicaSet(rsName string) ConnectorOption {
+	return func(opts *options.ClientOptions) { opts.SetReplicaSet(rsName) }
+}
+
+func WithDirect(isDirect bool) ConnectorOption {
+	return func(opts *options.ClientOptions) { opts.SetDirect(isDirect) }
+}
+
 func ParseAuthMechanismStr(m string) (res authMechanismType, err error) {
 	switch m {
 	case AuthMechanismDefault.String():

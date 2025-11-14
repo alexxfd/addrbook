@@ -60,7 +60,7 @@ func (srv handlerImpl) GetContact(
 		return resp, errors.Wrap(err, "invalid contact ID")
 	}
 
-	contactDTO, err := srv.handler.GetContact(ctx, req.GetLogin(), contactID)
+	contactDTO, err := srv.handler.GetContact(ctx, req.GetLogin(), types.ContactID(contactID))
 	if err == nil {
 		resp.Contact = &addrbook.ContactWithID{
 			ContactId: req.GetContactId(),
@@ -100,7 +100,7 @@ func (srv handlerImpl) DeteteContact(
 	var err error
 	switch contactID, errParse := toolsTypes.ParseUUIDBytes(req.GetContactId()); errParse {
 	case nil:
-		err = srv.handler.DeleteContact(ctx, req.GetLogin(), contactID)
+		err = srv.handler.DeleteContact(ctx, req.GetLogin(), types.ContactID(contactID))
 	default:
 		err = errors.Wrap(errParse, "invalid contact ID")
 	}
@@ -115,7 +115,7 @@ func (srv handlerImpl) UpdateContact(
 	var err error
 	switch contactID, errParse := toolsTypes.ParseUUIDBytes(req.GetContactId()); errParse {
 	case nil:
-		err = srv.handler.UpdateContact(ctx, req.GetLogin(), contactID, contactProtoToDTO(req.GetContact()))
+		err = srv.handler.UpdateContact(ctx, req.GetLogin(), types.ContactID(contactID), contactProtoToDTO(req.GetContact()))
 	default:
 		err = errors.Wrap(errParse, "invalid contact ID")
 	}

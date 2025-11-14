@@ -7,14 +7,20 @@ import (
 	"tools/types"
 )
 
+func NewEventID() EventID {
+	return EventID(types.NewUUID())
+}
+
 type (
 	EventDTO struct {
-		EventID   types.UUID
-		ContactID types.UUID
+		EventID   EventID
+		ContactID ContactID
 		Login     string
 		Action    action
 		Ts        time.Time
 	}
+
+	EventID types.UUID
 
 	action uint8
 )

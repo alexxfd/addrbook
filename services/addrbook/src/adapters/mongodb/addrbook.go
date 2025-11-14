@@ -1,8 +1,10 @@
 package mongodb
 
 import (
-	"addrbook/src/types"
 	"context"
+	"time"
+
+	"addrbook/src/types"
 
 	"tools/errors"
 	"tools/infrastructure/mongodb"
@@ -20,7 +22,7 @@ func (a *Adapter) CreateContact(
 	contact types.Contact,
 ) (id types.ContactID, err error) {
 	err = tracing.SpanWrap(ctx, "mongodb.CreateContact", func(ctx context.Context) error {
-		newContactID := ContactID(toolsTypes.NewUUID())
+		newContactID := contactID(toolsTypes.NewUUID())
 
 		tracing.AddEventToSpan(
 			ctx,
@@ -31,12 +33,18 @@ func (a *Adapter) CreateContact(
 			},
 		)
 
-		if err := createContactAndAddEvent(ctx, a.getCollection(), login, contactDtoToDB(contact), newContactID); err != nil {
-			return err
-		}
+		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
+			if err := createContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), newContactID); err != nil {
+				return errors.Wrap(err, "create contact")
+			}
 
-		id = types.ContactID(newContactID)
-		return nil
+			if err := createEvent(ctx, getNotificationsCollection(db), newContactID, login, ActionCodeContactCreated); err != nil {
+				return errors.Wrap(err, "create event")
+			}
+
+			id = types.ContactID(newContactID)
+			return nil
+		})
 	})
 
 	return
@@ -58,7 +66,17 @@ func (a *Adapter) UpdateContact(
 			},
 		)
 
-		return updateContactAndAddEvent(ctx, a.getCollection(), login, contactDtoToDB(contact), id)
+		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
+			if err := updateContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), contactID(id)); err != nil {
+				return errors.Wrap(err, "update contact")
+			}
+
+			if err := createEvent(ctx, getNotificationsCollection(db), contactID(id), login, ActionCodeContactUpdated); err != nil {
+				return errors.Wrap(err, "create event")
+			}
+
+			return nil
+		})
 	})
 }
 
@@ -77,7 +95,17 @@ func (a *Adapter) DeleteContact(
 			},
 		)
 
-		return deleteContactAndAddEvent(ctx, a.getCollection(), login, id)
+		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
+			if err := deleteContact(ctx, getContactsCollection(db), login, contactID(id)); err != nil {
+				return errors.Wrap(err, "delete contact")
+			}
+
+			if err := createEvent(ctx, getNotificationsCollection(db), contactID(id), login, ActionCodeContactDeleted); err != nil {
+				return errors.Wrap(err, "create event")
+			}
+
+			return nil
+		})
 	})
 
 	if errors.Is(err, errors.ErrNotFound) {
@@ -102,7 +130,7 @@ func (a *Adapter) GetContact(
 			},
 		)
 
-		contactDB, err := getContact(ctx, a.getCollection(), login, id)
+		contactDB, err := getContact(ctx, getContactsCollection(a.db), login, contactID(id))
 		if err != nil {
 			return err
 		}
@@ -126,7 +154,7 @@ func (a *Adapter) GetAllContacts(
 			map[string]interface{}{"login": login},
 		)
 
-		contactsDB, err := getAllContacts(ctx, a.getCollection(), login)
+		contactsDB, err := getAllContacts(ctx, getContactsCollection(a.db), login)
 		if err != nil {
 			return err
 		}
@@ -145,7 +173,8 @@ func (a *Adapter) GetAllContacts(
 func (a *Adapter) DeleteUserContacts(ctx context.Context, login string) error {
 	err := tracing.SpanWrap(ctx, "mongodb.DeleteUserContacts", func(ctx context.Context) error {
 		tracing.AddEventToSpan(ctx, "delete all contacts for user", map[string]interface{}{"login": login})
-		return deleteAllContacts(ctx, a.getCollection(), login)
+		// TODO addrbook: ? добавлять ли событие удаления всех контактов пользака (authenticator должен послать событие удаления пользака) ?
+		return deleteAllContacts(ctx, getContactsCollection(a.db), login)
 	})
 
 	if errors.Is(err, errors.ErrNotFound) {
@@ -155,99 +184,58 @@ func (a *Adapter) DeleteUserContacts(ctx context.Context, login string) error {
 	return err
 }
 
-func (a *Adapter) HandleEvents(
-	ctx context.Context,
-	handler func(context.Context, *types.EventDTO) bool,
-	limit uint64,
-) error {
-	return tracing.SpanWrap(ctx, "mongodb.HandleEvents", func(ctx context.Context) error {
-		collection := a.getCollection()
+func (a *Adapter) GetEvents(ctx context.Context, tsOffset time.Duration) (res []types.EventDTO, err error) {
+	err = tracing.SpanWrap(ctx, "mongodb.GetEvents", func(ctx context.Context) error {
+		collection := getNotificationsCollection(a.db)
+		notifications, err := getEventsAndUpdateTs(ctx, collection, tsOffset)
 
-		var (
-			wg sync.WaitGroup
-			m  sync.Mutex
-		)
-
-		// Считывание событий из документов, откуда долго не считывали
-		for {
-			notifications, err := getOneUserEventsAndUpdateTs(ctx, collection, eventsTsOffset)
-			if err != nil {
-				if errors.Is(err, errors.ErrNotFound) {
-					// Больше не осталось необработанных событий
-					return nil
+		res = make([]types.EventDTO, len(notifications))
+		for i, n := range notifications {
+			if res[i], err = eventToDTO(n); err != nil {
+				attrs := map[string]any{
+					"event.action": n.Action,
+					"event.id":     n.EventID,
+					"event.login":  n.Login,
 				}
-
-				return err
-			}
-
-			// Обработка событий
-			handledEventIDs := make([]EventID, 0, len(notifications))
-
-			for i := range notifications {
-				wg.Add(1)
-				go func(pos int) {
-					defer wg.Done()
-
-					curNotification := &notifications[pos]
-					dto, err := notificationToDTO(curNotification)
-					if err != nil {
-						attrs := map[string]any{
-							"event.action": curNotification.action,
-							"event.id":     curNotification.id,
-							"event.number": curNotification.num,
-						}
-						tracing.AddErrorToSpan(err, "convert notification to DTO", attrs)
-						return
-					}
-
-					if handler(ctx, dto) {
-						m.Lock()
-						defer m.Unlock()
-						handledEventIDs = append(handledEventIDs, curNotification.ID)
-					}
-				}(i)
-			}
-
-
-			wg.Wait()
-
-			// Удаляем обработанные события из БД
-			if err := deleteEvents(ctx, collection, handledEventIDs...); err != nil {
-				return errors.Wrap(err, "handled notifications remove")
-			}
-
-			if limit > 0 {
-				// Если лимит был задан - проверяем, не превысили ли его
-				if limit == 1 {
-					break
-				}
-
-				limit--
+				tracing.AddErrorToSpan(ctx, errors.Wrap(err, "convert notification to DTO"), attrs)
+				res = nil
+				return errors.Wrap(errors.ErrInternalError, "invalid event format")
 			}
 		}
 
-		return nil
+		return err
+	})
+
+	return
+}
+
+func (a *Adapter) DeleteEvent(ctx context.Context, id types.EventID) error {
+	return tracing.SpanWrap(ctx, "mongodb.DeleteEvents", func(ctx context.Context) error {
+		return deleteEvent(ctx, getNotificationsCollection(a.db), eventID(id))
 	})
 }
 
-func (a *Adapter) getCollection() *mongodb.Collection {
-	return a.db.Collection(contactsCollectionName)
+func getContactsCollection(db *mongodb.DB) *mongodb.Collection {
+	return db.Collection(contactsCollectionName)
 }
 
-func eventToDTO(ev Event) (types.EventDTO, err) {
+func getNotificationsCollection(db *mongodb.DB) *mongodb.Collection {
+	return db.Collection(notificationsCollectionName)
+}
+
+func eventToDTO(ev event) (types.EventDTO, error) {
 	res := types.EventDTO{
-		EventID:   types.UUID(ev.EventID),
-		ContactID: types.UUID(ev.ContactID),
-		Login: ev.Login,
-		Action    action
-		Ts: ev.Ts,
+		EventID:   types.EventID(ev.EventID),
+		ContactID: types.ContactID(ev.ContactID),
+		Login:     ev.Login,
+		Ts:        ev.Ts,
 	}
 
 	err := res.Action.FromUint(ev.Action)
 	return res, err
 }
 
-func contactDbToDTO(contact Contact) types.Contact {
+func contactDbToDTO(contact contact) types.Contact {
 	dtoContact := types.Contact{
 		FirstName:  contact.FirstName,
 		LastName:   contact.LastName,
@@ -264,18 +252,18 @@ func contactDbToDTO(contact Contact) types.Contact {
 	return dtoContact
 }
 
-func contactDtoToDB(contact types.Contact) Contact {
-	dbContact := Contact{
-		FirstName:  contact.FirstName,
-		LastName:   contact.LastName,
-		MiddleName: contact.MiddleName,
-		Address:    contact.Address,
+func contactDtoToDB(c types.Contact) contact {
+	dbContact := contact{
+		FirstName:  c.FirstName,
+		LastName:   c.LastName,
+		MiddleName: c.MiddleName,
+		Address:    c.Address,
 	}
 
-	dbContact.PhoneNumbers = make([]PhoneNumber, len(contact.Phones))
-	for i := range contact.Phones {
-		p := &contact.Phones[i]
-		dbContact.PhoneNumbers[i] = PhoneNumber{Tag: p.Tag, Number: p.Number}
+	dbContact.PhoneNumbers = make([]phoneNumber, len(c.Phones))
+	for i := range c.Phones {
+		p := &c.Phones[i]
+		dbContact.PhoneNumbers[i] = phoneNumber{Tag: p.Tag, Number: p.Number}
 	}
 
 	return dbContact
@@ -288,7 +276,6 @@ type (
 )
 
 const (
-	contactsCollectionName = "contacts"
-
-	eventsTsOffset = 3 * time.Second
+	contactsCollectionName      = "contacts"
+	notificationsCollectionName = "notifications"
 )

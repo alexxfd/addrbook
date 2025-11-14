@@ -2,28 +2,20 @@ package mongodb
 
 import (
 	"context"
-	"time"
 
 	"tools/errors"
 	"tools/infrastructure/mongodb"
-	"tools/types"
+
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-func createContactAndAddEvent(
+func createContact(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
 	contact contact,
 	contactID contactID,
 ) error {
-	ev := Event{
-		Login:     login,
-		EventID:   EventID(types.NewUUID()),
-		ContactID: contactID,
-		Action:    ActionCodeContactCreated,
-		Ts:        time.Now(),
-	}
-
 	updateRes := collection.FindOneAndUpdate(
 		ctx,
 		mongodb.FieldID[string]{login},
@@ -31,7 +23,6 @@ func createContactAndAddEvent(
 			mongodb.MakeUpdateSetAction(
 				map[string]any{
 					"contacts." + contactID.String(): contact,
-					"events." + ev.EventID.String():  ev,
 				},
 			),
 		},
@@ -45,21 +36,13 @@ func createContactAndAddEvent(
 	return nil
 }
 
-func updateContactAndAddEvent(
+func updateContact(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
 	contact contact,
 	contactID contactID,
 ) error {
-	ev := Event{
-		Login:     login,
-		EventID:   EventID(types.NewUUID()),
-		ContactID: contactID,
-		Action:    ActionCodeContactUpdated,
-		Ts:        time.Now(),
-	}
-
 	contactTag := "contacts." + contactID.String()
 	filter := mongodb.Map{
 		mongodb.TagID: login,
@@ -71,10 +54,7 @@ func updateContactAndAddEvent(
 		filter,
 		mongodb.KeyValueSlice{
 			mongodb.MakeUpdateSetAction(
-				map[string]any{
-					contactTag:                      contact,
-					"events." + ev.EventID.String(): ev,
-				},
+				map[string]any{contactTag: contact},
 			),
 		},
 	)
@@ -82,20 +62,12 @@ func updateContactAndAddEvent(
 	return mongodb.ConvertError(updateRes.Err())
 }
 
-func deleteContactAndAddEvent(
+func deleteContact(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
 	contactID contactID,
 ) error {
-	ev := Event{
-		Login:     login,
-		EventID:   EventID(types.NewUUID()),
-		ContactID: contactID,
-		Action:    ActionCodeContactDeleted,
-		Ts:        time.Now(),
-	}
-
 	contactTag := "contacts." + contactID.String()
 	filter := mongodb.Map{
 		mongodb.TagID: login,
@@ -106,7 +78,6 @@ func deleteContactAndAddEvent(
 		filter,
 		mongodb.KeyValueSlice{
 			mongodb.MakeUpdateUnsetAction(contactTag),
-			mongodb.MakeUpdateSetAction(map[string]any{"events." + ev.EventID.String(): ev}),
 		},
 	)
 
@@ -132,7 +103,7 @@ func getContact(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-	contactID ContactID,
+	contactID contactID,
 ) (*contact, error) {
 	findRes := collection.FindOne(
 		ctx,
@@ -144,7 +115,7 @@ func getContact(
 		return nil, errors.Wrap(mongodb.ConvertError(err), "get user record")
 	}
 
-	var user UserContacts
+	var user userContacts
 	if err := findRes.Decode(&user); err != nil {
 		return nil, errors.Wrap(mongodb.ConvertError(err), "user record decode")
 	}
@@ -161,13 +132,13 @@ func getAllContacts(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	login string,
-) (map[ContactID]contact, error) {
+) (map[contactID]contact, error) {
 	findRes := collection.FindOne(ctx, mongodb.FieldID[string]{login})
 	if err := findRes.Err(); err != nil {
 		return nil, errors.Wrap(mongodb.ConvertError(err), "get user record")
 	}
 
-	var user UserContacts
+	var user userContacts
 	if err := findRes.Decode(&user); err != nil {
 		return nil, errors.Wrap(mongodb.ConvertError(err), "user record decode")
 	}

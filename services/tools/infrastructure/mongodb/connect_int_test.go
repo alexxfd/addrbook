@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"sync"
 	"time"
 
 	"tools/errors"
@@ -49,7 +50,7 @@ func TestConnect(t *testing.T) {
 		res, err = collection.InsertOne(ctx, &testVal)
 		r.ErrorIs(ConvertError(err), errors.ErrAlreadyExists)
 
-		id := bson.D{{"_id", testVal.ID}}
+		id := KeyValueSlice{{"_id", testVal.ID}}
 		findRes := collection.FindOne(ctx, id)
 		r.NoError(findRes.Err())
 
@@ -68,7 +69,7 @@ func TestConnect(t *testing.T) {
 		r.NoError(findRes.Decode(&actual))
 		r.Equal(testVal2, actual)
 
-		update := bson.D{{"$set", bson.D{{"str_val", "ололо"}}}}
+		update := KeyValueSlice{{"$set", KeyValueSlice{{"str_val", "ололо"}}}}
 		findRes = collection.FindOneAndUpdate(ctx, id, update)
 		r.NoError(findRes.Err())
 		r.NoError(findRes.Decode(&actual))
@@ -96,7 +97,7 @@ func TestConnect(t *testing.T) {
 		r := require.New(t)
 
 		testVal := TestExt{ID: "upyachka"}
-		id := bson.D{{"_id", testVal.ID}}
+		id := KeyValueSlice{{"_id", testVal.ID}}
 		_, err := collection.DeleteOne(ctx, id)
 		r.NoError(err)
 
@@ -105,7 +106,7 @@ func TestConnect(t *testing.T) {
 		updateRes := collection.FindOneAndUpdate(
 			ctx,
 			id,
-			bson.D{{"$set", bson.M{"values_map." + subitemID.String(): val}}},
+			KeyValueSlice{{"$set", Map{"values_map." + subitemID.String(): val}}},
 			options.FindOneAndUpdate().SetUpsert(true),
 		)
 		r.ErrorIs(ConvertError(updateRes.Err()), errors.ErrNotFound)
@@ -122,7 +123,7 @@ func TestConnect(t *testing.T) {
 		updateRes = collection.FindOneAndUpdate(
 			ctx,
 			id,
-			bson.D{{"$unset", bson.M{"values_map." + subitemID.String(): 1}}},
+			KeyValueSlice{{"$unset", Map{"values_map." + subitemID.String(): 1}}},
 		)
 		r.NoError(updateRes.Err())
 		r.NoError(updateRes.Decode(&updatedDocument))
@@ -181,7 +182,7 @@ func TestConnect(t *testing.T) {
 			},
 		}
 
-		_, err := collection.DeleteMany(ctx, bson.D{})
+		_, err := collection.DeleteMany(ctx, KeyValueSlice{})
 		r.NoError(err)
 
 		for _, val := range testValues {
@@ -189,7 +190,7 @@ func TestConnect(t *testing.T) {
 			r.NoError(err)
 		}
 
-		findFilter := bson.D{{"ts", bson.M{"$lt": tsNow}}}
+		findFilter := KeyValueSlice{{"ts", Map{"$lt": tsNow}}}
 		cursor, err := collection.Find(ctx, findFilter)
 		r.NoError(err)
 
@@ -197,9 +198,9 @@ func TestConnect(t *testing.T) {
 		r.NoError(cursor.All(ctx, &docs))
 		r.Equal([]TestExt{testValues[1], testValues[2]}, docs)
 
-		updateFilter := bson.M{"ts": bson.M{"$lt": tsNow}}
-		update := bson.D{
-			{"$set", bson.M{"ts": tsNow.Add(time.Second)}},
+		updateFilter := Map{"ts": Map{"$lt": tsNow}}
+		update := KeyValueSlice{
+			{"$set", Map{"ts": tsNow.Add(time.Second)}},
 		}
 		updateRes, err := collection.UpdateMany(ctx, updateFilter, update)
 		r.NoError(err)
@@ -208,7 +209,7 @@ func TestConnect(t *testing.T) {
 		testValues[1].Ts = tsNow.Add(time.Second)
 		testValues[2].Ts = tsNow.Add(time.Second)
 
-		cursor, err = collection.Find(ctx, bson.D{})
+		cursor, err = collection.Find(ctx, KeyValueSlice{})
 		r.NoError(err)
 
 		docs = nil
@@ -221,7 +222,7 @@ func TestConnect(t *testing.T) {
 		}
 		r.Equal(testValues, docs)
 
-		cursor, err = collection.Find(ctx, bson.D{}, FindOpts().SetProjection(Map{"ts": 1}))
+		cursor, err = collection.Find(ctx, KeyValueSlice{}, FindOpts().SetProjection(Map{"ts": 1}))
 		r.NoError(err)
 
 		docs = nil
@@ -241,8 +242,8 @@ func TestConnect(t *testing.T) {
 		r := require.New(t)
 
 		client := collection.Database().Client()
-		txnOpts := options.Transaction().SetReadConcern(readconcern.Majority()).SetWriteConcern(writeconcern.Majority())
-		opts := options.Session().SetDefaultTransactionOptions(txnOpts)
+		txnOpts := options.Transaction().SetReadConcern(readconcern.Majority()).SetWriteConcern(writeconcern.Majority()).SetReadPreference(readpref.Primary())
+		opts := options.Session().SetDefaultTransactionOptions(txnOpts).SetCausalConsistency(true)
 		sess, err := client.StartSession(opts)
 		r.NoError(err)
 		defer sess.EndSession(ctx)
@@ -267,7 +268,7 @@ func TestConnect(t *testing.T) {
 					r.NoError(err)
 					r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
 
-					findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+					findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 					r.NoError(findRes.Err())
 
 					var doc Test
@@ -280,7 +281,7 @@ func TestConnect(t *testing.T) {
 			)
 
 			r.NoError(err)
-			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.ErrorIs(ConvertError(findRes.Err()), errors.ErrNotFound)
 		})
 
@@ -301,7 +302,7 @@ func TestConnect(t *testing.T) {
 					r.NoError(err)
 					r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
 
-					findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+					findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 					r.NoError(findRes.Err())
 
 					var doc Test
@@ -315,14 +316,14 @@ func TestConnect(t *testing.T) {
 			)
 
 			r.NoError(err)
-			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.NoError(findRes.Err())
 
 			var doc Test
 			r.NoError(findRes.Decode(&doc))
 			r.Equal(testVal, doc)
 
-			_, err = collection.DeleteOne(ctx, bson.D{{"_id", testVal.ID}})
+			_, err = collection.DeleteOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.NoError(err)
 		})
 
@@ -336,45 +337,155 @@ func TestConnect(t *testing.T) {
 			go func(ctx context.Context) {
 				defer close(chPingPong)
 
-				mongo.WithSession(
-					ctx,
-					sess,
-					func(ctx context.Context) error {
-						sess := mongo.SessionFromContext(ctx)
-						r.NoError(sess.StartTransaction())
+				sess := mongo.SessionFromContext(ctx)
+				r.NoError(sess.StartTransaction())
 
-						collection := sess.Client().Database(databaseName).Collection(collectionName)
+				collection := sess.Client().Database(databaseName).Collection(collectionName)
 
-						res, err := collection.InsertOne(ctx, &testVal)
-						r.NoError(err)
-						r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
+				res, err := collection.InsertOne(ctx, &testVal)
+				r.NoError(err)
+				r.Equal(bson.Binary{Data: testVal.ID[:]}, res.InsertedID)
 
-						findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
-						r.NoError(findRes.Err())
+				findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
+				r.NoError(findRes.Err())
 
-						chPingPong <- void
-						<-chPingPong
-						r.NoError(sess.CommitTransaction(ctx))
-
-						return nil
-					},
-				)
-			}(ctx)
+				chPingPong <- void
+				<-chPingPong
+				r.NoError(sess.CommitTransaction(ctx))
+			}(mongo.NewSessionContext(ctx, sess))
 
 			<-chPingPong
-			findRes := collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.ErrorIs(ConvertError(findRes.Err()), errors.ErrNotFound)
 
 			chPingPong <- void
 			<-chPingPong
-			findRes = collection.FindOne(ctx, bson.D{{"_id", testVal.ID}})
+			findRes = collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.NoError(findRes.Err())
 
 			var doc Test
 			r.NoError(findRes.Decode(&doc))
 			r.Equal(testVal, doc)
 
-			_, err = collection.DeleteOne(ctx, bson.D{{"_id", testVal.ID}})
+			_, err = collection.DeleteOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
+			r.NoError(err)
+		})
+
+		t.Run("concurrent2", func(t *testing.T) {
+			r := require.New(t)
+
+			chPingPong := make(chan struct{})
+			testVal := Test{ID: types.NewUUID(), S: "qwerty", I: -12345}
+
+			insertRes, err := collection.InsertOne(ctx, &testVal)
+			r.NoError(err)
+			r.Equal(bson.Binary{Data: testVal.ID[:]}, insertRes.InsertedID)
+
+			id := FieldID[types.UUID]{ID: testVal.ID}
+
+			var (
+				void struct{}
+				wg   sync.WaitGroup
+			)
+
+			wg.Add(1)
+			go func(ctx context.Context) {
+				defer wg.Done()
+
+				errTx := errors.New("tx test error")
+				err := WithTx(
+					ctx,
+					db,
+					func(ctx context.Context, db *DB) error {
+						ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+						defer cancel()
+
+						collection := db.Collection(collectionName)
+
+						findRes := collection.FindOne(ctx, id)
+						r.NoError(findRes.Err())
+
+						var doc Test
+						r.NoError(findRes.Decode(&doc))
+						r.Equal(testVal, doc)
+
+						chPingPong <- void
+						<-chPingPong
+
+						findRes2 := collection.FindOne(ctx, id)
+						r.NoError(findRes2.Err())
+
+						var doc2 Test
+						r.NoError(findRes2.Decode(&doc2))
+						r.Equal(testVal, doc2)
+
+						chPingPong <- void
+
+						findRes3 := collection.FindOne(ctx, id)
+						r.NoError(findRes3.Err())
+
+						var doc3 Test
+						r.NoError(findRes3.Decode(&doc3))
+						r.Equal(testVal, doc3)
+
+						return errTx
+					},
+				)
+				r.Equal(errTx, err)
+			}(ctx)
+
+			wg.Add(1)
+			go func(ctx context.Context) {
+				defer wg.Done()
+
+				ctx, cancel := context.WithTimeout(ctx, 3*time.Second)
+				defer cancel()
+
+				err := WithTx(
+					ctx,
+					db,
+					func(ctx context.Context, db *DB) error {
+						collection := db.Collection(collectionName)
+
+						<-chPingPong
+
+						expectVal := testVal
+						expectVal.S = "ololo"
+
+						updateRes := collection.FindOneAndUpdate(
+							ctx,
+							id,
+							KeyValueSlice{{"$set", Map{"str_val": expectVal.S}}},
+						)
+						r.NoError(updateRes.Err())
+
+						findRes := collection.FindOne(ctx, id)
+						r.NoError(findRes.Err())
+
+						var doc Test
+						r.NoError(findRes.Decode(&doc))
+						r.Equal(expectVal, doc)
+
+						chPingPong <- void
+
+						return nil
+					},
+				)
+				<-chPingPong
+				r.NoError(err)
+			}(ctx)
+
+			wg.Wait()
+
+			findRes := collection.FindOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
+			r.NoError(findRes.Err())
+
+			var doc Test
+			testVal.S = "ololo"
+			r.NoError(findRes.Decode(&doc))
+			r.Equal(testVal, doc)
+
+			_, err = collection.DeleteOne(ctx, KeyValueSlice{{"_id", testVal.ID}})
 			r.NoError(err)
 		})
 	})

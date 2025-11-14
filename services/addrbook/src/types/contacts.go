@@ -4,8 +4,12 @@ import (
 	"tools/types"
 )
 
+func NewContactID() ContactID {
+	return ContactID(types.NewUUID())
+}
+
 type (
-	ContactID = types.UUID
+	ContactID types.UUID
 
 	Contact struct {
 		FirstName  string

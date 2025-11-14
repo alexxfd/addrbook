@@ -2,37 +2,55 @@ package kafka
 
 import (
 	"context"
+	"sync"
 
 	"addrbook/src/types"
 
 	"tools/errors"
 	"tools/infrastructure/grpc"
 	"tools/infrastructure/kafka"
-	"tools/observability/tracing"
 
 	"api/generated/grpc/addrbook"
 
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
 
-func New(p *NativeProducer) *Producer {
-	return &Producer{producer: p}
+func New(ctx context.Context, p *NativeProducer) *Producer {
+	inputCh := make(chan *types.EventDTO, channelsSize)
+	outputCh := make(chan interface {
+		Result() (*types.EventDTO, error)
+	}, channelsSize)
+
+	res := &Producer{
+		ctx:        ctx,
+		producer:   p,
+		inputChan:  inputCh,
+		outputChan: outputCh,
+	}
+
+	res.wg.Add(1)
+	go func() {
+		defer res.wg.Done()
+		res.eventLoop()
+	}()
+
+	go func() {
+		res.wg.Wait()
+		close(res.inputChan)
+		close(res.outputChan)
+	}()
+
+	return res
 }
 
-func (p *Producer) ProduceEvent(ctx context.Context, ev *types.EventDTO) error {
-	return tracing.SpanWrap(ctx, "kafka.ProduceEvent", func(ctx context.Context) error {
-		if ev == nil {
-			return errors.Wrap(errors.ErrInvalidArgument, "nil event")
-		}
+func (p *Producer) WriteChan() chan<- *types.EventDTO {
+	return p.inputChan
+}
 
-		key, headers := []byte(ev.Login), map[string][]byte{}
-		data, err := marshalDto(ctx, ev)
-		if err != nil {
-			return err
-		}
-		_, _, err = p.producer.Produce(ctx, topicNotifications, key, headers, data)
-		return errors.Wrap(err, "event produce")
-	})
+func (p *Producer) ReadChan() <-chan interface {
+	Result() (*types.EventDTO, error)
+} {
+	return p.outputChan
 }
 
 func intToBytes(val int) []byte {
@@ -59,13 +77,12 @@ func bytesToInt(b []byte) int {
 	return res
 }
 
-func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
+func marshalDto(ev *types.EventDTO) ([]byte, error) {
 	if ev == nil {
 		return nil, nil
 	}
 
 	eventProto := addrbook.Event{
-		Number:    ev.Number,
 		EventId:   ev.EventID[:],
 		ContactId: ev.ContactID[:],
 		Login:     ev.Login,
@@ -83,19 +100,51 @@ func marshalDto(ctx context.Context, ev *types.EventDTO) ([]byte, error) {
 
 	res, err := grpc.Marshal(&eventProto)
 	if err != nil {
-		attributes := map[string]interface{}{
-			"event.number":     ev.Number,
-			"event.id":         ev.EventID,
-			"event.contact_id": ev.ContactID,
-			"event.login":      ev.Login,
-			"event.action":     ev.Action,
-			"event.ts":         ev.Ts,
-		}
-		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "event serialize"), attributes)
 		return nil, errors.Wrap(errors.ErrInternalError, "event serialize")
 	}
 
 	return res, nil
+}
+
+func (p *Producer) eventLoop() {
+	for {
+		var (
+			ev *types.EventDTO
+			ok bool
+		)
+
+		select {
+		case ev, ok = <-p.inputChan:
+		case <-p.ctx.Done():
+		}
+
+		if !ok {
+			return
+		} else if ev == nil {
+			continue
+		}
+
+		key, headers := []byte(ev.Login), map[string][]byte{}
+		data, err := marshalDto(ev)
+		callback := p.makeCallback(ev)
+		if err == nil {
+			err = p.producer.ProduceAsync(p.ctx, topicNotifications, key, headers, data, callback)
+		}
+
+		if err != nil {
+			callback(nil, err)
+		}
+	}
+}
+
+func (p *Producer) makeCallback(ev *types.EventDTO) kafka.MessageProduceHandler {
+	return func(_ *kafka.ProducerMessage, err error) {
+		p.outputChan <- resStruct{ev, err}
+	}
+}
+
+func (rs resStruct) Result() (*types.EventDTO, error) {
+	return rs.res, rs.err
 }
 
 type (
@@ -103,9 +152,24 @@ type (
 
 	Producer struct {
 		producer *NativeProducer
+
+		inputChan  chan *types.EventDTO
+		outputChan chan interface {
+			Result() (*types.EventDTO, error)
+		}
+
+		wg  sync.WaitGroup
+		ctx context.Context
+	}
+
+	resStruct struct {
+		res *types.EventDTO
+		err error
 	}
 )
 
 const (
 	topicNotifications = "authenticator.notifications"
+
+	channelsSize = 1024
 )

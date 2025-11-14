@@ -68,13 +68,13 @@ func main() {
 	apiAddrbookGrpc.RunService(
 		ctx,
 		cfg.Service.Port,
-		srvStorage.New(clients.database),
+		srvStorage.New(clients.database, clients.msgqueue),
 		errgrp,
 		cfg.Service.Tls.TlsConfig(),
 	)
 
 	// Запуск "разгребатора" очереди сообщений на отправку
-	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0, 1024)
+	notifySender := srvNotifier.New(clients.database, clients.msgqueue, 0, 0)
 	errgrp.Go(func() error {
 		log.Debug("notify sender cycle starting...")
 		notifySender.RunNotificationsHandlerCycle(ctx)
@@ -102,7 +102,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 		}
 	}()
 
-	handlerDb := func(ctx context.Context) error {
+	handlerDb := func(_ context.Context) error {
 		return nil
 		switch conn, err := cfg.Mongo.Init(); err {
 		case nil:
@@ -118,7 +118,7 @@ func initClients(ctx context.Context, cfg *Config) (res clients) {
 	handlerMq := func(ctx context.Context) error {
 		switch p, err := cfg.Kafka.InitProducer(); err {
 		case nil:
-			res.msgqueue, res.mqCloser = mqConnector.New(p), p
+			res.msgqueue, res.mqCloser = mqConnector.New(ctx, p), p
 		default:
 			log.Errorf("Message queue connect error: %s", err.Error())
 			return err

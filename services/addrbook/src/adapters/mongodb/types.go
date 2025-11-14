@@ -6,42 +6,38 @@ import (
 	"tools/types"
 )
 
-// TODO addrbook: ? сделать типы неэкспортируемыми ?
 type (
-	UserContacts struct {
-		Login string `bson:"_id"`
-
-		Contacts map[ContactID]Contact `bson:"contacts"`
-
-		Events map[EventID]Event `bson:"events"`
-
-		LastNotifyCheckTs time.Time `bson:"last_notify_check_ts"`
+	userContacts struct {
+		Login    string                `bson:"_id"`
+		Contacts map[contactID]contact `bson:"contacts"`
 	}
 
-	Contact struct {
+	contact struct {
 		FirstName  string `bson:"first_name"`
 		LastName   string `bson:"last_name"`
 		MiddleName string `bson:"middle_name"`
 		Address    string `bson:"address"`
 
-		PhoneNumbers []PhoneNumber `bson:"phone_numbers"`
+		PhoneNumbers []phoneNumber `bson:"phone_numbers"`
 	}
 
-	PhoneNumber struct {
+	phoneNumber struct {
 		Tag    string `bson:"tag"`
 		Number string `bson:"number"`
 	}
 
-	Event struct {
+	event struct {
+		EventID   eventID   `bson:"_id"`
 		Login     string    `bson:"login"`
-		EventID   EventID   `bson:"event_id"`
-		ContactID ContactID `bson:"contact_id"`
+		ContactID contactID `bson:"contact_id"`
 		Action    uint8     `bson:"action_code"`
 		Ts        time.Time `bson:"ts"`
+
+		LastCheckTsNanosec int64 `bson:"last_check_ts_nanosec"`
 	}
 
-	EventID   = types.UUID
-	ContactID = types.UUID
+	eventID   = types.UUID
+	contactID = types.UUID
 )
 
 const (

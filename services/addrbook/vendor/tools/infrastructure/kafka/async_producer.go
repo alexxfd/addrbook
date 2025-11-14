@@ -11,7 +11,6 @@ import (
 	"github.com/go-faster/errors"
 )
 
-// TODO addrbook: вкрячить метрику неудачных отправок
 func NewProducer(hosts []string, opts ...Option) (*Producer, error) {
 	cfg := sarama.NewConfig()
 	for _, opt := range opts {
@@ -27,7 +26,6 @@ func NewProducer(hosts []string, opts ...Option) (*Producer, error) {
 
 	res := &Producer{producer: producer}
 
-	// TODO addrbook: ? сделать буферизированный канал input и отдельную горутину по перекидыванию из него в Input() (надо будет допилить закрытие) ?
 	// TODO addrbook: ? сделать настраиваемым количество горутин-разгребателей ?
 	res.wg.Add(1)
 	go res.resultCycle()

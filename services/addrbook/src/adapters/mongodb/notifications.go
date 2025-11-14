@@ -7,74 +7,74 @@ import (
 	"tools/errors"
 	"tools/infrastructure/mongodb"
 	"tools/types"
-
-	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
-func getOneUserEventsAndUpdateTs(
+func createEvent(
+	ctx context.Context,
+	collection *mongodb.Collection,
+	contactID contactID,
+	login string,
+	actionCode uint8,
+) error {
+	ev := &event{
+		Login:     login,
+		EventID:   eventID(types.NewUUID()),
+		ContactID: contactID,
+		Action:    actionCode,
+		Ts:        time.Now(),
+	}
+
+	_, err := collection.InsertOne(ctx, ev)
+	return mongodb.ConvertError(err)
+}
+
+func getEventsAndUpdateTs(
 	ctx context.Context,
 	collection *mongodb.Collection,
 	tsOffset time.Duration,
-) ([]Event, error) {
-	tsNow := time.Now()
+) ([]event, error) {
+	tsNowNanosec := int64(time.Now().Nanosecond())
+	tsMin := tsNowNanosec - tsOffset.Nanoseconds()
 
-	// Обновляем Ts в отфильтрованных документах на текущий
+	// Обновляем last_check_ts у "старых" событий
 	updateFilter := mongodb.Map{
-		"events": mongodb.Map{mongodb.AggregationSize: mongodb.MakeCompareCondition(mongodb.CompareTypeNe, 0)},
-		"last_notify_check_ts": mongodb.MakeCompareCondition(mongodb.CompareTypeLte, tsNow.Add(-tsOffset)),
+		"last_check_ts_nanosec": mongodb.Map{"$lt": tsMin},
+	}
+	updateActions := mongodb.KeyValueSlice{
+		{"$set", mongodb.Map{"last_check_ts_nanosec": tsNowNanosec}},
+	}
+	_, err := collection.UpdateMany(ctx, updateFilter, updateActions)
+	if err != nil {
+		return nil, errors.Wrap(mongodb.ConvertError(err), "update events")
 	}
 
-	updateAction := mongodb.KeyValueSlice{
-		mongodb.MakeUpdateSetAction(
-			map[string]any{
-				"last_notify_check_ts": tsNow,
-			},
-		),
+	// Считываем события с именно тем значением last_check_ts, которое только что выставили
+	// (это костыль, т.к. нельзя в одно действие обновить и считать данные, по аналогии с FindOneAndUpdate)
+	findFilter := mongodb.Map{"last_check_ts": tsNowNanosec}
+	cursor, err := collection.Find(ctx, findFilter)
+	if err != nil {
+		return nil, errors.Wrap(mongodb.ConvertError(err), "find events")
 	}
 
-	updateOptions := mongodb.FindOneAndUpdateOpts().SetProjection(Map{"events": 1})
-
-	updateResult := collection.FindOneAndUpdate(ctx, updateFilter, updateAction, updateOptions)
-	if err := updateResult.Err() != nil {
-		return nil, errors.Wrap(mongodb.ConvertError(err), "find and update document")
+	var eventsList []event
+	if err = cursor.All(ctx, &eventsList); err != nil {
+		return nil, errors.Wrap(mongodb.ConvertError(err), "read and parse events")
 	}
 
-	var userContacts UserContacts
-	if err := updateResult.Decode(&userContacts); err != nil {
-		return nil, errors.Wrap(mongodb.ConvertError(err), "decode document")
-	}
-
-	res := make([]Event, 0, len(userContacts.Events))
-	for _, ev := range userContacts.Events {
-		res = append(res, ev)
-	}
-
-	return res, nil
+	return eventsList, nil
 }
 
-func deleteOneUserEvents(
+func deleteEvent(
 	ctx context.Context,
 	collection *mongodb.Collection,
-	login string,
-	ids ...EventID,
+	id eventID,
 ) error {
-	if len(ids) == 0 {
-		return nil
+	delRes, err := collection.DeleteOne(ctx, mongodb.FieldID[eventID]{id})
+	if err != nil {
+		return mongodb.ConvertError(err)
+	} else if delRes.DeletedCount == 0 {
+		return errors.ErrNotFound
 	}
 
-	eventsToRemove := make([]string, 0, len(ids))
-	for _, id := range ids {
-		eventsToRemove = append(eventsToRemove, "events." + id.String())
-	}
-	updateAction := mongodb.KeyValueSlice{
-		mongodb.MakeUpdateUnsetAction(eventsToRemove...),
-		mongodb.MakeUpdateSetAction(
-			map[string]any{
-				"last_notify_check_ts": time.Now(),
-			},
-		),
-	}
-
-	_, err := collection.UpdateByID(ctx, login, updateAction)
-	return mongodb.ConvertError(err)
+	return nil
 }

@@ -13,4 +13,7 @@ db.createUser(
       }
     ]
   }
-);
+)
+
+// use addrbook_test
+// db.notifications.createIndex({"last_check_ts" : 1})
