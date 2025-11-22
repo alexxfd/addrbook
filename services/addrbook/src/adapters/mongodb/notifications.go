@@ -12,18 +12,8 @@ import (
 func createEvent(
 	ctx context.Context,
 	collection *mongodb.Collection,
-	contactID contactID,
-	login string,
-	actionCode uint8,
+	ev *event,
 ) error {
-	ev := &event{
-		Login:     login,
-		EventID:   eventID(types.NewUUID()),
-		ContactID: contactID,
-		Action:    actionCode,
-		Ts:        time.Now(),
-	}
-
 	_, err := collection.InsertOne(ctx, ev)
 	return mongodb.ConvertError(err)
 }

@@ -33,18 +33,12 @@ func (a *Adapter) CreateContact(
 			},
 		)
 
-		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
-			if err := createContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), newContactID); err != nil {
-				return errors.Wrap(err, "create contact")
-			}
+		if err := createContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), newContactID); err != nil {
+			return err
+		}
 
-			if err := createEvent(ctx, getNotificationsCollection(db), newContactID, login, ActionCodeContactCreated); err != nil {
-				return errors.Wrap(err, "create event")
-			}
-
-			id = types.ContactID(newContactID)
-			return nil
-		})
+		id = types.ContactID(newContactID)
+		return nil
 	})
 
 	return
@@ -66,17 +60,7 @@ func (a *Adapter) UpdateContact(
 			},
 		)
 
-		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
-			if err := updateContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), contactID(id)); err != nil {
-				return errors.Wrap(err, "update contact")
-			}
-
-			if err := createEvent(ctx, getNotificationsCollection(db), contactID(id), login, ActionCodeContactUpdated); err != nil {
-				return errors.Wrap(err, "create event")
-			}
-
-			return nil
-		})
+		return updateContact(ctx, getContactsCollection(db), login, contactDtoToDB(contact), contactID(id))
 	})
 }
 
@@ -95,17 +79,7 @@ func (a *Adapter) DeleteContact(
 			},
 		)
 
-		return mongodb.WithTx(ctx, a.db, func(ctx context.Context, db *mongodb.DB) error {
-			if err := deleteContact(ctx, getContactsCollection(db), login, contactID(id)); err != nil {
-				return errors.Wrap(err, "delete contact")
-			}
-
-			if err := createEvent(ctx, getNotificationsCollection(db), contactID(id), login, ActionCodeContactDeleted); err != nil {
-				return errors.Wrap(err, "create event")
-			}
-
-			return nil
-		})
+		return deleteContact(ctx, getContactsCollection(db), login, contactID(id))
 	})
 
 	if errors.Is(err, errors.ErrNotFound) {
@@ -173,7 +147,6 @@ func (a *Adapter) GetAllContacts(
 func (a *Adapter) DeleteUserContacts(ctx context.Context, login string) error {
 	err := tracing.SpanWrap(ctx, "mongodb.DeleteUserContacts", func(ctx context.Context) error {
 		tracing.AddEventToSpan(ctx, "delete all contacts for user", map[string]interface{}{"login": login})
-		// TODO addrbook: ? добавлять ли событие удаления всех контактов пользака (authenticator должен послать событие удаления пользака) ?
 		return deleteAllContacts(ctx, getContactsCollection(a.db), login)
 	})
 
@@ -209,8 +182,38 @@ func (a *Adapter) GetEvents(ctx context.Context, tsOffset time.Duration) (res []
 	return
 }
 
+func (a *Adapter) CreateEvent(ctx context.Context, evDTO *types.EventDTO) error {
+	return tracing.SpanWrap(ctx, "mongodb.CreateEvent", func(ctx context.Context) error {
+		tsNow := time.Now()
+		ev := &event{
+			Login:     evDTO.Login,
+			EventID:   eventID(evDTO.EventID),
+			ContactID: contactID(evDTO.ContactID),
+			Action:    evDTO.Action.ToUint(),
+			Ts:        tsNow,
+
+			LastCheckTsNanosec: tsNow.Nanosecond(),
+		}
+		return createEvent(ctx, getNotificationsCollection(a.db), ev)
+	})
+}
+
+func (a *Adapter) BeginTx(ctx context.Context) (context.Context, error) {
+	// TODO addrbook: ? заиспользовать txOpts ...TxOption ?
+	var opts []mongodb.TxOption
+	return mongodb.NewTxCtx(ctx, a.db, opts...)
+}
+
+func (a *Adapter) CommitTx(ctx context.Context) error {
+	return mongodb.CommitTx(ctx)
+}
+
+func (a *Adapter) AbortTx(ctx context.Context) error {
+	return mongodb.AbortTx(ctx)
+}
+
 func (a *Adapter) DeleteEvent(ctx context.Context, id types.EventID) error {
-	return tracing.SpanWrap(ctx, "mongodb.DeleteEvents", func(ctx context.Context) error {
+	return tracing.SpanWrap(ctx, "mongodb.DeleteEvent", func(ctx context.Context) error {
 		return deleteEvent(ctx, getNotificationsCollection(a.db), eventID(id))
 	})
 }

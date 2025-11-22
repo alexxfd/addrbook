@@ -20,7 +20,7 @@ import (
 	// "go.mongodb.org/mongo-driver/v2/mongo/writeconcern"
 )
 
-func NewTx(ctx context.Context, db *DB, txOpts ...TxOption) (*Tx, error) {
+func NewTxCtx(ctx context.Context, db *DB, txOpts ...TxOption) (context.Context, error) {
 	opts := txOption{sess: options.Session(), tx: options.Transaction()}
 	for _, opt := range txOpts {
 		opt(&opts)
@@ -30,7 +30,7 @@ func NewTx(ctx context.Context, db *DB, txOpts ...TxOption) (*Tx, error) {
 	if err != nil {
 		log.Errorf("session start error: %s", err.Error())
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "session start"), nil)
-		return nil, errors.Wrap(ConvertError(err), "mongodb session start")
+		return ctx, errors.Wrap(ConvertError(err), "mongodb session start")
 	}
 
 	if err = sess.StartTransaction(opts.tx); err != nil {
@@ -38,16 +38,21 @@ func NewTx(ctx context.Context, db *DB, txOpts ...TxOption) (*Tx, error) {
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "transaction start"), nil)
 
 		sess.EndSession(ctx)
-		return nil, errors.Wrap(ConvertError(err), "mongodb transaction start")
+		return ctx, errors.Wrap(ConvertError(err), "mongodb transaction start")
 	}
 
-	return &Tx{session: sess}, nil
+	return mongo.NewSessionContext(ctx, sess), nil
 }
 
-func (tx *Tx) Commit(ctx context.Context) (err error) {
-	defer tx.session.EndSession(ctx)
+func CommitTx(ctx context.Context) error {
+	sess := mongo.SessionFromContext(ctx)
+	if sess == nil {
+		return ErrNotInTx
+	}
 
-	if err := tx.session.CommitTransaction(ctx); err != nil {
+	defer sess.EndSession(ctx)
+
+	if err := sess.CommitTransaction(ctx); err != nil {
 		log.Errorf("transaction commit failed due to %s", err.Error())
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "transaction commit"), nil)
 		return ConvertError(err)
@@ -56,10 +61,15 @@ func (tx *Tx) Commit(ctx context.Context) (err error) {
 	return nil
 }
 
-func (tx *Tx) Rollback(ctx context.Context) error {
-	defer tx.session.EndSession(ctx)
+func AbortTx(ctx context.Context) error {
+	sess := mongo.SessionFromContext(ctx)
+	if sess == nil {
+		return ErrNotInTx
+	}
 
-	if err := tx.session.AbortTransaction(ctx); err != nil {
+	defer sess.EndSession(ctx)
+
+	if err := sess.AbortTransaction(ctx); err != nil {
 		log.Errorf("transaction abort error: %s", err.Error())
 		tracing.AddErrorToSpan(ctx, errors.Wrap(err, "transaction abort"), nil)
 	}
@@ -67,16 +77,9 @@ func (tx *Tx) Rollback(ctx context.Context) error {
 	return nil
 }
 
-func (tx *Tx) Ctx(ctx context.Context) context.Context {
-	if tx.session != nil {
-		ctx = mongo.NewSessionContext(ctx, tx.session)
-	}
-	return ctx
-}
-
 func WithTx(ctx context.Context, db *DB, handler func(context.Context, *DB) error, txOpts ...TxOption) error {
 	return tracing.SpanWrap(ctx, "tools.mongodb.WithTx", func(ctx context.Context) error {
-		tx, err := NewTx(ctx, db, txOpts...)
+		ctx, err := NewTxCtx(ctx, db, txOpts...)
 		if err != nil {
 			return errDbInternal
 		}
@@ -84,15 +87,15 @@ func WithTx(ctx context.Context, db *DB, handler func(context.Context, *DB) erro
 		var commited bool
 		defer func() {
 			if !commited {
-				tx.Rollback(ctx)
+				AbortTx(ctx)
 			}
 		}()
 
-		if err := handler(tx.Ctx(ctx), db); err != nil {
+		if err := handler(ctx, db); err != nil {
 			return err
 		}
 
-		if err := tx.Commit(ctx); err != nil {
+		if err := CommitTx(ctx); err != nil {
 			return errDbInternal
 		}
 
@@ -115,8 +118,12 @@ type (
 		sess *options.SessionOptionsBuilder
 		tx   *options.TransactionOptionsBuilder
 	}
+
+	sourceCtxKey struct{}
 )
 
 var (
+	ErrNotInTx = errors.Wrap(errors.ErrInvalidArgument, "transaction is not running")
+
 	errDbInternal = errors.Wrap(errors.ErrInternalError, "db error")
 )
