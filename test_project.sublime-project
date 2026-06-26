@@ -1,0 +1,317 @@
+{
+	"folders":
+	[
+		{
+			"path": "."
+		}
+	],
+    "build_systems":
+    [
+        {
+            "name": "todo",
+            "shell_cmd": "git grep -nir TODO || true",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "todo_current",
+            "shell_cmd": "git grep -rni \"TODO `git branch --show-current | sed \\\"s/feature\\///\\\"`:\" || true",
+            "working_dir": "${folder}",
+        },
+        {
+        	"name": "build_gateway",
+            "shell_cmd": "make build/service",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "build_gateway_image",
+            "shell_cmd": "make build/image",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "vendor_gateway",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "vendor_gateway_clean",
+            "shell_cmd": "rm -r vendor || echo 'nothing to do'",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "tidy_gateway",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "tidy_tools",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "fmt_api",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "tidy_api",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "vendor_api",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "e2e_api",
+            "shell_cmd": "make test/e2e",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "fmt_gateway",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/gateway",
+        },
+        {
+            "name": "build_authenticator",
+            "shell_cmd": "make build/service",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "build_authenticator_image",
+            "shell_cmd": "make build/image",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "vendor_authenticator",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "vendor_authenticator_clean",
+            "shell_cmd": "rm -r vendor || echo 'nothing to do'",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "tidy_authenticator",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "fmt_authenticator",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "build_eventslog",
+            "shell_cmd": "make build/service",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "build_eventslog_image",
+            "shell_cmd": "make build/image",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "vendor_eventslog",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "vendor_eventslog_clean",
+            "shell_cmd": "rm -r vendor || echo 'nothing to do'",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "tidy_eventslog",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "fmt_eventslog",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "fmt_tools",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "vendor_tools",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "vendor_tools_clean",
+            "shell_cmd": "rm -r vendor || echo 'nothing to do'",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "build_addrbook",
+            "shell_cmd": "make build/service",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "build_addrbook_image",
+            "shell_cmd": "make build/image",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "fmt_addrbook",
+            "shell_cmd": "go fmt ./...",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "tidy_addrbook",
+            "shell_cmd": "go mod tidy",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "vendor_addrbook",
+            "shell_cmd": "go mod vendor",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "vendor_addrbook_clean",
+            "shell_cmd": "rm -r vendor || echo 'nothing to do'",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "build_image_grpc",
+            "shell_cmd": "make build/image/grpc",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "migrations_gateway",
+            "shell_cmd": "make migrations/gateway",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "unittests_addrbook",
+            "shell_cmd": "make test/unit && echo GEIL",
+            "working_dir": "${folder}/services/addrbook",
+        },
+        {
+            "name": "unittests_authenticator",
+            "shell_cmd": "make test/unit && echo GEIL",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "unittests_eventslog",
+            "shell_cmd": "make test/unit && echo GEIL",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "unittests_tools",
+            "shell_cmd": "make test/unit && echo GEIL",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "int_tests_authenticator",
+            "shell_cmd": "make test/integration && echo GEIL",
+            "working_dir": "${folder}/services/authenticator",
+        },
+        {
+            "name": "int_tests_eventslog",
+            "shell_cmd": "make test/integration && echo GEIL",
+            "working_dir": "${folder}/services/eventslog",
+        },
+        {
+            "name": "int_tests_tools",
+            "shell_cmd": "make test/integration && echo GEIL",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "int_tests_infra_up",
+            "shell_cmd": "make test_infrastructure/start",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "int_tests_infra_down",
+            "shell_cmd": "make test_infrastructure/stop",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "int_tests_infra_status",
+            "shell_cmd": "make test_infrastructure/status",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "build_image_goose",
+            "shell_cmd": "make build/image/goose",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "build_scylladb_migrator",
+            "shell_cmd": "make build/scylladb_migrator",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "build_scylladb_migrator_image",
+            "shell_cmd": "make build/scylladb_migrator_image",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "build_scylladb_migrator_image",
+            "shell_cmd": "make build/scylladb_migrator_image",
+            "working_dir": "${folder}/services/tools",
+        },
+        {
+            "name": "tls_certificates",
+            "shell_cmd": "make tls_certificates",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_start",
+            // "shell_cmd": "make compose/start && sleep 3 && make migrations/gateway",
+            "shell_cmd": "make compose/start",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_stop",
+            "shell_cmd": "make compose/stop",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_suspend",
+            "shell_cmd": "make compose/suspend",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_resume",
+            "shell_cmd": "make compose/resume",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_restart",
+            "shell_cmd": "make compose/stop; make compose/start",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "compose_status",
+            "shell_cmd": "make compose/status",
+            "working_dir": "${folder}",
+        },
+        {
+            "name": "swagger_gateway",
+            "shell_cmd": "make swagger/gateway",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "grpc_authenticator",
+            "shell_cmd": "make grpc/authenticator",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "grpc_addrbook",
+            "shell_cmd": "make grpc/addrbook",
+            "working_dir": "${folder}/services/api",
+        },
+        {
+            "name": "grpc_eventslog",
+            "shell_cmd": "make grpc/eventslog",
+            "working_dir": "${folder}/services/api",
+        }
+    ],
+}
